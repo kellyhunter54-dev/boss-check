@@ -18,6 +18,8 @@ const BLANK=()=>({...SAMPLE(),sample:false,cls:'',lv:'',ch:{min:65,max:100,critD
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
 S=valid(S)?S:SAMPLE();
 function valid(o){return !!(o&&o.ch&&o.fight&&Array.isArray(o.items)&&Array.isArray(o.presets)&&Array.isArray(o.lock))}
+const MODES={char:'Character',item:'Equipment',comp:'Companion',art:'Artifacts'};
+let scan={mode:'char',rows:[],arts:[],name:'',slot:'',msg:'',busy:false,seen:false},cap=null,timer=0;
 let form={},filter={gear:'All',art:'All',skill:SKILLS[S.cls]?S.cls:'Hero',set:'chapter'},trial={},last=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -64,8 +66,16 @@ check:['Boss check',()=>{const b=boss(),d=dps(),bs=base(),p=chosen(),w=weights()
   <section><h3>What adds the most damage here</h3><p class="s">Gain from adding 10% of each stat, or the amount shown.</p><div>${w.map(([k,v])=>`<div class="w"><span>${STATS[k][0]}${STATS[k][1]?'':' +'+STATS[k][2].toLocaleString('en-US')}</span><div><i style="width:${Math.max(0,v/mx*100)}%"></i></div><span class="num">${pct(v)}</span></div>`).join('')}</div></section>
   ${d*T()>=b.hp?'':`<section><h3>What it would take to win</h3>${n.length?`<p class="s">Any one of these alone closes the gap.</p><div class="scroll"><table><thead><tr><th>Stat</th><th class="num">Extra needed</th></tr></thead><tbody>${n.slice(0,6).map(([k,v])=>`<tr><td>${STATS[k][0]}</td><td class="num">+${Math.ceil(v).toLocaleString('en-US')}${STATS[k][1]}</td></tr>`).join('')}</tbody></table></div>`:'<p>No single stat closes this gap alone. You need gains in several stats at once.</p>'}</section>`}
   <section><h3>Bosses within reach</h3><div class="row"><button data-a="set" data-v="chapter" aria-pressed="${filter.set==='chapter'}">Chapters</button><button data-a="set" data-v="world" aria-pressed="${filter.set==='world'}">World Boss</button></div><p class="s">Green means this set clears it inside ${T()} sec. Pick one to check it.</p><div class="ladder">${BOSSES.map((x,i)=>x.kind!==filter.set?'':`<button class="${reach[i]?'yes':''}" data-a="boss" data-id="${x.id}" aria-pressed="${x.id===S.boss}" aria-label="${esc(x.group+' '+x.name)}${reach[i]?', within reach':''}" title="${esc(x.name)}">${x.id.slice(1)}</button>`).join('')}</div></section>`}],
+scan:['Scan',()=>{const canShare=!!navigator.mediaDevices?.getDisplayMedia,m=scan.mode;
+  const help={char:'Open your stats screen in game. If it scrolls, scan each part and the results add up here.',item:'Open one item so its options show.',comp:'Open one companion so its equip stat shows.',art:'Open your artifact list or a single artifact. Names are matched, then you set the awakening.'}[m];
+  const rows=scan.rows.map((r,i)=>`<div class="row srow"><select id="sr-k${i}" data-c="srk" data-i="${i}" aria-label="Stat ${i+1}">${statOpts(r.k)}</select><input id="sr-v${i}" data-c="srv" data-i="${i}" aria-label="Amount ${i+1}" inputmode="decimal" value="${esc(r.v)}"><button class="m" data-a="srdel" data-i="${i}">Remove</button>${r.low?'<span class="dn">Check this one</span>':m==='char'&&S.ch[r.k]&&Math.abs(S.ch[r.k]-r.v)>.001?`<small>was ${(+S.ch[r.k]).toLocaleString('en-US')}</small>`:''}</div>`).join('');
+  const found=m==='art'?scan.arts.map((a,i)=>`<div class="row srow"><span style="width:250px">${esc(a.name)}</span><select data-c="sra" id="sr-a${i}" data-i="${i}" aria-label="Awakening of ${esc(a.name)}" style="width:150px">${Array.from({length:a.max+1},(_,q)=>opt(q,'Awakening '+q,a.lvl)).join('')}</select><button class="m" data-a="srdel" data-i="${i}">Remove</button></div>`).join(''):rows;
+  return `<section><h2>Scan</h2><p>Reads your stats from a picture of the game. You check everything before it is saved, and pictures stay on this device.</p><div class="row">${Object.entries(MODES).map(([k,l])=>`<button class="m" data-a="smode" data-v="${k}" aria-pressed="${m===k}">${l}</button>`).join('')}</div></section>
+  <section class="panel" id="drop"><h3>${help}</h3><div class="row"><button class="p" data-a="spick">Choose picture</button>${canShare?(cap?'<button class="p" data-a="sgrab">Scan now</button><button data-a="sauto" aria-pressed="'+!!timer+'">'+(timer?'Stop repeating':'Keep scanning')+'</button><button data-a="sstop">Stop sharing</button>':'<button data-a="sshare">Share game window</button>'):''}<input type="file" id="sfile" accept="image/*" multiple hidden></div><p class="s">You can also press Ctrl+V to paste a screenshot, or drop one here. On Windows, Win+Shift+S takes one.${canShare?' Sharing works if the game runs on this computer.':''}</p><div class="bar scanbar ${scan.busy?'go':''}"><i></i></div><p id="smsg" role="status">${esc(scan.msg||'Nothing scanned yet.')}</p></section>
+  ${scan.seen||scan.rows.length?`<section><h3>Check what it read</h3>${m==='item'?`<div class="g">${field('sr-name','Name',scan.name,'placeholder="Optional"')}${sel('sr-slot','Slot',opt('','Choose a slot',scan.slot)+SLOTS.map(x=>opt(x,x,scan.slot)).join(''))}</div>`:m==='comp'?`<div class="g">${sel('sr-name','Companion',opt('','Choose one',scan.name)+Object.keys(COMPANIONS).map(x=>opt(x,x,scan.name)).join(''))}${sel('sr-tier','Job tier',COMP_TIERS.map((t,i)=>opt(i,t,scan.tier??2)).join(''))}${field('sr-lvl','Level',scan.lvl||1)}</div>`:''}<div class="srows">${found||'<p>No '+(m==='art'?'artifact names':'stats')+' found. Try a sharper or closer picture.</p>'}</div>
+  ${m==='char'&&scan.rows.length?(l=>l.length?`<p class="s">Not seen yet: ${l.map(k=>STATS[k][0]).join(', ')}. Scan again or type them in.</p>`:'')(Object.keys(STATS).filter(k=>k!=='atkPct'&&k!=='amp'&&!scan.rows.some(r=>r.k===k))):''}<div class="row">${m==='art'?'':'<button data-a="sradd">Add a stat</button>'}<button class="p" data-a="srsave">${m==='char'?'Save to character':m==='art'?'Save artifacts':'Add to my gear'}</button><button data-a="srclear">Clear</button></div></section>`:''}`}],
 character:['Character',()=>{const G={core:'Attack and main stats',dmg:'Damage',hit:'Crits, range and speed'};
-  return `<section><h2>Character</h2><p>Copy these from your stats screen while standing out of battle, with the gear you mark as worn.</p><div class="g">${sel('c-cls','Class',opt('','Choose a class',S.cls)+Object.keys(CLASSES).map(c=>opt(c,c,S.cls)).join(''))}${field('c-lv','Level',S.lv)}</div>${S.cls&&CLASSES[S.cls]?`<small>Main stat ${CLASSES[S.cls][0]}, sub stat ${CLASSES[S.cls][1]}.</small>`:''}</section>
+  return `<section><h2>Character</h2><p>Copy these from your stats screen while standing out of battle, with the gear you mark as worn. Or <a href="#scan">scan a screenshot</a>.</p><div class="g">${sel('c-cls','Class',opt('','Choose a class',S.cls)+Object.keys(CLASSES).map(c=>opt(c,c,S.cls)).join(''))}${field('c-lv','Level',S.lv)}</div>${S.cls&&CLASSES[S.cls]?`<small>Main stat ${CLASSES[S.cls][0]}, sub stat ${CLASSES[S.cls][1]}.</small>`:''}</section>
   ${Object.entries(G).map(([g,t])=>`<section><h3>${t}</h3><div class="g">${Object.entries(STATS).filter(x=>x[1][3]===g).map(([k,s])=>field('st-'+k,s[0]+(s[1]?' (%)':''),S.ch[k]??'')).join('')}</div>${g==='core'?'<small>Attack % bonus is the total from your weapon and other sources. Without it, flat Attack and weapon swaps are less exact. You can type 1.2M or 350K.</small>':''}</section>`).join('')}
   <section class="panel"><h3>Calibrate with a real fight</h3><p>Your skill rotation is hard to predict, so measure it. Fight any boss in the list with your worn gear, then enter the damage you dealt.</p><div class="g">${bossSel('cal-b')}${field('cal-d','Damage dealt','','placeholder="e.g. 45.2B"')}${field('cal-t','Seconds fought','')}</div><div class="row"><button class="p" data-a="cal">Calibrate</button>${S.k?'<button data-a="uncal">Clear</button>':''}<span class="s">${S.k?esc(S.kNote):'Not calibrated yet.'}</span></div></section>
   <section><h3>Fight assumptions</h3><div class="g">${field('f-basicShare','Damage from basic attacks (%)',S.fight.basicShare)}${field('f-stun','Time boss is stunned (%)',S.fight.stun)}${field('f-artSlots','Artifact slots open',S.fight.artSlots)}${field('f-compSlots','Companion slots open',S.fight.compSlots)}</div></section>`}],
@@ -122,6 +132,21 @@ const commit=m=>{save();draw();if(m)toast(m)};
 const wearable=(p,quiet)=>{const pool=S.items.filter(x=>x.on&&same(x,p));if(pool.length>=slotsOf(p))pool[0].on=false;p.on=true};
 const clampInt=(v,lo,hi)=>Math.max(lo,Math.min(hi,Math.round(parse(v))||lo));
 const ACT={
+  smode:d=>{scan={mode:d.v,rows:[],arts:[],name:'',slot:'',msg:'',busy:false,seen:false};clearInterval(timer);timer=0;draw()},
+  spick:()=>$('sfile').click(),
+  sshare:async()=>{try{const st=await navigator.mediaDevices.getDisplayMedia({video:true});cap=document.createElement('video');cap.srcObject=st;cap.muted=true;await cap.play();st.getVideoTracks()[0].onended=()=>{ACT.sstop()};scan.msg='Sharing. Open the right screen in game, then choose Scan now.'}catch{scan.msg='The window was not shared. You can paste a screenshot instead.'}draw()},
+  sgrab:()=>{if(cap?.videoWidth)readPic(cap,cap.videoWidth,cap.videoHeight)},
+  sauto:()=>{if(timer){clearInterval(timer);timer=0;scan.msg='Stopped repeating. Check the results, then save.'}else{timer=setInterval(()=>{if(!scan.busy)ACT.sgrab()},3000);scan.msg='Scanning every few seconds. Go through your screens in game, then come back.';ACT.sgrab()}draw()},
+  sstop:()=>{cap?.srcObject?.getTracks().forEach(t=>t.stop());cap=null;clearInterval(timer);timer=0;if(cur()==='scan')draw()},
+  srdel:d=>{(scan.mode==='art'?scan.arts:scan.rows).splice(d.i,1);draw()}, sradd:()=>{scan.rows.push({k:'',v:''});draw()},
+  srclear:()=>ACT.smode({v:scan.mode}),
+  srsave:()=>{const m=scan.mode,good=scan.rows.filter(r=>r.k&&+r.v);
+    if(m==='art'){if(!scan.arts.length)return toast('No artifacts to save');for(const a of scan.arts){const o=S.items.find(p=>p.kind==='art'&&p.name===a.name);if(o)o.lvl=a.lvl;else S.items.push({id:newId(),kind:'art',slot:'Artifact',name:a.name,lvl:a.lvl,stats:{},on:false})}}
+    else if(!good.length)return toast('No stats to save yet');
+    else if(m==='char'){if(S.sample){S={...BLANK(),boss:S.boss,cls:S.cls}}for(const r of good)S.ch[r.k]=+r.v}
+    else{const stats={};for(const r of good)stats[r.k]=(stats[r.k]||0)+ +r.v;if(m==='item'){if(!scan.slot)return toast('Choose the slot first');S.items.push({id:newId(),kind:'gear',slot:scan.slot,name:scan.name.trim()||scan.slot,stats,on:false})}
+      else{if(!scan.name)return toast('Choose the companion first');S.items.push({id:newId(),kind:'comp',slot:'Companion',name:scan.name,tier:+(scan.tier??2),lvl:scan.lvl||1,stats,on:false})}}
+    const n=m==='char'?good.length+' stats saved':m==='art'?'Artifacts saved':'Added. Mark it as worn if you wear it now';scan={mode:m,rows:[],arts:[],name:'',slot:'',msg:n+'. Ready for the next one.',busy:false,seen:false};commit(n)},
   boss:d=>{S.boss=d.id;commit()}, set:d=>{filter.set=d.v;draw()}, art:d=>{filter.art=d.v;draw()},
   wear:d=>{const p=S.items.find(p=>p.id===d.id);p.on?p.on=false:wearable(p);S.build=null;commit()},
   del:d=>{const i=S.items.findIndex(p=>p.id===d.id);last=S.items.splice(i,1)[0];S.build=S.build?.filter(x=>x!==d.id)||null;commit(`Deleted ${last.name}`)},
@@ -140,8 +165,24 @@ const ACT={
   restore:()=>{try{const o=JSON.parse($('bk').value);if(!valid(o))throw 0;S=o;commit('Backup restored')}catch{toast('That text is not a backup from this site')}},
   blank:()=>{if(!S.sample&&!form.sure){form.sure=1;setTimeout(()=>form.sure=0,5000);return toast('This erases your data. Choose Start empty again to confirm')}form={};S=BLANK();save();if(cur()==='character')draw(1);else location.hash='character'}
 };
+async function readPic(src,w,h){if(scan.busy)return;const my=scan;my.busy=true;my.msg='Reading the picture. The first one takes longer.';if(cur()==='scan')draw();
+  try{const ws=await Scan.read(src,w,h);if(my!==scan)return;const c=CLASSES[S.cls]||[];const m=my.mode;let n=0;
+    if(m==='art'){const got=Scan.names(ws,ARTIFACTS.map(a=>a[0]));for(const g of got)if(!my.arts.some(a=>a.name===g)){const a=ARTIFACTS.find(x=>x[0]===g);my.arts.push({name:g,lvl:S.items.find(p=>p.kind==='art'&&p.name===g)?.lvl||0,max:a[1]==='Legendary'?7:5})}n=got.length}
+    else{const r=Scan.stats(ws,{mainStat:c[0],subStat:c[1],item:m!=='char'});n=r.length;
+      if(m==='char'){for(const x of r){const o=my.rows.find(y=>y.k===x.k);if(!o)my.rows.push(x);else if(!o.edited&&(!x.low||o.low))Object.assign(o,x)}}
+      else{my.rows=r;if(m==='item'){my.slot=Scan.slot(ws)||my.slot}else{my.name=Scan.names(ws,Object.keys(COMPANIONS)).sort((a,b)=>b.length-a.length)[0]||my.name;my.lvl=Scan.level(ws)||my.lvl}}}
+    my.seen=true;my.msg=`Found ${n} ${m==='art'?'artifact':'stat'}${n===1?'':'s'} in the last picture.${m==='char'&&!c.length?' Choose your class on the Character page so your main stat is read too.':''}`}
+  catch{my.msg='The text reader did not load. Check your connection and try again.'}
+  finally{my.busy=false;if(my===scan&&cur()==='scan'&&!(timer&&/^sr-/.test(document.activeElement?.id)))draw()}}
+async function readFiles(fs){for(const f of [...fs].filter(f=>f.type.startsWith('image/'))){try{const b=await createImageBitmap(f);await readPic(b,b.width,b.height)}catch{toast('That picture could not be opened')}}}
+document.addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(!f.length)return;e.preventDefault();if(cur()!=='scan')location.hash='scan';readFiles(f)});
+document.addEventListener('dragover',e=>{if(cur()==='scan')e.preventDefault()});
+document.addEventListener('drop',e=>{if(cur()==='scan'){e.preventDefault();readFiles(e.dataTransfer.files)}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a](b.dataset)});
 document.addEventListener('change',e=>{const t=e.target,id=t.id,d=t.dataset;const go=()=>setTimeout(commit);
+  if(id==='sfile'){const fs=[...t.files];t.value='';return readFiles(fs)}
+  if(d.c==='srk'){const r=scan.rows[d.i];r.k=t.value;r.edited=true;return} if(d.c==='srv'){const r=scan.rows[d.i];r.v=parse(t.value);r.low=false;r.edited=true;return} if(d.c==='sra'){scan.arts[d.i].lvl=+t.value;return}
+  if(id.startsWith('sr-')){const k=id.slice(3);scan[k]=k==='lvl'?clampInt(t.value,1,999):t.value;return}
   if(id==='boss'){S.boss=t.value;return go()}
   if(id.startsWith('st-')){S.ch[id.slice(3)]=parse(t.value);S.sample=false;return go()}
   if(id==='c-cls'){S.cls=t.value;S.sample=false;if(SKILLS[S.cls])filter.skill=S.cls;return go()}
