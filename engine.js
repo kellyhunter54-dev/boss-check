@@ -33,6 +33,7 @@ function putArtifact(s,p,boss,T){
   for(const [k,b,u] of a[4]){const v=b*m*(u?UP[u](T,boss):1);if(k in STATS||k==='atkMul'||k==='taken')put(s,{[k]:v});else s.fx.push([k,v,m])}
 }
 function finish(s,boss){
+  if(s.grow)s.grow(s); // passives follow the skill levels on the gear
   if(s.where?.[boss.kind])put(s,s.where[boss.kind]); // guild skills that only work in one kind of fight
   for(const [k,v,m] of s.fx){
     if(k==='plainMain')put(s,{plainMain:v});

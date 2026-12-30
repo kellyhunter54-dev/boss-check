@@ -122,6 +122,13 @@ const STAR = [[0,0,0,0],[10,0,100,0],[20,0,100,0],[30,0,90,0],[40,0,85,0],[60,10
 // What every character has: starting values, then upgrades unlocked by level. [level, stat, amount]
 const BASICS=[[1,'min',65],[1,'max',100],[1,'critDmg',30],[14,'main',30],[17,'critRate',5],[28,'basic',15],[34,'acc',5],[58,'max',10],[64,'targets',1],[86,'skill',15]];
 // Passive skills that are always on, at their first level. Ones with a condition, such as an MP limit, are not on the character sheet.
+// How passives grow, from Kelly: 0.3% of the first amount per level of the skill. Checked against ten passives in the game, at levels 48, 93, 143, 183 and 202.
+// [name, unlock level, job, stat, first amount]. The game cuts them to one decimal, except main stat from Defense, which four gear swaps put at 14.2884 at level 143 (the rule alone says 14.29, one INT more).
+const GROWS={Bishop:[['Agile Magic',33,2,'speed',5],['Invincible',35,2,'intDef',9.99888],['Spell Mastery',43,2,'min',15],['High Wisdom',50,2,'critRate',8],['Divine Protection',60,3,'defPct',25],['Magic Critical',74,3,'critRate',8],['Magic Critical',74,3,'critDmg',12],['Element Amplification',75,3,'final',15],['Buff Mastery',117,4,'buffDur',10]]};
+const JOB_START=[10,30,60,100],JOB_MAX=[60,90,120,120];
+// Three skill points a level fill a job's skills up to its top level. Gear adds its own levels on top.
+const skillLv=(job,lv,sheet)=>Math.min(JOB_MAX[job-1],3*Math.max(0,lv-JOB_START[job-1]))+(+sheet.slAll||0)+(+sheet['sl'+job]||0);
+const passivesAt=(cls,lv,sheet)=>(GROWS[cls]||[]).filter(p=>lv>=p[1]).map(([name,,job,k,b])=>{const l=skillLv(job,lv,sheet),v=b*(1+.003*l);return {name,k,lvl:l,v:k==='intDef'?v:Math.floor(v*10+1e-6)/10}});
 const PASSIVES={Bishop:[[33,'speed',5],[43,'min',15],[50,'critRate',8],[74,'critRate',8],[74,'critDmg',12],[117,'buffDur',10]]};
 
 // Weapon Mastery: every step and what it gives, read from the game. A step without stats gives an item.
