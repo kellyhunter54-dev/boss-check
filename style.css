@@ -149,3 +149,6 @@ details.fx{border-top:1px solid color-mix(in srgb,var(--c) 25%,var(--line));marg
 .gs td:not(:first-child):not(:last-child),.s i{font-style:italic;font-synthesis:style}.gs td:not(:first-child):not(:last-child){color:var(--soft)}
 .gs.keep2 td:nth-child(2){font-style:normal!important;color:inherit!important}
 td i{font-style:italic;font-synthesis:style;color:var(--soft)}
+.pf+.pf{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.pf small{color:var(--soft)}.pf details{margin-top:6px}.pf summary{cursor:pointer;color:var(--soft);font-size:13px}.pf details div{margin-top:8px;color:var(--soft)}
+.chips.even{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:16px}.chips.even button{width:100%;justify-content:center;text-align:center}table.proof{table-layout:fixed}.proof th:first-child{width:200px}.proof td{overflow-wrap:break-word}.pf details{border:0;padding:0}.pf details>summary{padding:0;min-height:0;font:500 13px/1.6 Geist,system-ui,sans-serif}
+@media(max-width:600px){.proof th:first-child{width:92px}.chips.even{grid-template-columns:1fr 1fr}}
