@@ -37,7 +37,7 @@ function weaponAtk(r,t,l){const b=WEAPONS[r]?.[4-t];if(!b)return 0;const m=l<=10
 // Owning a weapon gives part of its equipped Attack, worn or not.
 const weaponInv=(r,t,l)=>weaponAtk(r,t,l)/(RARITY.indexOf(r)<4?3.5:4);
 // Only the worn weapon gives these. Fixed per weapon, T4 to T1, read in the game by Kelly.
-const WEAPON_EQUIP={Normal:{speed:[0,0,0,0]},Rare:{acc:[2,2,3,3]},Epic:{acc:[4,5,6,7],speed:[2,2,2,2]},Ancient:{acc:[,,,55],speed:[,,,8]}};
+const WEAPON_EQUIP={Normal:{speed:[0,0,0,0]},Rare:{acc:[2,2,3,3]},Epic:{acc:[4,5,6,7],speed:[2,2,2,2]},Unique:{acc:[9,11,13,15],speed:[3,3,3,3]},Legendary:{acc:[17,19,21,23],speed:[4,4,4,4]},Mystic:{acc:[25,27,30,33],speed:[6,6,6,6]},Ancient:{acc:[40,45,50,55],speed:[8,8,8,8]},Eternity:{acc:[60],speed:[10]}};
 // Companion name: [equip stat from 2nd job up, value at level 1 for 2nd, 3rd and 4th job]
 const COMPANIONS = {Hero:['max',5,10,20],Paladin:['basic',2,4,8],'Dark Knight':['acc',6,12,24],'Dawn Warrior':['basic',2,4,8],
   'Ice/Lightning Mage':['normal',5,10,20],'Fire/Poison Mage':['critRate',3,6,12],Bishop:['skill',2,4,8],'Blaze Wizard':['skill',2,4,8],
