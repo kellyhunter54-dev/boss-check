@@ -23,6 +23,8 @@ const Proof=(()=>{
       else if(mode==='slot'&&(m=t.match(/^(.*) = (.+)$/))){slot=m[2]==='?'?'':m[2];if(m[1].trim()&&slot)push('Gear',slot,'Open in Enhance',m[1]);out.lines=[]}
       else if(mode==='slot'&&(m=t.match(/^(.+) (\d{1,2})$/))&&SLOTS.includes(m[1]))push('Gear',m[1],'Stars',m[2]);
       else if(m=t.match(/^star (\d+)$/)){if(slot)push('Gear',slot,'Stars',m[1])}
+      else if(mode==='slot'&&(m=t.match(/^ranks (.+)$/))){if(slot)push('Gear',slot,'Ranks, potential / bonus',m[1])}
+      else if(mode==='slot'&&(m=t.match(/^pity (pot|bonus|star) (.+)$/))){if(slot)push('Gear',slot,{pot:'Potential pity',bonus:'Bonus potential pity',star:'Star Force pity'}[m[1]],m[2])}
       else if(m=t.match(/^option tab (\{.*)$/)){const o=json(m[1]);if(o&&slot)push('Gear',slot,'Option tab',all(o.stats))}
       else if(t.startsWith('list ')||list){list=true;const q=t.replace(/^list /,'').match(/^(.*) (locked|\d+)$/);if(q)push('Artifacts',q[1],'In the list',q[2]==='locked'?'Locked':`${q[2]} stars`)}
       else if(m=t.match(/^resonance (\{.*)$/))push('Other','Artifact Resonance','',all(json(m[1])));

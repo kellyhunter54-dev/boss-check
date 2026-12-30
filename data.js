@@ -177,3 +177,10 @@ const SKILL_MATH=[['Magic Guard',1,12,.004,'Attack and Defense','Buff',[57,14.7]
 ['Big Bang',4,290,.008,'Damage','Attack'],['Angel Ray',4,680,.01,'Damage','Attack'],['Genesis',4,700,.01,'Damage','Attack'],['Infinity',4,15,.007,'Final Damage','Buff'],['Bahamut',4,3500,.01,'Damage','Summon'],['Buff Mastery',4,10,.003,'Buff duration','Passive',[183,15.4]],['Maple Warrior',4,50,.05,'Triumph Feather','Passive',[183,381.5]]];
 // Gear swaps on Kelly's Bishop: what the site worked out and what the game showed, in combat.
 const SWAPS=[['Normal gear','402M 168K','78,429','181,365','383.1%'],['Legendary hat, Lv. 104','401M 718K','77,925','181,293','371.2%'],['Necro Magician Suit, T3 Lv. 115','403M 537K','79,178','181,472','378.9%'],['Necro Magician Suit, T4 Lv. 105','403M 932K','77,995','181,303','367.4%']];
+
+// Star Force extras. Final Damage that a slot gives in total at each star, and the pity needed to be sure of the next star. From a table Kelly found online.
+// Seen in her game: pity 9, 10, 11 and 20 at 16, 17, 18 and 20 stars. Success and destroy rates in STAR belong to the star you are going to.
+const STAR_FINAL=[...Array(20).fill(0),.2,.4,.7,1,1.4,2,2.8,4,6,10,15];
+const STAR_PITY=[...Array(12).fill(0),8,8,8,9,9,10,11,12,20,22,23,28,34,36,56,63,125,125,0];
+// Pity to reach the next rank, by the rank a slot has now. Read in Kelly's game. 0 is not seen yet, Mystic is the top rank.
+const CUBE_PITY={pot:{Normal:0,Rare:0,Epic:0,Unique:333,Legendary:714,Mystic:null},bonus:{Normal:0,Rare:75,Epic:150,Unique:417,Legendary:714,Mystic:null}};
