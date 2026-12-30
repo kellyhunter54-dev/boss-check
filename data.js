@@ -151,8 +151,8 @@ const heroHp=n=>10*Math.max(0,n-1),HERO_MAIN={1:0,2:100,3:200,4:300,5:500,6:800,
 // Maple Rank follows from the level: 5 points a level from level 2, stage 1 takes 20 of them and every later stage 25.
 // Each stage has 10 levels of main stat, 5 of Defense and 10 of HP (stage 1: 5 of HP). From stage 11 on a level gives 5 x stage - 25 main stat,
 // 3 times that in Defense and 50 times that in HP, seen in the game at stages 11, 15, 16, 18, 19, 21, 23 and 24. Stages 1 and 6 were seen too.
-// Stages 2 to 6 were read on a new character. 7 to 10 follow the pattern of the increases (1,1,2,2,3,3,4,4,5) and add up to exactly what Kelly's Bishop needs.
-const RANK_SEEN=[1,2,3,4,5,6,11,15,16,18,19,21,23,24];
+// Stages 2 to 7 were read on a new character. 8 to 10 follow the pattern of the increases (1,1,2,2,3,3,4,4,5) and add up to exactly what Kelly's Bishop needs.
+const RANK_SEEN=[1,2,3,4,5,6,7,11,15,16,18,19,21,23,24];
 const RANK_EARLY=[1,2,3,5,7,10,13,17,21,26],RANK_HP=[10,10,10,20,30,40,50,50,50,50];
 const rankMain=n=>n>10?5*n-25:RANK_EARLY[n-1],rankHp=n=>rankMain(n)*(RANK_HP[n-1]||50);
 function rankAt(lv){let p=5*Math.max(0,lv-1),n=1;while(p>=(n===1?20:25))p-=n++===1?20:25;const hpMax=n===1?5:10,main=Math.min(10,p),def=Math.min(5,p-main);return {stage:n,points:p,main,def,hp:Math.min(hpMax,p-main-def),hpMax}}
