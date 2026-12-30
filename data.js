@@ -130,9 +130,9 @@ Eternity:[{atk:15000,hp:45000},{atk:20000,hp:60000},{final:3}]};
 const MASTERY_AT={Rare:[5,10,15,20],Epic:[3,6,9,12,15,18,20],Unique:[3,6,9,12,15,18,20],Legendary:[2,5,8,11,14,16,18,20],Mystic:[2,5,8,11,14,16,18,20],Ancient:[1,3,5,7,9,11,13,15,17,19,20],Eternity:[1,3,5]};
 // Special Stat in the Character window: the amount at its top level. The same for every character.
 const SPECIAL={speed:7,critRate:10,min:11,max:11,acc:23,critDmg:20,normal:20,boss:20,skill:25,damage:35};
-// Every Hero Power promotion gives 10% Max HP: 70% at stage 8 and 40% at stage 5 on three characters. It gives main stat too.
-// So far only the total at stage 8 is known, from what was missing on a full sheet.
-const heroHp=n=>10*Math.max(0,n-1),HERO_MAIN={1:0,8:1500};
+// Every Hero Power promotion gives 10% Max HP and some main stat: the promotion screen shows 0 to 100 main stat and 0% to 10% Max HP at stage 1.
+// 70% at stage 8 and 40% at stage 5 fit too. Main stat is known after the first promotion (older game version) and at stage 8 (what a full sheet leaves).
+const heroHp=n=>10*Math.max(0,n-1),HERO_MAIN={1:0,2:100,8:1500};
 // Maple Rank follows from the level: 5 points a level from level 2, stage 1 takes 20 of them and every later stage 25.
 // Each stage has 10 levels of main stat, 5 of Defense and 10 of HP (stage 1: 5 of HP). From stage 11 on a level gives 5 x stage - 25 main stat,
 // 3 times that in Defense and 50 times that in HP, seen in the game at stages 11, 15, 16, 18, 19, 21, 23 and 24. Stages 1 and 6 were seen too.
