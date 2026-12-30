@@ -50,18 +50,20 @@ const Scan = (() => {
     for(const v of W.filter(w=>isNum(w.t)&&edge-w.x1<h*1.6)){
       const line=W.filter(w=>Math.abs(w.m-v.m)<h*.5&&isNum(w.t)&&w.x1<=v.x1).sort((a,b)=>a.x0-b.x0);let i=line.length-1;const unit=t=>UNIT[(t.match(/[a-z]+$/i)||[''])[0].toLowerCase()];
       while(i>0&&unit(line[i].t)&&unit(line[i-1].t)>unit(line[i].t)&&line[i].x0-line[i-1].x1<h*1.6)i--;
-      const start=line[i].x0,near2=W.filter(w=>w.x1<start&&Math.abs(w.m-v.m)<h*1.35&&/[a-z]/i.test(w.t)&&w.c>30);
+      const start=line[i].x0,near2=W.filter(w=>w.x1<start&&Math.abs(w.m-v.m)<h*1.35&&/[a-z]{2}|^%$/i.test(w.t)&&w.c>30);
       const lines=[];for(const w of near2.sort((a,b)=>a.m-b.m)){const q=lines.find(q=>Math.abs(q[0].m-w.m)<h*.5);q?q.push(w):lines.push([w])}
       const txt=norm(lines.map(q=>q.sort((a,b)=>a.x0-b.x0).map(w=>w.t).join(' ')).join(' '));if(txt.length<2)continue;
       const best=keys.map(k=>[k,dist(txt,norm(k)),norm(k).length]).sort((a,b)=>a[1]-b[1]||b[2]-a[2])[0];if(best[1]>Math.max(0,Math.floor(best[2]/5)))continue;
       let k=L[best[0]];if(!k)continue;const a=valueAt(line,i);if(k==='cdPct'&&!a.pc)k='cdSec';if(a.pc&&PLAIN.includes(k))continue;
       const low=a.c<80||(!PLAIN.includes(k)&&!a.pc)||(CAPS[k]&&a.v>CAPS[k]);const o=out.find(x=>x.k===k);if(!o)out.push({k,v:a.v,low:!!low})}
     return out}
+  // CP is always at the top left of the game window, such as 23AA 178T.
+  function cpOf(words){for(let i=0;i<words.length-1;i++){const a=words[i],b=words[i+1];if(/^\d+a[a-d]$/i.test(a.text)&&/^\d+(t|a[a-c])$/i.test(b.text)&&a.confidence>75&&b.confidence>75)return number(a.text).v+number(b.text).v}return 0}
   // Job and level from the Player Info window.
   function player(words,classes){const t=words.map(w=>w.text).join(' ');if(!/player\s*info/i.test(t))return null;const cls=names(words,classes).sort((a,b)=>b.length-a.length)[0];const lv=level(words);return cls||lv?{...(cls&&{cls}),...(lv&&{lv})}:null}
   function stats(words,{mainStat,subStat,item}={}){
     const L={...LABELS};['1st','2nd','3rd','4th'].forEach((n,i)=>{for(const t of ['Job Skill Level','Job Skill Levels','Job Skill Lv'])L[n+' '+t]='sl'+(i+1)});if(item)for(const s of ['STR','DEX','INT','LUK'])L[s]=s===mainStat?'main':s===subStat?'sub':null;
-    if(words.panel)return sheet(tidy(words),L);const R=rows(tidy(words)),out=[];
+    if(words.panel){const o=sheet(tidy(words),L);if(words.cp&&!o.some(x=>x.k==='cp'))o.push({k:'cp',v:words.cp,low:false});return o}const R=rows(tidy(words)),out=[];
     const take=(l,ws,i)=>{if(l.k===null||l.k===undefined)return;const w=valueAt(ws,i),{v,pc}=w;let k=l.k;
       if(k==='atk'&&pc)k='atkPct';if(k==='cdPct'&&!pc)k='cdSec';if(pc&&PLAIN.includes(k))return;
       if(!v)return;const plain=PLAIN.includes(k);
@@ -99,6 +101,9 @@ const Scan = (() => {
     let k;try{k=await worker}catch(e){worker=null;throw e}
     const big=prepare(src,w,h),words=(await k.recognize(big)).data.words||[];if(mode!=='char')return words;
     const box=panel(rows(tidy(words)),LABELS);if(!box)return words;const f=1/big.s,B={x0:box.x0*f,y0:box.y0*f,x1:Math.min(w,box.x1*f),y1:h,h:box.h*f};
-    const near=(await k.recognize(prepare(src,w,h,B))).data.words||[];near.panel=true;await recheck(k,src,w,h,B,near);return near}
-  return {player,stats,slot,names,level,read,number,rows};
+    const near=(await k.recognize(prepare(src,w,h,B))).data.words||[];near.panel=true;near.cp=cpOf(words);await recheck(k,src,w,h,B,near);return near}
+    // Several readings of one stat: drop ones that only lost their first digits (70,128 for 170,128), then settle on a value.
+  function settle(seen,battle){let v=Object.keys(seen);const d=x=>String(x).replace(/\D/g,'');v=v.filter(a=>!v.some(b=>a!==b&&+b>+a&&d(b).endsWith(d(a))));
+    const n=v.map(Number).sort((a,b)=>a-b);return {v:battle?Math.round((n[0]+n.at(-1))*50)/100:+v.sort((a,b)=>seen[b]-seen[a]||b-a)[0],lo:n[0],hi:n.at(-1)}}
+  return {settle,player,stats,slot,names,level,read,number,rows};
 })();
