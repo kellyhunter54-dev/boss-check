@@ -39,6 +39,8 @@ function finish(s,boss){
     if(k==='bottle')put(s,{final:Math.min(10*m,Math.max(0,s.speed-60)/3*v)});
     if(k==='ring'){if(s.critRate<100)s.critRate+=v;else s.skill+=40*m}
   }
+  // Hexagon Necklace grows the whole Damage stat, so it goes last.
+  for(const [k,v] of s.fx)if(k==='hexDmg')s.damage*=mult(v);
   s.atk=Math.max(0,s.flat)*mult(s.atkPct)*mult(s.atkMul);
   return s;
 }

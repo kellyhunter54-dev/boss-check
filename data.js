@@ -61,7 +61,7 @@ const ARTIFACTS = [
 ['Shamaness Marble','Epic','Attack 50, Max HP 500','Buff duration +6%',[]],
 ['The Contract of Darkness','Epic','Attack 50, Max HP 500','Critical Rate +8% against bosses',[['critRate',8]]],
 ['Rainbow-colored Snail Shell','Unique','Attack 100, Defense 70','Critical Rate +15% and Critical Damage +20% for the first 15 sec',[['critRate',15,'first15'],['critDmg',20,'first15']]],
-['Hexagon Necklace','Unique','Attack 100, Defense 70','Damage +15% every 20 sec, up to 3 stacks',[['damage',15,'hexagon']]],
+['Hexagon Necklace','Unique','Attack 100, Defense 70','Every 20 sec, Damage rises by 15% of its current value, up to 3 stacks',[['hexDmg',15,'hexagon']]],
 ["Arwen's Glass Shoes",'Unique','Attack 100, Defense 70','Companion summon duration +20%',[]],
 ["Mushmom's Cap",'Unique','Attack 100, Defense 70','Accuracy +5. Damage +1% per Accuracy above the target Evasion, up to 20%',[['acc',5],['mushmom',1]]],
 ['Clear Spring Water','Unique','Attack 100, Defense 70','Final Damage +10% in Growth Dungeons',[]],
