@@ -148,3 +148,4 @@ details.fx{border-top:1px solid color-mix(in srgb,var(--c) 25%,var(--line));marg
 @media(max-width:600px){.tg{width:72px;font-size:11.5px}}
 .gs td:not(:first-child):not(:last-child),.s i{font-style:italic;font-synthesis:style}.gs td:not(:first-child):not(:last-child){color:var(--soft)}
 .gs.keep2 td:nth-child(2){font-style:normal!important;color:inherit!important}
+td i{font-style:italic;font-synthesis:style;color:var(--soft)}
