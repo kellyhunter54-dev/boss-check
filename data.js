@@ -132,7 +132,9 @@ const MASTERY_AT={Rare:[5,10,15,20],Epic:[3,6,9,12,15,18,20],Unique:[3,6,9,12,15
 const SPECIAL={speed:7,critRate:10,min:11,max:11,acc:23,critDmg:20,normal:20,boss:20,skill:25,damage:35};
 // The three boxes above it add up over every stage. These stage 24 totals are not published. Main stat and Defense are what
 // is left on a full character sheet once everything else is counted, so those two rows match by design, not as proof.
-const RANK_BASE={24:{main:11300,def:14710,hp:517500}};
+// Seen in the game: from stage 11 on, a level gives 5 x stage - 25 main stat, 3 times that in Defense and 50 times that in HP. Every stage has 10, 5 and 10
+// levels (stage 1: 10, 5, 5). Stages 11 to 23 give 390,000 HP. The 45,000 for stages 2 to 10 is still an estimate.
+const RANK_BASE={24:{main:11300,def:14710,hp:435000}};
 // Companions you own add stats worn or not: beginners and 1st job flat Attack, 2nd job main stat, 3rd and 4th job Damage, and all of them Max HP.
 // HP is 10 for each Attack on a beginner and 1st job (17,034 with 1,703 and 9,515 with 951 in the game) and 25 for each main stat on 2nd job.
 const COMP_2ND=[1,1.19,1.394,1.602,1.814,2.03,2.246,2.466,2.69,2.919,3.152,3.39,3.633,3.881,4.134,4.392,4.655,4.923,5.196,5.475,5.76,6.05,6.346,6.648,6.956,7.27,7.59,7.917,8.25,8.59];// 2nd job multipliers for levels 1 to 30, worked out by Kelly and checked in the game.
