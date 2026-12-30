@@ -132,7 +132,7 @@ const Scan = (() => {
     if(own){const ln=F.filter(w=>w.m>own.m+H&&w.m<own.m+H*5),n=ln.find(w=>/^attack$/i.test(w.t)),v=n&&ln.find(w=>isNum(w.t)&&/%/.test(w.t)&&Math.abs(w.m-n.m)<H*.5);if(v)o.inv=number(v.t).v}
     for(const w of F.filter(w=>w.m>a.m+H&&w.m<end-H*.6&&/[a-z]{2}/i.test(w.t)&&!isNum(w.t)).sort((p,q)=>p.m-q.m)){const key=Math.round(w.m/(H*.8));if(done.has(key)||done.has(key-1)&&[...done.values()].length&&line(F,w.m,H).some(x=>x.used))continue;
       const ln=line(F,w.m,H),i=ln.findIndex(x=>isNum(x.t)&&!/^(1st|2nd|3rd|4th)$/i.test(x.t));ln.forEach(x=>x.used=1);done.add(key);if(i<1)continue;
-      const name=match(ln.slice(0,i).filter(x=>/[a-z]{2}|^\d(st|nd|rd|th)$/i.test(x.t)).map(x=>x.t).join(' '),L);let k=name&&L[name];if(!k)continue;const v=valueAt(ln,i);let val=v.v,low=v.c<80;
+      o.lines=(o.lines||0)+1;const name=match(ln.slice(0,i).filter(x=>/[a-z]{2}|^\d(st|nd|rd|th)$/i.test(x.t)).map(x=>x.t).join(' '),L);let k=name&&L[name];if(!k)continue;const v=valueAt(ln,i);let val=v.v,low=v.c<80;
       if(k==='atk'&&v.pc)k='atkPct';if(v.pc&&PLAIN.includes(k))continue;if(!v.pc&&!PLAIN.includes(k))low=true;
       // "8 8" next to each other can be read as one 88 when the change equals the value.
       const tw=String(val).match(/^(\d{1,2})\1$/);if(!o.worn&&tw&&/^(sl|acc|eva|tol)/.test(k)&&!ln.slice(i+1).some(x=>isNum(x.t))){val=+tw[1];low=true}
@@ -271,5 +271,5 @@ const Scan = (() => {
     // Several readings of one stat: drop ones that only lost their first digits (70,128 for 170,128), then settle on a value.
   function settle(seen){let v=Object.keys(seen);const d=x=>String(x).replace(/\D/g,'');v=v.filter(a=>!v.some(b=>a!==b&&+b>+a&&d(b).endsWith(d(a))));
     const n=v.map(Number).sort((a,b)=>a-b);return {v:+v.sort((a,b)=>seen[b]-seen[a]||b-a)[0],lo:n[0],hi:n.at(-1)}}
-  return {apart:(a,b)=>dist(norm(a),norm(b))/(norm(b).length||1),close:(a,b)=>!!a&&!!b&&dist(norm(a),norm(b))<=Math.ceil(norm(b).length/4),detect,item,mate,artifacts,look,moved,settle,player,stats,slot,names,level,read,number,rows};
+  return {key:l=>LABELS[l],apart:(a,b)=>dist(norm(a),norm(b))/(norm(b).length||1),close:(a,b)=>!!a&&!!b&&dist(norm(a),norm(b))<=Math.ceil(norm(b).length/4),detect,item,mate,artifacts,look,moved,settle,player,stats,slot,names,level,read,number,rows};
 })();
