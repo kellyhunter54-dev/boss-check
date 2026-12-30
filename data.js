@@ -20,7 +20,7 @@ const STATS = {
   pen:['Defense Penetration','%',10,'hit'], speed:['Attack Speed','%',10,'hit'],
   acc:['Accuracy','',10,'hit'],
   // Collected so nothing on the game's stat list is lost. They do not change boss damage.
-  hp:['Max HP','',0,'body'], mp:['Max MP','',0,'body'], def:['Defense','',0,'body'], eva:['Evasion','',0,'body'],
+  hp:['Max HP','',0,'body'], mp:['Max MP','',0,'body'], mpPct:['Max MP','%',0,'raw'], def:['Defense','',0,'body'], eva:['Evasion','',0,'body'],
   critRes:['Critical Resistance','%',0,'body'], takenDec:['Damage Taken Decrease','%',0,'body'], tol:['Debuff Tolerance','',0,'body'],
   normal:['Normal Monster Damage','%',0,'more'], cdPct:['Cooldown Decrease','%',0,'more'], cdSec:['Cooldown Decrease (sec)','',0,'more'],
   buffDur:['Buff Duration','%',0,'more'], compDur:['Companion Duration','%',0,'more'], targets:['Basic Attack Targets','',0,'more'], tolIgn:['Debuff Tolerance Ignore','',0,'more'],

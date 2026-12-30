@@ -194,13 +194,14 @@ function sources(){const T={},add=(col,k,v)=>{if(!k||!v)return;const t=(T[k]??={
     if(p.kind==='art'&&p.inv&&p.invLvl===p.lvl){for(const k in p.inv)add('arts',k,p.inv[k])}else if(p.kind==='art'){const a=ARTIFACTS.find(a=>a[0]===p.name);for(const part of (a?.[2]||'').split(', ')){const q=part.match(/^(.*?) ([\d.]+)(%?)$/);if(!q)continue;const k=Scan.key(q[1]);add('arts',k==='def'&&q[3]?'defPct':k,q[2]*(q[3]||!PLAINFLAT.includes(k)?1+.2*(+p.lvl||0):[1,2,3,6,10,20][Math.min(5,+p.lvl||0)]))}}}
   // The character sheet leaves class passives out, so only the level rewards count here.
   for(const [l,k,v] of BASICS)if(+S.lv>=l)add('skills',k,v);
+  if(+S.lv)add('skills','mp',500);// Everyone starts with 500 MP.
   if(+S.lv&&!S.sample)for(const [k,v] of Object.entries(rankNow()))add('other',k,v);
   // Noblesse skills only work in guild modes: leaving them out makes the sheet add up exactly.
   for(const n in S.more||{})if(n.startsWith('mastery')){}else if(n==='rank'){}else if(0)for(const o of (MASTERY[n.slice(8)]||[]).slice(0,S.more[n].done))for(const k in o)add('other',k,o[k]);else if(!n.startsWith('guild noblesse'))for(const k in S.more[n])add('other',k,S.more[n][k]);
   for(const t of MASTERY_TIERS)for(const o of MASTERY[t].slice(0,masteryDone(t)))for(const k in o)add('other',k,o[k]);
   if(S.lv&&S.ch.mainLv)add('other','main',S.ch.mainLv*S.lv);return T}
 const join=(k,L)=>k==='final'?(L.reduce((t,v)=>t*mult(v),1)-1)*100:CAP[k]?L.reduce((t,v)=>addCap(t,Math.min(v,CAP[k]),CAP[k]),0):L.reduce((t,v)=>t+v,0);
-function addUp(){const T=sources(),all=t=>[...t.gear,...t.slots,...t.comps,...t.arts,...t.skills,...t.other],sum=k=>T[k]?join(k,all(T[k])):0,P=Math.max(+S.ch.mainPct||0,mainPctNow()),grow={atk:+S.ch.atkPct||0,main:P,hp:sum('hpPct'),def:sum('defPct')};
+function addUp(){const T=sources(),all=t=>[...t.gear,...t.slots,...t.comps,...t.arts,...t.skills,...t.other],sum=k=>T[k]?join(k,all(T[k])):0,P=Math.max(+S.ch.mainPct||0,mainPctNow()),grow={atk:+S.ch.atkPct||0,main:P,hp:sum('hpPct'),def:sum('defPct'),mp:sum('mpPct')};
   return ADD.filter(k=>S.ch[k]!=null&&S.ch[k]!=='').map(k=>{const t=T[k]||{gear:[],slots:[],comps:[],arts:[],skills:[],other:[]},have=+S.ch[k],x=mult(grow[k]||0),flat=sum(k)+(k==='atk'?sum('main')*mult(P)+(+S.ch.sub||0)/4:0),found=flat*x,left=k==='final'?(mult(have)/mult(found)-1)*100:CAP[k]?subCap(have,found,CAP[k]):have-found,near=Math.max(.16,Math.abs(have)*.0005);
     return {k,have,found,left,grow:grow[k]||0,ok:Math.abs(left)<near,over:left<-near,cols:['gear','slots','comps','arts','skills','other'].map(c=>t[c].length?join(k,t[c]):0)}})}
 // The sheet the game should show with other things on.
