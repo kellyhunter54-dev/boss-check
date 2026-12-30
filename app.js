@@ -491,4 +491,9 @@ document.addEventListener('toggle',e=>{const k=e.target.dataset?.d;if(k)form['op
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
 addEventListener('hashchange',()=>{menu(false);draw(1);scrollTo(0,0)});
 draw(1);
+// Opening the site with ?load fills in the data file kept next to it. Saved sets and spare gear already here stay.
+if(new URLSearchParams(location.search).has('load'))(async()=>{try{const n=await(await fetch('me.json?t='+Date.now())).json();if(!valid({presets:[],...n}))throw 0;
+  try{if(!S.sample)localStorage.setItem('boss-check-before',JSON.stringify(S))}catch{}
+  const old=S.sample?null:S,spare=old?old.items.filter(p=>(p.kind==='gear'||p.kind==='weapon')&&!n.items.some(q=>q.kind===p.kind&&q.slot===p.slot&&q.name===p.name&&(q.lvl||0)===(p.lvl||0))).map(p=>({...p,on:false})):[];
+  S=fixed({...n,presets:old?.presets||[],items:[...n.items,...spare]});if(old?.boss)S.boss=old.boss;save();history.replaceState(null,'',location.pathname+'#match');draw(1);toast('Your data is loaded')}catch{toast('The data file could not be loaded. Try again in a minute')}})();
 }
