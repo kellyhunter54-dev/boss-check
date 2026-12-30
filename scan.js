@@ -120,7 +120,7 @@ const Scan = (() => {
     ['1st','2nd','3rd','4th'].forEach((n,i)=>{for(const t of ['Job Skill Level','Job Skill Lv'])L[n+' '+t]='sl'+(i+1)});
     const r=F.find(w=>RAR.test(w.t)&&w.m<a.m);if(r){o.rarity=r.t.replace('+','');const type=F.filter(w=>w.m>r.m-H*.6&&w.m<r.m+H*1.9&&w.x0>=r.x0-H*.4&&w!==r&&/[a-z]{3}/i.test(w.t)&&!/^equipped$/i.test(w.t)&&w.x0<r.x0+H*11).sort((p,q)=>Math.abs(p.m-q.m)<H*.5?p.x0-q.x0:p.m-q.m).map(w=>w.t).join(' ');o.type=type;
       for(const k in SLOT_WORDS)if(new RegExp('\\b'+k,'i').test(type)){o.slot=SLOT_WORDS[k];break}
-      const up=F.filter(w=>w.m<r.m-H*1.2&&w.m>r.m-H*5&&w.c>35&&/^[a-z'’\-]{2,}$/i.test(w.t));if(up.length){const y=Math.max(...up.map(w=>w.m));const nm=line(up,y,H);o.name=nm.map(w=>w.t).join(' ');o.nameC=Math.min(...nm.map(w=>w.c))}}
+      const up=F.filter(w=>w.m<r.m-H*1.2&&w.m>r.m-H*5&&w.c>35&&/^[a-z'’\-]{2,}$/i.test(w.t));if(up.length){const y=Math.max(...up.map(w=>w.m));const nm=line(up,y,H);o.name=nm.map(w=>w.t.replace(/^vv/i,'W')).map(t=>t[0].toUpperCase()+t.slice(1)).join(' ');o.nameC=nm.reduce((t,w)=>t+w.c*w.t.length,0)}}
     const top=F.filter(w=>w.m<a.m);o.tier=+(top.filter(w=>/^T[1-4]$/.test(w.t)&&(!r||w.x0>=r.x0-H*.5)).map(w=>w.t[1])[0]||0);o.lvl=+((top.map(w=>w.t).join(' ').match(/Lv[.,]?\s?(\d{1,3})(?!\S*[\])])/)||[])[1]||0);
     const end=F.find(w=>/^(dismantle|equip)$/i.test(w.t)&&w.m>a.m+H*2)?.m??1e9,done=new Set();
     for(const w of F.filter(w=>w.m>a.m+H&&w.m<end-H*.6&&/[a-z]{2}/i.test(w.t)&&!isNum(w.t)).sort((p,q)=>p.m-q.m)){const key=Math.round(w.m/(H*.8));if(done.has(key)||done.has(key-1)&&[...done.values()].length&&line(F,w.m,H).some(x=>x.used))continue;
