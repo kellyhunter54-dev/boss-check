@@ -4,7 +4,8 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const UNITS=[[1e24,'AD'],[1e21,'AC'],[1e18,'AB'],[1e15,'AA'],[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']];
 const big=n=>{if(!isFinite(n))return '0';for(const [v,u] of UNITS)if(n>=v)return (n/v).toFixed(n/v>=100?0:n/v>=10?1:2)+u;return Math.round(n).toLocaleString('en-US')};
 const parse=t=>{const U={k:1e3,m:1e6,b:1e9,t:1e12,aa:1e15,ab:1e18,ac:1e21,ad:1e24};const s=String(t).replace(/,/g,'').trim().toLowerCase(),neg=s.startsWith('-');let v=0,hit=false;for(const m of s.matchAll(/(\d*\.?\d+)\s*(a[a-d]|[kmbt])?/g)){v+=m[1]*(U[m[2]]||1);hit=true;if(!m[2])break}return hit?(neg?-v:v):0};
-const show=v=>v===''||v==null?'':Math.abs(v)>=1e4?(+v).toLocaleString('en-US'):v;
+const twoPart=v=>{const i=UNITS.findIndex(u=>v>=u[0]),[a,n]=UNITS[i],[b,m]=UNITS[i+1]||[1,''],r=Math.floor(v%a/b);return Math.floor(v/a)+n+(r?' '+r+m:'')};
+const show=v=>Math.abs(v)>=1e10?twoPart(+v):v===''||v==null?'':Math.abs(v)>=1e4?(+v).toLocaleString('en-US'):v;
 const r1=n=>Math.round(n*10)/10, pct=n=>Math.abs(n)<.05?'0%':(n>=0?'+':'')+(Math.abs(n)>=1000?Math.round(n).toLocaleString('en-US'):n.toFixed(1))+'%', delta=n=>`<span class="${n>.05?'up':n<-.05?'dn':''}">${pct(n)}</span>`;
 let uid=1;const it=(kind,slot,name,stats,on,x={})=>({id:'s'+uid++,kind,slot,name,stats,on:!!on,...x});
 const SAMPLE=()=>({sample:true,cls:'Night Lord',lv:92,boss:'c14',k:0,kNote:'',
