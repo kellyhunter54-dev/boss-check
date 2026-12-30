@@ -268,7 +268,10 @@ const ACT={
   loadset:d=>{S.build=byId(S.presets[d.i].ids).map(p=>p.id);commit('Set loaded as your test set')}, delset:d=>{S.presets.splice(d.i,1);commit('Set deleted')},
   wiclear:()=>{trial={};draw()},
   copy:async()=>{const t=JSON.stringify(S);$('bk').value=t;try{await navigator.clipboard.writeText(t);toast('Backup copied')}catch{$('bk').select();toast('Select the text and copy it')}},
-  restore:()=>{try{const o=JSON.parse($('bk').value);if(o.addStats&&o.ch){if(S.sample)S={...BLANK(),boss:S.boss};for(const k of ['cls','lv'])if(o[k])S[k]=o[k];const num=x=>Object.fromEntries(Object.entries(x||{}).filter(([k,v])=>STATS[k]&&isFinite(v)).map(([k,v])=>[k,+v]));Object.assign(S.ch,num(o.ch));S.k=0;return commit('Stats added')}if(!valid(o))throw 0;S=fixed(o);commit('Backup restored')}catch{toast('That text is not a backup from this site')}},
+  restore:()=>{try{const o=JSON.parse($('bk').value);
+    // A partial file only adds what was read from a report. Nothing already saved is lost.
+    if(o.addMore){S.more={...o.more,...S.more};S.shelf={...o.shelf,...S.shelf};S.slots??={};for(const n in o.slots)S.slots[n]={...o.slots[n],...S.slots[n]};for(const a of o.arts||[]){let p=S.items.find(p=>p.kind==='art'&&p.name===a[0]);if(!p)S.items.push(p={id:newId(),kind:'art',slot:'Artifact',name:a[0],lvl:0,stats:{},on:false});p.lvl=Math.max(p.lvl||0,a[1])}for(const g of o.gear||[]){const p=S.items.find(p=>p.kind==='gear'&&p.on&&p.slot===g.slot&&p.name===g.name);if(p)Object.assign(p,{stats:g.stats,subAtk:g.subAtk||0,lines:g.lines,sure:true})}S.build=null;return commit('Report added')}
+    if(o.addStats&&o.ch){if(S.sample)S={...BLANK(),boss:S.boss};for(const k of ['cls','lv'])if(o[k])S[k]=o[k];const num=x=>Object.fromEntries(Object.entries(x||{}).filter(([k,v])=>STATS[k]&&isFinite(v)).map(([k,v])=>[k,+v]));Object.assign(S.ch,num(o.ch));S.k=0;return commit('Stats added')}if(!valid(o))throw 0;S=fixed(o);commit('Backup restored')}catch{toast('That text is not a backup from this site')}},
   blank:()=>{if(!S.sample&&!form.sure){form.sure=1;setTimeout(()=>form.sure=0,5000);return toast('This erases your data. Choose Start empty again to confirm')}form={};trial={};S=BLANK();save();if(cur()==='character')draw(1);else location.hash='character'}
 };
 // Scan log: what the reader saw, what it made of it, and what was changed by hand before saving.
