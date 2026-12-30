@@ -163,17 +163,20 @@ const Scan = (() => {
   // Artifact window: the equipped list on the left, and the one that is open in the middle.
   function artifacts(ws,all){const F=flat(ws).filter(w=>w.c>45),hs=F.filter(w=>/[a-z]{4}/i.test(w.t)).map(w=>w.h).sort((a,b)=>a-b),H=hs[hs.length>>1]||24,out=[];
     const find=s=>{s=norm(s);return s.length<5?null:all.map(n=>[n,dist(s,norm(n)),norm(n).length]).sort((a,b)=>a[1]-b[1]).filter(b=>b[1]<=Math.floor(b[2]/5))[0]?.[0]||null};
-    for(const st of F.filter(w=>/^stage$/i.test(w.t))){const ln=line(F,st.m,H*1.2),i=ln.indexOf(st),n=ln.slice(i+1).find(w=>/^\d{1,2}$/.test(w.t)&&w.x0-st.x1<H*5);if(!n)continue;
+    for(const st of F.filter(w=>/^stage$/i.test(w.t))){const ln=line(F,st.m,H*1.2),i=ln.indexOf(st),n=ln.slice(i+1).find(w=>/^\d{1,2}$/.test(w.t)&&w.x0-st.x1<H*5)||(ln.some(w=>/^inventory$/i.test(w.t))?{t:'',x1:st.x1+H*3}:null);if(!n)continue;// a lone 1 is often not read; the lit stars are counted then
       const p=ln.slice(0,i).filter(w=>/^prop/i.test(w.t)).at(-1);if(!p)continue;const left=[];let x=p.x0;for(const w of ln.filter(w=>w.x1<=p.x0+2&&/[a-z]{2}/i.test(w.t)).reverse()){if(x-w.x1>H*7)break;left.unshift(w);x=w.x0}
-      const text=left.map(w=>w.t).join(' '),lvl=+n.t;
-      if(/inventory/i.test(text)){const x0=left.find(w=>/inventory/i.test(w.t)).x0-H*1.3,x1=n.x1+H,col=F.filter(w=>w.x0>x0&&w.x1<x1&&w.c>80&&/[a-z]{2}/i.test(w.t)&&w.m<st.m).sort((a,b)=>Math.abs(a.m-b.m)<H*.5?a.x0-b.x0:a.m-b.m).map(w=>w.t);
-          const t=norm(col.slice(0,9).join(''));const name=[...all].sort((a,b)=>b.length-a.length).find(k=>t.includes(norm(k)));if(!name)continue;const stats={};
+      const text=left.map(w=>w.t).join(' '),lvl=n.t?+n.t:null;
+      if(/inventory/i.test(text)){const x0=left.find(w=>/inventory/i.test(w.t)).x0-H*1.3,x1=n.x1+H,col=c=>(c<45?flat(ws):F).filter(w=>w.x0>x0&&w.x1<x1&&w.c>c&&/[a-z]{2}/i.test(w.t)&&w.m<st.m).sort((a,b)=>Math.abs(a.m-b.m)<H*.5?a.x0-b.x0:a.m-b.m).map(w=>w.t);
+          const called=c=>{const t=norm(col(c).slice(0,9).join(''));return [...all].sort((a,b)=>b.length-a.length).find(k=>t.includes(norm(k)))},name=called(80)||called(35);if(!name)continue;const stats={};
           const pot=F.find(w=>/^potential$/i.test(w.t)&&w.x0>x0&&w.x1<x1&&w.m>st.m);if(pot){potential(F.filter(w=>w.x0>x0&&w.x1<x1&&w.m>pot.m+H&&w.m<pot.m+H*11),H,stats);out.pot={x0,x1,y0:pot.m+H,y1:pot.m+H*11,h:H}}
-          out.push({name,lvl,stats,open:true})}
+          out.push({name,lvl,stats,open:true,sy:st.m})}
       else{const name=find(text);if(name)out.push({name,lvl,worn:true})}}
     return out}
+  // Counts the lit stars above an open artifact by how far the yellow reaches.
+  function litStars(src,w,y){const s=w/2000,W=Math.round(260*s),H=Math.round(28*s),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,w*.46,y-304*s-H/2,W,H,0,0,W,H);const d=g.getImageData(0,0,W,H).data;let a=1e9,b=-1;
+    for(let i=0;i<d.length;i+=4)if(d[i]>215&&d[i+1]>165&&d[i+2]<125){const x=i/4%W;a=Math.min(a,x);b=Math.max(b,x)}return b<0?0:Math.max(1,Math.round((b-a+2*s)/(29*s)))}
   function potential(F,H,stats,min=80){const seen=[];for(const n of F.filter(w=>isNum(w.t)&&w.c>=min)){if(seen.some(y=>Math.abs(y-n.m)<H*.6))continue;const q=line(F,n.m,H*1.2),j=q.indexOf(n);if(q.slice(0,j).some(w=>isNum(w.t)))continue;// a star with a number means that line is still locked
-    const t=match(q.slice(0,j).filter(w=>!RAR.test(w.t)&&/[a-z]{2}/i.test(w.t)&&w.c>60).map(w=>w.t).join(' ')),k=t&&LABELS[t];if(!k)continue;seen.push(n.m);const v=valueAt(q,j);if(v.v)stats[v.pc&&k==='atk'?'atkPct':v.pc&&k==='main'?'mainPct':k]=v.v}return stats}
+    const t=match(q.slice(0,j).filter(w=>!RAR.test(w.t.replace(/[^a-z]/gi,''))&&/[a-z]{2}/i.test(w.t)&&w.c>60).map(w=>w.t).join(' ')),k=t&&LABELS[t];if(!k)continue;seen.push(n.m);const v=valueAt(q,j);if(v.v){const q=v.pc&&k==='atk'?'atkPct':v.pc&&k==='main'?'mainPct':k;stats[q]=(stats[q]||0)+v.v}}return stats}
   const box=(bs)=>({x0:Math.min(...bs.map(b=>b.x0)),x1:Math.max(...bs.map(b=>b.x1)),y0:Math.min(...bs.map(b=>b.y0)),y1:Math.max(...bs.map(b=>b.y1))});
   // Reads one picture and says which window it was: char, player, item, mate, art, comp or nothing.
   async function read(src,w,h,arts=[],live=false,mates=[],knows=()=>true){await lib();worker??=Tesseract.createWorker('eng',1).then(async k=>{await k.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1'});return k});
@@ -197,7 +200,7 @@ const Scan = (() => {
       if(words.items.some(i=>(i.worn||i.set)&&i.kind==='gear'))words.up=await beside(k,src,w,h,words,f);
       if(kind==='weps'||words.items.some(i=>i.kind==='weapon')){kind=words.kind='weps';words.weps=await weapons(k,src,w,h);const q=words.weps?.s||w/2000;known={kind,w,h,pop:P[0]&&box(P),ink:P[0]&&text(src,box(P)),area:{x0:w-640*q,x1:w-105*q,y0:h*.17,y1:h*.83}}}
       else if(P.length)known={kind,w,h,area:box(P.map(b=>({...b,y0:b.y0+(b.y1-b.y0)*.12})))}}
-    else if(kind==='art'){words.arts=artifacts(words,arts);const p=words.arts.pot,a=words.arts.find(a=>a.open);if(p&&a){const B={...whole(p),h:p.h*f*.8},near=(await k.recognize(prepare(src,w,h,B))).data.words||[],F=flat(near),H=p.h*f*Math.min(4,Math.max(1,44/B.h)),more=potential(F,H,{},60);words.near=near;for(const q in more)a.stats[q]??=more[q]}
+    else if(kind==='art'){words.arts=artifacts(words,arts);const p=words.arts.pot,a=words.arts.find(a=>a.open);if(a){if(a.lvl==null)a.lvl=litStars(src,w,a.sy*f);delete a.sy}if(p&&a){const B={...whole(p),h:p.h*f*.8},near=(await k.recognize(prepare(src,w,h,B))).data.words||[],F=flat(near),H=p.h*f*Math.min(4,Math.max(1,44/B.h)),more=potential(F,H,{},60);words.near=near;for(const q in more)a.stats[q]??=more[q]}
       words.shelf=shelf(src,w,h,words.arts.filter(a=>a.worn).map(a=>a.name),a?.name);const rs=flat(words).map(q=>({...q,x0:q.x0*f,x1:q.x1*f,m:q.m*f})),iv=rs.find(q=>/^inventory$/i.test(q.t)&&q.x0>w*.33&&q.x0<w*.45),po=iv&&rs.find(q=>/^potential$/i.test(q.t)&&q.x0>w*.33&&q.x0<w*.45&&q.m>iv.m);
       // The real inventory effect, as the game shows it, beats the worked out one.
       if(iv&&a){const got={},end=po?po.m-8:iv.m+h*.13;for(const n of rs.filter(q=>q.c>60&&isNum(q.t)&&q.x0>w*.5&&q.x1<w*.7&&q.m>iv.m+h*.02&&q.m<end)){const m=match(rs.filter(q=>q.c>50&&Math.abs(q.m-n.m)<n.h*f*.7&&q.x0>w*.34&&q.x1<=n.x0).sort((a,b)=>a.x0-b.x0).map(q=>q.t).join(' '));const v=number(n.t);if(m&&LABELS[m]&&v.v)got[LABELS[m]+(v.pc&&PLAIN.includes(LABELS[m])?'Pct':'')]=v.v}if(Object.keys(got).length)a.inv=got}
