@@ -18,7 +18,15 @@ const STATS = {
   critRate:['Critical Rate','%',10,'hit'], critDmg:['Critical Damage','%',10,'hit'],
   min:['Min Damage Multiplier','%',10,'hit'], max:['Max Damage Multiplier','%',10,'hit'],
   pen:['Defense Penetration','%',10,'hit'], speed:['Attack Speed','%',10,'hit'],
-  acc:['Accuracy','',10,'hit']
+  acc:['Accuracy','',10,'hit'],
+  // Collected so nothing on the game's stat list is lost. They do not change boss damage.
+  hp:['Max HP','',0,'body'], mp:['Max MP','',0,'body'], def:['Defense','',0,'body'], eva:['Evasion','',0,'body'],
+  critRes:['Critical Resistance','%',0,'body'], takenDec:['Damage Taken Decrease','%',0,'body'], tol:['Debuff Tolerance','',0,'body'],
+  normal:['Normal Monster Damage','%',0,'more'], cdPct:['Skill Cooldown Decrease','%',0,'more'], cdSec:['Skill Cooldown Decrease (sec)','',0,'more'],
+  buffDur:['Buff Duration','%',0,'more'], compDur:['Companion Duration','%',0,'more'], targets:['Basic Attack Targets','',0,'more'], tolIgn:['Debuff Tolerance Ignore','',0,'more'],
+  sl1:['1st Job Skill Level','',0,'levels'], sl2:['2nd Job Skill Level','',0,'levels'], sl3:['3rd Job Skill Level','',0,'levels'], sl4:['4th Job Skill Level','',0,'levels'], slAll:['All Skill Levels','',0,'levels'],
+  str:['STR','',0,'raw'], dex:['DEX','',0,'raw'], int:['INT','',0,'raw'], luk:['LUK','',0,'raw'], mainLv:['Main Stat per Level','',0,'raw'], main4:['Main Stat per 4 Levels','%',0,'raw'],
+  mpRec:['MP Recovery per sec','',0,'gain'], exp:['EXP Gain','%',0,'gain'], meso:['Meso Drop','%',0,'gain'], cp:['CP','',0,'gain']
 };
 const SLOTS = ['Hat','Top','Bottom','Gloves','Shoes','Cape','Belt','Shoulder','Ring 1','Ring 2','Necklace','Eye accessory','Earrings','Face accessory'];
 const RARITY = ['Normal','Rare','Epic','Unique','Legendary','Mystic','Ancient'];
