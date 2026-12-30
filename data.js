@@ -31,14 +31,16 @@ const STATS = {
 const SLOTS = ['Hat','Top','Bottom','Gloves','Shoes','Cape','Belt','Shoulder','Ring','Ring 2','Necklace','Necklace 2','Pocket','Eye accessory','Earrings','Face accessory'];
 const RARITY = ['Normal','Rare','Epic','Unique','Legendary','Mystic','Ancient'];
 // Equipped Attack % at level 1, tiers T4 to T1
-const WEAPONS = {Normal:[15,18,21,25],Rare:[31.3,39.1,48.9,61.1],Epic:[76.4,95.5,119.4,149.3],Unique:[194.1,252.3,328,426.4],Legendary:[554.3,720.6,936.8,1217.8],Mystic:[1619.7,2154.2,2865.1,3810.6],Ancient:[5144.3,0,0,12656.9]};
+const WEAPONS = {Normal:[15,18,21,25],Rare:[31.3,39.1,48.9,61.1],Epic:[76.4,95.5,119.4,149.3],Unique:[194.1,252.3,328,426.4],Legendary:[554.3,720.6,936.8,1217.8],Mystic:[1619.7,2154.2,2865.1,3810.6],Ancient:[5144.3,6944.8,9375.5,12656.9]};
 function weaponAtk(r,t,l){const b=WEAPONS[r]?.[4-t];if(!b)return 0;const m=l<=100?.997+.003*l:l<=130?.596+.007*l:l<=155?.466+.008*l:l<=175?.311+.009*l:.136+.01*l;return Math.floor(b*m*10+1e-6)/10}
+// Owning a weapon gives part of its equipped Attack, worn or not.
+const weaponInv=(r,t,l)=>weaponAtk(r,t,l)/(RARITY.indexOf(r)<4?3.5:4);
 // Companion name: [equip stat from 2nd job up, value at level 1 for 2nd, 3rd and 4th job]. No values: not published, so it is learned from one scan.
 const COMPANIONS = {Hero:['max',5,10,20],Paladin:['basic',2,4,8],'Dark Knight':['acc',6,12,24],'Dawn Warrior':['basic',2,4,8],
   'Ice/Lightning Mage':['normal'],'Fire/Poison Mage':['critRate'],Bishop:['skill',2,4,8],'Blaze Wizard':['skill',2,4,8],
   Bowmaster:['speed'],Marksman:['status'],'Wind Archer':['boss',5,10,20],
   'Night Lord':['boss',5,10,20],Shadower:['min',5,10,20],'Night Walker':['acc',6,12,24],Buccaneer:['mainPct'],Corsair:['critDmg']};
-const COMP_MAX = [100,50,25,10,18];
+const COMP_MAX = [100,50,50,10,18];
 // Each level adds a tenth of the level 1 value. Checked against the game for 4th job up to level 7, the rest is an estimate.
 // seen: amounts read in the game, as {'Name|tier':{level:amount}}
 function compStat(name,tier,lvl,seen={}){const c=COMPANIONS[name],read=seen[name+'|'+tier]||{},up=l=>1+.1*(l-1),fit=v=>c[0]==='acc'?Math.floor(v+1e-6):Math.round(v*10)/10;

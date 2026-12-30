@@ -105,6 +105,8 @@ const Scan = (() => {
   function detect(ws){const t=joined(ws);
     if(/playerinfo/.test(t))return 'player';
     if(/equippedartifact|artifactresonance|resonanceamplification/.test(t))return 'art';
+    if(/enhanceequipmentslot/.test(t))return 'slot';
+    if(/weapon.?mast|weapon.{0,8}ery|awakenall/.test(t))return 'weps';
     if(/summoningeffect|successionrate/.test(t)&&!/maincompanion/.test(t)&&ws.some(w=>/^\((1st|2nd|3rd|4th)\)$/i.test(w.text.trim())))return 'mate';
     if(/maincompanion|subcompanion/.test(t)||/levelupall/.test(t)&&/applypreset|successionrate|cooldown|companion/.test(t))return 'comp';
     if(/onequipeffect/.test(t))return 'item';
@@ -135,6 +137,7 @@ const Scan = (() => {
       // "8 8" next to each other can be read as one 88 when the change equals the value.
       const tw=String(val).match(/^(\d{1,2})\1$/);if(!o.worn&&tw&&/^(sl|acc|eva|tol)/.test(k)&&!ln.slice(i+1).some(x=>isNum(x.t))){val=+tw[1];low=true}
       if(o.kind==='weapon'&&k in o.stats){if(k==='atkPct')o.inv=val;continue}// the second Attack is the inventory one
+      if(k==='atk'&&k in o.stats)o.subAtk=val;
       o.stats[k]=Math.round(((o.stats[k]||0)+val)*100)/100;if(low&&!o.low.includes(k))o.low.push(k)}
     return o}
   // Companion details: only the name, job and level are needed, the rest follows from those.
@@ -163,17 +166,21 @@ const Scan = (() => {
     let k;try{k=await worker}catch(e){worker=null;throw e}
     if(known?.kind==='char'&&known.w===w&&known.h===h){const near=await list(k,src,w,h,known.B);if(near.area&&Math.abs(near.left-known.left)<known.B.h){known.area=near.area;near.kind='char';return near}}
     if(known?.kind==='comp'&&known.s&&known.w===w&&known.h===h){const m=await tiles(k,src,w,h,known.s);if(m){const o=[];o.kind='comp';o.mates=m;return o}}
-    known=null;const big=prepare(src,w,h),f=1/big.s,words=(await k.recognize(big)).data.words||[],kind=detect(words);words.kind=kind;
+    // Only the weapon list was scrolled: no need to read the open weapon again.
+    if(known?.kind==='weps'&&known.w===w&&known.h===h&&known.pop&&moved(text(src,known.pop),known.ink)<9){const q=await weapons(k,src,w,h);if(q?.length){const o=[];o.kind='weps';o.weps=q;o.items=[];return o}}
+    known=null;const big=prepare(src,w,h),f=1/big.s,words=(await k.recognize(big)).data.words||[];let kind=detect(words);words.kind=kind;
     const whole=b=>({x0:b.x0*f,x1:b.x1*f,y0:b.y0*f,y1:b.y1*f});
     if(kind==='char'){const b=panel(rows(tidy(words)),LABELS),B={x0:b.x0*f,y0:b.y0*f,x1:Math.min(w,b.x1*f),y1:h,h:b.h*f},near=await list(k,src,w,h,B);near.cp=cpOf(words);near.kind='char';if(near.area)known={kind,w,h,B,area:near.area,left:near.left};return near}
     if(kind==='mate'){const c=words.mate=mate(words,mates);
       if(c&&!knows(c)){const b=popups(words,big.width,big.height)[0];if(b){b.x1=big.width*.585;const B={...whole(b),h:b.h*f,dark:true},near=(await k.recognize(prepare(src,w,h,B))).data.words||[];await recheck(k,src,w,h,B,near);const g=words.filter(q=>q.bbox.x0*f>=b.x0*f-2&&q.bbox.x1<=b.x1+2),wide=item(g),it=item(near);c.stats={...it?.stats,...wide?.stats};c.low=[...(wide?.low||it?.low||[])]}}
       known={kind,w,h,area:{x0:w*.6,x1:w*.98,y0:h*.03,y1:h*.21}}}
-    else if(kind==='item'){const P=popups(words,big.width,big.height).map(b=>({...whole(b),h:b.h*f}));words.items=[];for(const b of P){b.dark=true;const bag=words.find(q=>/^inventory$/i.test(q.text)&&q.bbox.x0*f>=b.x0-2&&q.bbox.x0*f<b.x0+b.h*4&&q.bbox.y0*f>b.y0+(b.y1-b.y0)*.4),full=b.y1;if(bag)b.y1=bag.bbox.y0*f-b.h*.3;const near=(await k.recognize(prepare(src,w,h,b))).data.words||[];await recheck(k,src,w,h,b,near);words.near=(words.near||[]).concat(near);let it=item(near);
+    else if(kind==='slot'){words.slot=await enhance(k,src,w,h,words,f);known={kind,w,h,area:{x0:w*.21,x1:w*.93,y0:h*.18,y1:h*.94}}}
+    else if(kind==='item'||kind==='weps'){const P=popups(words,big.width,big.height).map(b=>({...whole(b),h:b.h*f}));words.items=[];for(const b of P){b.dark=true;const bag=words.find(q=>/^inventory$/i.test(q.text)&&q.bbox.x0*f>=b.x0-2&&q.bbox.x0*f<b.x0+b.h*4&&q.bbox.y0*f>b.y0+(b.y1-b.y0)*.4),full=b.y1;if(bag)b.y1=bag.bbox.y0*f-b.h*.3;const near=(await k.recognize(prepare(src,w,h,b))).data.words||[];await recheck(k,src,w,h,b,near);words.near=(words.near||[]).concat(near);let it=item(near);
         // The first, wider look often has the cleaner name, and can fill in a line the close look missed.
         const g=words.filter(q=>q.bbox.x0*f>=b.x0&&q.bbox.x1*f<=b.x1+2&&q.bbox.y0*f>=b.y0&&q.bbox.y1*f<=full),o=item(g);if(!it){it=o;if(!it)continue}else if(o){if(o.name&&(!it.name||o.nameC>it.nameC))it.name=o.name;for(const q of ['slot','rarity','tier','lvl','inv'])it[q]||=o[q];if(it.slot)it.kind='gear';for(const q in o.stats)if(it.stats[q]==null&&!o.low.includes(q)){it.stats[q]=o.stats[q];it.low.push(q)}}
         it.kind=it.slot?'gear':bag||it.kind==='weapon'||o?.kind==='weapon'?'weapon':'gear';if(it.kind==='weapon'){it.inv||=o?.inv;if(o?.name&&o.nameC>70*o.name.length)it.name=o.name}if(Object.keys(it.stats).length)words.items.push(it)}
-      if(P.length)known={kind,w,h,area:box(P.map(b=>({...b,y0:b.y0+(b.y1-b.y0)*.12})))}}
+      if(kind==='weps'||words.items.some(i=>i.kind==='weapon')){kind=words.kind='weps';words.weps=await weapons(k,src,w,h);const q=words.weps?.s||w/2000;known={kind,w,h,pop:P[0]&&box(P),ink:P[0]&&text(src,box(P)),area:{x0:w-640*q,x1:w-105*q,y0:h*.17,y1:h*.83}}}
+      else if(P.length)known={kind,w,h,area:box(P.map(b=>({...b,y0:b.y0+(b.y1-b.y0)*.12})))}}
     else if(kind==='art'){words.arts=artifacts(words,arts);const p=words.arts.pot,a=words.arts.find(a=>a.open);if(p&&a){const B={...whole(p),h:p.h*f*.8},near=(await k.recognize(prepare(src,w,h,B))).data.words||[],F=flat(near),H=p.h*f*Math.min(4,Math.max(1,44/B.h)),more=potential(F,H,{},60);words.near=near;for(const q in more)a.stats[q]??=more[q]}
       known={kind,w,h,area:{x0:0,x1:w*.7,y0:h*.12,y1:h*.95}}}
     else if(kind==='comp'){words.mates=await tiles(k,src,w,h,0);const s=words.mates?.s;if(s){known={kind,w,h,s,area:{x0:w-572*s,x1:w-30*s,y0:h-985*s,y1:h-120*s}}}else known={kind,w,h,area:{x0:0,x1:w,y0:h*.12,y1:h*.95}}}
@@ -208,14 +215,42 @@ const Scan = (() => {
     const near=s=>[.98,.99,1,1.01,1.02].map(z=>s*z),a=w/2000,b=h/1170,all=[];for(let s=Math.max(a,b)*1.05;s>Math.min(a,b)*.6;s*=.985)all.push(s);
     const hit=(s&&look([s]))||look([...near(a),...(Math.abs(a-b)>.02*a?near(b):[])])||look(all);if(!hit)return null;const {R,pick}=hit;s=hit.s;
     const T=R.flatMap((r,j)=>r.map((q,i)=>({...q,i:(pick.r0+j)*4+i,...placeOf((pick.r0+j)*4+i)}))).filter(q=>q.face!==undefined);
-    const out=T.map(q=>({i:q.i,name:ORDER[q.face],tier:q.tier,own:!q.dark,worn:q.worn,lvl:0,x:q.x,y:q.y})),z=3/s*.8,cw=Math.round(80*s*z),ch=Math.round(27*s*z),step=ch+34;
-    // White letters with a dark edge: keep only near white, as black on white. Anything missed gets a stricter second look.
-    for(const cut of [150,190]){const own=out.filter(q=>q.own&&!q.lvl);if(!own.length)break;const m=document.createElement('canvas');m.width=cw+60;m.height=step*own.length+30;const mg=m.getContext('2d',{willReadFrequently:true});mg.fillStyle='#fff';mg.fillRect(0,0,m.width,m.height);mg.imageSmoothingQuality='high';
-      own.forEach((q,i)=>mg.drawImage(src,q.x+43*s,q.y+4*s,80*s,27*s,30,30+i*step,cw,ch));const id=mg.getImageData(0,0,m.width,m.height),p=id.data;
+    const out=T.map(q=>({i:q.i,name:ORDER[q.face],tier:q.tier,own:!q.dark,worn:q.worn,lvl:0,x:q.x,y:q.y}));
+    await digits(k,src,out.filter(q=>q.own),q=>[q.x+43*s,q.y+4*s,80*s,27*s],q=>COMP_MAX[q.tier]);
+    out.s=s;return out}
+  // Reads small white numbers drawn over pictures, all of them in one go. Anything missed gets another look with a different cut.
+  async function digits(k,src,list,rect,max){for(const q of list)q.lvl=0;for(const cut of [150,190,115]){const own=list.filter(q=>!q.lvl);if(!own.length)break;const B=own.map(rect),cw=Math.round(Math.max(...B.map(b=>b[2]/b[3]))*65),ch=65,step=ch+34,m=document.createElement('canvas');m.width=cw+60;m.height=step*own.length+30;const mg=m.getContext('2d',{willReadFrequently:true});mg.fillStyle='#fff';mg.fillRect(0,0,m.width,m.height);mg.imageSmoothingQuality='high';
+      B.forEach((b,i)=>mg.drawImage(src,...b,30,30+i*step,cw,ch));const id=mg.getImageData(0,0,m.width,m.height),p=id.data;
       own.forEach((q,i)=>{for(let y=30+i*step,e=y+ch;y<e;y++)for(let x=30;x<30+cw;x++){const a=(y*m.width+x)*4,v=Math.min(p[a],p[a+1],p[a+2]);p[a]=p[a+1]=p[a+2]=255-Math.max(0,Math.min(255,(v-cut)*2.6*(cut>150?1.6:1)))}});clean(p,m.width,own.map((q,i)=>30+i*step),cw,ch);mg.putImageData(id,0,0);
       await k.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:'Lv.0123456789 '});let ws;try{ws=(await k.recognize(m)).data.words||[]}finally{await k.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''})}
-      own.forEach((q,i)=>{const Y=30+i*step,mid=w=>(w.bbox.y0+w.bbox.y1)/2,n=ws.filter(w=>mid(w)>Y&&mid(w)<Y+ch).sort((a,b)=>a.bbox.x0-b.bbox.x0).map(w=>w.text).join('').match(/(\d{1,3})\D*$/);q.lvl=n&&+n[1]<=COMP_MAX[q.tier]?+n[1]:0})}
-    out.s=s;return out}
+      own.forEach((q,i)=>{const Y=30+i*step,mid=w=>(w.bbox.y0+w.bbox.y1)/2,n=ws.filter(w=>mid(w)>Y&&mid(w)<Y+ch).sort((a,b)=>a.bbox.x0-b.bbox.x0).map(w=>w.text).join('').match(/(\d{1,3})\D*$/);q.lvl=n&&+n[1]<=max(q)?+n[1]:0})}}
+  // ---- Weapon list: one rarity per row, T4 to T1. The coloured strip on top of each tile gives the rarity.
+  const TINT=[['Normal',150,150,150],['Rare',85,140,235],['Epic',150,100,230],['Unique',230,161,24],['Legendary',48,189,122],['Mystic',217,58,71],['Ancient',84,87,252]];
+  async function weapons(k,src,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0,w,h);let best=null;
+    for(const s0 of [w/2000,h/1170])for(const z of [1,.985,1.015]){const s=s0*z,X=[0,1,2,3].map(i=>w-(625.6-137.4*i)*s),y0=Math.round(h*.13),H=Math.round(h*.84)-y0;if(X[0]<0)continue;const D=X.map(x=>g.getImageData(Math.round(x+7*s),y0,Math.max(1,Math.round(4*s)),H).data),n=D[0].length/4/H,B=[];let from=-1;
+      for(let y=0;y<=H;y++){const on=y<H&&D.every(d=>{const p=y*n*4,a=Math.max(d[p],d[p+1],d[p+2]),b=Math.min(d[p],d[p+1],d[p+2]);return (a-b)/(a||1)>.42||a<175});if(on&&from<0)from=y;if(!on&&from>=0){const t=y-from;if(t>28*s&&t<40*s)B.push(y0+from);from=-1}}
+      const ok=B.filter((y,i)=>B.some((q,j)=>j!==i&&Math.abs(Math.abs(q-y)/(170.6*s)-Math.round(Math.abs(q-y)/(170.6*s)))<.04));if(ok.length>(best?.ok.length||1))best={ok,X,s}}
+    if(!best)return null;const {ok,X,s}=best,out=[];
+    const rows=ok.map(y=>{const col=X.map(x=>{const d=g.getImageData(Math.round(x+7*s),Math.round(y+8*s),4,8).data,t=[0,0,0];for(let i=0;i<d.length;i+=4)for(let q=0;q<3;q++)t[q]+=d[i+q]/(d.length/4);return t}),b=col.map(c=>Math.max(...c)),top=col[b.indexOf(Math.max(...b))];return {y,b,at:Math.round((y-ok[0])/(170.6*s)),lit:Math.max(...b)>130,c:top.map(v=>v/Math.max(...top))}});
+    // Rows follow the rarity order, so place them all together. A still locked row above Ancient has no level to read.
+    const lit=rows.filter(r=>r.lit);let pick=null;for(let r0=-6;r0<7;r0++){let t=0;for(const r of lit){const z=TINT[r0+r.at];t+=z?z.slice(1).reduce((e,v,i)=>e+(v/Math.max(...z.slice(1))-r.c[i])**2,0):9}if(lit.length&&(!pick||t<pick.t))pick={r0,t}}
+    if(!pick||pick.t/lit.length>.12)return null;for(const r of rows){const z=TINT[pick.r0+r.at];if(z)X.forEach((x,i)=>out.push({r:z[0],t:4-i,x,y:r.y,own:r.b[i]>130}))}
+    await digits(k,src,out.filter(q=>q.own),q=>[q.x+50*s,q.y,74*s,32*s],()=>200);out.s=s;return out}
+  // ---- Enhance Equipment Slot: stars for every slot on the left, and the open item's scroll and potential lines.
+  const SLOT_ORDER=['Hat','Cape','Top','Shoulder','Bottom','Belt','Gloves','Shoes','Ring','Ring 2','Necklace','Necklace 2','Eye accessory','Face accessory'];
+  async function enhance(k,src,w,h,ws,f){const F=flat(ws).map(q=>({...q,x0:q.x0*f,x1:q.x1*f,m:q.m*f,h:q.h*f})),T=F.find(q=>/^enhance$/i.test(q.t)&&F.some(p=>/^equipment$/i.test(p.t)&&Math.abs(p.m-q.m)<q.h));if(!T)return null;const s=w/2000,o={stars:{},pot:[],bonus:[],scroll:null,name:'',star:0},L=w/2-841*s,Y=T.m+107.5*s;
+    const at=(x0,x1,y0,y1)=>F.filter(q=>q.x0>=x0&&q.x1<=x1&&q.m>y0&&q.m<y1),clean=q=>q.filter(p=>/[a-z]{2}/i.test(p.t)&&p.c>50);
+    const nm=clean(at(w*.28,w*.48,T.m+90*s,T.m+160*s)).sort((a,b)=>a.x0-b.x0);o.name=nm.map(q=>q.t).join(' ');
+    // Main options grow by the star's percentage, so 20,910 (4,182+16,728) gives the star.
+    for(const q of at(w*.2,w*.48,T.m+150*s,h)){const m=q.t.match(/^\(?([\d,]{3,})\+([\d,]{3,})\)?$/);if(!m)continue;const r=number(m[2]).v/number(m[1]).v*100,i=STAR.findIndex(a=>Math.abs(a[0]-r)<=Math.max(1,a[0]*.01));if(i>0){o.star=i;break}}
+    const pairs=(x0,xn,x1,y0,y1)=>{const out=[];for(const n of at(xn,x1,y0,y1).filter(q=>isNum(q.t)&&q.c>60).sort((a,b)=>a.m-b.m)){const t=clean(F.filter(q=>Math.abs(q.m-n.m)<n.h*.7&&q.x0>=x0&&q.x1<n.x0)).sort((a,b)=>a.x0-b.x0).map(q=>q.t).join(' ');let l=match(t);if(!l)continue;const v=number(n.t);out.push({l,k:LABELS[l],v:v.v,pc:v.pc,m:n.m})}return out};
+    const B=F.find(q=>/^bonus$/i.test(q.t)&&q.x0>w*.48);if(B){const R=pairs(w*.57,w*.8,w*.93,T.m+130*s,h*.85);o.pot=R.filter(r=>r.m<B.m-30*s).slice(0,3);o.bonus=R.filter(r=>r.m>=B.m-30*s).slice(0,3);const t=F.filter(q=>RAR.test(q.t)&&q.x0>w*.57).sort((a,b)=>a.m-b.m);o.potR=t.find(q=>q.m<B.m-100*s)?.t||'';o.bonusR=t.find(q=>q.m>B.m-100*s)?.t||''}
+    if(!F.some(q=>/^next$/i.test(q.t))){const R=pairs(w*.2,w*.38,w*.48,T.m+150*s,h*.9);if(R.length)o.scroll=R}
+    // Only when the list on the left is scrolled to the top, so every tile's slot is certain.
+    const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0,w,h);const sat=(x,y)=>{const d=g.getImageData(Math.round(x),Math.round(y),1,1).data,a=Math.max(d[0],d[1],d[2]);return (a-Math.min(d[0],d[1],d[2]))/(a||1)};
+    const tiles=SLOT_ORDER.map((slot,i)=>({slot,x:L+(i%2)*118.6*s,y:Y+(i>>1)*116.6*s})),top=tiles.slice(1,12).filter(q=>sat(q.x+12*s,q.y+4*s)>.35&&sat(q.x+60*s,q.y-6*s)<.15).length;
+    if(top>7){const V=tiles.filter(q=>q.y+103*s<h-140*s);const V2=V.map(q=>({...q})),spot=d=>q=>[q.x+(73+d)*s,q.y+(76-d)*s,(30-d)*s,(24+d)*s];await digits(k,src,V,spot(0),()=>30);await digits(k,src,V2,spot(1.5),()=>30);for(const [i,q] of V.entries())if(q.lvl&&q.lvl===V2[i].lvl)o.stars[q.slot]=q.lvl;o.full=true}
+    return o}
   // Light hair or a light background touching the edge of the strip is not part of a letter.
   function clean(p,W,tops,cw,ch){const st=[];const push=(x,y)=>{const a=(y*W+x)*4;if(p[a]<150)st.push(x,y),p[a]=255,p[a+1]=p[a+2]=255};for(const Y of tops){for(let x=30;x<30+cw;x++){push(x,Y);push(x,Y+ch-1)}for(let y=Y;y<Y+ch;y++){push(30,y);push(29+cw,y)}while(st.length){const y=st.pop(),x=st.pop();for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]])if(x+i>=30&&x+i<30+cw&&y+j>=Y&&y+j<Y+ch)push(x+i,y+j)}}}
   let known=null;
@@ -224,7 +259,7 @@ const Scan = (() => {
     // Only the rows that were read, so the moving game behind the window never counts as scrolling.
     near.area=ys.length>1?{x0:B.x0+B.h*1.7,x1:B.x0+o.edge/S,y0:B.y0+(Math.min(...ys)-o.h*.6)/S,y1:B.y0+(Math.max(...ys)+o.h*.6)/S}:null;near.left=B.x0+(o.left||0)/S;return near}
   // A small grey copy of the list, to notice when it scrolls. The moving game around it is left out.
-  let tiny;function look(src,w,h){if(!known?.area||known.w!==w||known.h!==h)return null;const a=known.area;if(known.kind==='item'||known.kind==='mate')return text(src,a);tiny??=Object.assign(document.createElement('canvas'),{width:96,height:128});const g=tiny.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(src,a.x0,a.y0,a.x1-a.x0,a.y1-a.y0,0,0,96,128);const d=g.getImageData(0,0,96,128).data,o=new Uint8Array(96*128);for(let i=0;i<o.length;i++)o[i]=(d[i*4]*3+d[i*4+1]*6+d[i*4+2])/10;return o}
+  let tiny;function look(src,w,h){if(!known?.area||known.w!==w||known.h!==h)return null;const a=known.area;if(['item','mate','slot'].includes(known.kind))return text(src,a);tiny??=Object.assign(document.createElement('canvas'),{width:96,height:128});const g=tiny.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(src,a.x0,a.y0,a.x1-a.x0,a.y1-a.y0,0,0,96,128);const d=g.getImageData(0,0,96,128).data,o=new Uint8Array(96*128);for(let i=0;i<o.length;i++)o[i]=(d[i*4]*3+d[i*4+1]*6+d[i*4+2])/10;return o}
   // Item pop-ups all look alike and the game shows through them, so compare only the bright text.
   let ink;function text(src,a){const W=384,H=512;ink??=Object.assign(document.createElement('canvas'),{width:W,height:H});const g=ink.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(src,a.x0,a.y0,a.x1-a.x0,a.y1-a.y0,0,0,W,H);const d=g.getImageData(0,0,W,H).data,o=new Float32Array(48*64);
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,v=Math.min(d[i],d[i+1],d[i+2])-110;if(v>0)o[(y>>3)*48+(x>>3)]+=v}o.ink=1;return o}
