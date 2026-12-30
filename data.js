@@ -126,7 +126,13 @@ const MASTERY_AT={Rare:[5,10,15,20],Epic:[3,6,9,12,15,18,20],Unique:[3,6,9,12,15
 // Special Stat in the Character window: the amount at its top level. The same for every character.
 const SPECIAL={speed:7,critRate:10,min:11,max:11,acc:23,critDmg:20,normal:20,boss:20,skill:25,damage:35};
 // The three boxes above it add up over every stage. Totals at stage 24, worked out from a full character sheet:
-// main stat and Defense gave the same answer on their own, within 0.1%.
-const RANK_BASE={24:{main:11365,def:17048,hp:520750}};
-// Companions you own add stats worn or not. 2nd job: read at levels 18 and 22 in the game, in between and around worked out.
-const compInv=(t,l)=>t===2?{main:18.588*l+.02904*l*l,hp:466.84*l+.65404*l*l}:t===3?{damage:5*(1+.2*(l-1)),hpPct:10*(1+.2*(l-1))}:t===4?{damage:10*(1+.2*(l-1)),hpPct:15*(1+.2*(l-1))}:{};
+// main stat and Defense gave the same answer on their own, within 1%.
+const RANK_BASE={24:{main:11300,def:17048,hp:517500}};
+// Companions you own add stats worn or not: beginners and 1st job flat Attack, 2nd job main stat, 3rd and 4th job Damage, and all of them Max HP.
+// The amounts for these levels were read off; levels in between follow the curve through them.
+const COMP_INV={0:{1:25,30:238,50:475,80:1064,94:1484,100:1703},1:{1:50,10:157,20:301,29:457,30:476,38:644,40:690,45:814,46:841,47:867,50:951},
+  2:{1:70,5:126,10:204,13:254,15:289,18:344.6,19:363,20:383,21:403,22:423.5,23:444,24:465,25:486,30:601},3:{1:5,2:5.9,3:6.9,4:7.8,5:8.8,6:9.9,7:10.9,8:11.9,9:13,10:14},
+  4:{1:10,2:12,3:14,4:16,5:18.1,6:20.3,7:22.4,8:24.6,9:26.8,10:29.1,11:31.4,12:33.7,13:36,14:38.4,15:40.9,18:48.4}};
+// A curve through the three nearest known levels.
+const compOwn=(t,l)=>{const T=COMP_INV[t];if(!T)return 0;if(T[l])return T[l];const K=Object.keys(T).map(Number).sort((a,b)=>Math.abs(a-l)-Math.abs(b-l)||a-b),lo=K.find(k=>k<l),hi=K.find(k=>k>l),P=[lo,hi,K.find(k=>k!==lo&&k!==hi&&Math.abs(k-(lo??hi))>1)].filter(k=>k!=null);return P.reduce((s,a)=>s+T[a]*P.reduce((q,b)=>b===a?q:q*(l-b)/(a-b),1),0)};
+const compInv=(t,l)=>{const v=compOwn(t,l);return t<2?{atk:v}:t===2?{main:v,hp:v*25}:{damage:v,hpPct:v*(t===3?2:1.5)}};
