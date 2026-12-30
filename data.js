@@ -43,7 +43,7 @@ const COMPANIONS = {Hero:['max',5,10,20],Paladin:['basic',2,4,8],'Dark Knight':[
   'Ice/Lightning Mage':['normal',5,10,20],'Fire/Poison Mage':['critRate',3,6,12],Bishop:['skill',2,4,8],'Blaze Wizard':['skill',2,4,8],
   Bowmaster:['speed',5,10,20],Marksman:['status',8,16,32],'Wind Archer':['boss',5,10,20],
   'Night Lord':['boss',5,10,20],Shadower:['min',5,10,20],'Night Walker':['acc',6,12,24],Buccaneer:['mainPct',3,6,12],Corsair:['critDmg',3,6,12]};
-const COMP_MAX = [100,50,50,10,18];
+const COMP_MAX = [100,50,30,10,18];
 // Each level adds 10% of the level 1 value, or 11% for 3rd job, which doubles at its top level. Checked against 14 amounts read in the game.
 // seen: amounts read in the game, as {'Name|tier':{level:amount}}
 function compStat(name,tier,lvl,seen={}){const c=COMPANIONS[name],read=seen[name+'|'+tier]||{},up=l=>tier===3?l>=10?2:1+.11*(l-1):1+.1*(l-1),fit=v=>c[0]==='acc'?Math.floor(v+1e-6):Math.round(v*10)/10;
@@ -135,15 +135,12 @@ const SPECIAL={speed:7,critRate:10,min:11,max:11,acc:23,critDmg:20,normal:20,bos
 const RANK_BASE={24:{main:11300,def:14710,hp:517500}};
 // Companions you own add stats worn or not: beginners and 1st job flat Attack, 2nd job main stat, 3rd and 4th job Damage, and all of them Max HP.
 // HP is 10 for each Attack on a beginner and 1st job (17,034 with 1,703 and 9,515 with 951 in the game) and 25 for each main stat on 2nd job.
-// The amounts for these levels were read off; levels in between follow the curve through them.
-const COMP_INV={0:{1:25,30:238,50:475,80:1064,94:1484,100:1703},1:{1:50,10:157,20:301,29:457,30:476,38:644,40:690,45:814,46:841,47:867,50:951},
-  2:{1:70,5:126,10:204,13:254,15:289,18:344.6,19:363,20:383,21:403,22:423.5,23:444,24:465,25:486,26:508.9,30:601},3:{1:5,2:5.9,3:6.9,4:7.8,5:8.8,6:9.9,7:10.9,8:11.9,9:13,10:14},
-  4:{1:10,2:12,3:14,4:16,5:18.1,6:20.3,7:22.4,8:24.6,9:26.8,10:29.1,11:31.4,12:33.7,13:36,14:38.4,15:40.9,18:48.4}};
+const COMP_2ND=[1,1.19,1.394,1.602,1.814,2.03,2.246,2.466,2.69,2.919,3.152,3.39,3.633,3.881,4.134,4.392,4.655,4.923,5.196,5.475,5.76,6.05,6.346,6.648,6.956,7.27,7.59,7.917,8.25,8.59];// 2nd job multipliers for levels 1 to 30, worked out by Kelly and checked in the game.
 // Every level takes the last multiplier, grows it by 2% (3rd and 4th job 1.5%), adds a fixed bit, and rounds to 3 decimals. This rule hits every amount Kelly read in the game.
-const COMP_GROW={0:[220,1.02],1:[220,1.02],3:[190,1.015],4:[200,1.015]},COMP_ONE={0:[25,250],1:[50,500],3:[5,10],4:[10,15]};
-const compMult=(t,l)=>{const [a,r]=COMP_GROW[t];let m=1000;for(let n=1;n<l;n++)m=Math.round(m*r+a-1000*(r-1)+1e-6);return m/1000};
-const compCut=(v,t)=>t<2?Math.floor(v+1e-6):Math.floor(v*10+1e-6)/10;
-// Amounts read in the game win. 2nd job has no rule yet: a curve through the three nearest known levels.
-const compOwn=(t,l)=>{const T=COMP_INV[t];if(!T||!l)return 0;if(T[l])return T[l];if(COMP_GROW[t])return compCut(COMP_ONE[t][0]*compMult(t,l),t);const K=Object.keys(T).map(Number).sort((a,b)=>Math.abs(a-l)-Math.abs(b-l)||a-b),lo=K.find(k=>k<l),hi=K.find(k=>k>l),P=[lo,hi,K.find(k=>k!==lo&&k!==hi&&Math.abs(k-(lo??hi))>1)].filter(k=>k!=null);return P.reduce((s,a)=>s+T[a]*P.reduce((q,b)=>b===a?q:q*(l-b)/(a-b),1),0)};
-// HP uses the same multiplier. 2nd job is 25 HP per main stat.
-const compInv=(t,l)=>{const v=compOwn(t,l),hp=t===2?v*25:compCut(COMP_ONE[t][1]*compMult(t,l),t);return t<2?{atk:v,hp}:t===2?{main:v,hp}:{damage:v,hpPct:hp}};
+const COMP_GROW={0:[220,1.02],1:[220,1.02],3:[190,1.015],4:[200,1.015]},COMP_ONE={0:[25,250],1:[50,500],2:[70,1750],3:[5,10],4:[10,15]};
+const compMult=(t,l)=>{if(t===2)return COMP_2ND[Math.min(l,30)-1];const [a,r]=COMP_GROW[t];let m=1000;for(let n=1;n<l;n++)m=Math.round(m*r+a-1000*(r-1)+1e-6);return m/1000};
+const compCut=(v,t)=>t<3?Math.floor(v+1e-6):Math.floor(v*10+1e-6)/10;
+// Attack, main stat and HP drop the decimals, percentages keep one.
+const compOwn=(t,l)=>l&&COMP_ONE[t]?compCut(COMP_ONE[t][0]*compMult(t,l),t):0;
+// HP uses the same multiplier.
+const compInv=(t,l)=>{const v=compOwn(t,l),hp=compCut(COMP_ONE[t][1]*compMult(t,l),t);return t<2?{atk:v,hp}:t===2?{main:v,hp}:{damage:v,hpPct:hp}};
