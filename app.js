@@ -59,7 +59,7 @@ function combat(){const s=copy(fight()),P=S.pass||{};let cd=+S.ch.cdPct||0;
   for(const p of worn()){if(p.kind!=='art'){put(s,p.stats);continue}put(s,p.stats||{});const a=ARTIFACTS.find(a=>a[0]===p.name),m=1+.2*(+p.lvl||0);if(p.name==='Soul Contract')cd=addCap(cd,20*m,100);
     for(const [k,b,u] of a?.[4]||[]){if(u||k==='taken')continue;if(k in STATS||k==='atkMul')put(s,{[k]:b*m});else if(STEADY.includes(k))s.fx.push([k,b*m,m])}}
   finish(s,{...boss(),kind:'hunt'});const [M,U]=(CLASSES[S.cls]||[]).map(x=>x.toLowerCase());
-  return {...S.ch,...Object.fromEntries(GAME.filter(k=>k in s).map(k=>[k,s[k]])),def:Math.floor((+S.ch.def||0)+1e-6)*mult(+P.defPct||0),hp:S.ch.hp,cdPct:cd,[M]:s.main,[U]:s.sub}}
+  return {...S.ch,...Object.fromEntries(GAME.filter(k=>k in s).map(k=>[k,s[k]])),def:Math.floor((+S.ch.def||0)+1e-6)*mult(+P.defPct||0),hp:S.ch.hp,cdPct:cd,[M]:s.main,[U]:s.sub,statProp:M?s.main/100+s.sub/400:s.statProp}}
 const dps=(pieces=chosen(),extra,b=boss(),bs=fight())=>K()*power(build(bs,pieces,b,T(),extra),b,S.fight);
 const slotsOf=p=>p.kind==='comp'?+S.fight.compSlots:p.kind==='art'?+S.fight.artSlots:1;
 const same=(a,b)=>a.kind===b.kind&&a.slot===b.slot;
