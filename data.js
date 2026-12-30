@@ -38,7 +38,7 @@ const COMPANIONS = {Hero:['max',5,10,20],Paladin:['basic',2,4,8],'Dark Knight':[
   'Ice/Lightning Mage':['normal'],'Fire/Poison Mage':['critRate'],Bishop:['skill',2,4,8],'Blaze Wizard':['skill',2,4,8],
   Bowmaster:['speed'],Marksman:['status'],'Wind Archer':['boss',5,10,20],
   'Night Lord':['boss',5,10,20],Shadower:['min',5,10,20],'Night Walker':['acc',6,12,24],Buccaneer:['mainPct'],Corsair:['critDmg']};
-const COMP_MAX = [1,10,25,10,18];
+const COMP_MAX = [100,50,25,10,18];
 // Each level adds a tenth of the level 1 value. Checked against the game for 4th job up to level 7, the rest is an estimate.
 // seen: amounts read in the game, as {'Name|tier':{level:amount}}
 function compStat(name,tier,lvl,seen={}){const c=COMPANIONS[name],read=seen[name+'|'+tier]||{},up=l=>1+.1*(l-1),fit=v=>c[0]==='acc'?Math.floor(v+1e-6):Math.round(v*10)/10;

@@ -88,13 +88,13 @@ const Scan = (() => {
   const lib=()=>window.Tesseract?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=()=>{s.remove();no(new Error('load'))};document.head.append(s)});
   // Read doubtful or missing values again, one at a time and larger. A thin 1 is easy to lose in a long list.
   async function recheck(k,src,w,h,B,words){const S=Math.min(4,Math.max(1,44/B.h)),W=words.filter(x=>x.text.trim()),mid=x=>(x.bbox.y0+x.bbox.y1)/2,nums=W.filter(x=>isNum(x.text.trim()));if(!nums.length)return;
-    const edge=Math.max(...nums.map(x=>x.bbox.x1)),hh=B.h*S,vals=nums.filter(x=>edge-x.bbox.x1<hh*1.6),todo=[];
+    const hh=B.h*S,sure=nums.filter(x=>x.confidence>80).map(x=>x.bbox.x1),ends=sure.length>2?sure:nums.map(x=>x.bbox.x1),near2=x=>ends.filter(y=>Math.abs(x-y)<hh*.5).length,edge=[...ends].sort((a,b)=>near2(b)-near2(a)||b-a)[0],vals=nums.filter(x=>edge-x.bbox.x1<hh*1.6&&x.bbox.x1-edge<hh*.8),todo=[];
     for(const v of vals)if(v.confidence<(B.dark?70:90)&&!nums.some(n=>n!==v&&Math.abs(mid(n)-mid(v))<hh*.5&&n.bbox.x1<=v.bbox.x0+2&&v.bbox.x0-n.bbox.x1<hh*1.6))todo.push({v,x0:v.bbox.x0-hh*.9,y:mid(v)});
     const left=W.filter(x=>/[a-z]{2}/i.test(x.text)&&x.confidence>60&&x.bbox.x1<edge-hh*2).map(mid).sort((a,b)=>a-b),gaps=[];
     for(const y of left){if(y<hh*2.5||vals.some(v=>Math.abs(mid(v)-y)<hh*1.35))continue;const g=gaps.at(-1);g&&y-g.at(-1)<hh*1.6?g.push(y):gaps.push([y])}
-    for(const g of gaps)todo.push({x0:edge-hh*3,y:(g[0]+g.at(-1))/2});
+    for(const g of gaps)todo.push({gap:1,x0:edge-hh*3,y:(g[0]+g.at(-1))/2});
     if(!todo.length)return;await k.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.,%KMBTAsec'});
-    try{for(const t of todo.slice(0,B.dark?4:8)){let best=null;for(const z of B.dark?[44]:[30,64]){const box={x0:Math.max(0,B.x0+t.x0/S),x1:Math.min(w,B.x0+(edge+hh*.5)/S),y0:Math.max(0,B.y0+(t.y-hh*.85)/S),y1:Math.min(h,B.y0+(t.y+hh*.85)/S),h:B.h*44/z,dark:B.dark};
+    try{for(const t of todo.slice(0,B.dark?4:8)){let best=null;for(const z of B.dark?t.gap?[44,34]:[44]:[30,64]){const box={x0:Math.max(0,B.x0+t.x0/S),x1:Math.min(w,B.x0+(edge+hh*.5)/S),y0:Math.max(0,B.y0+(t.y-hh*.85)/S),y1:Math.min(h,B.y0+(t.y+hh*.85)/S),h:B.h*44/z,dark:B.dark};
         const got=((await k.recognize(prepare(src,w,h,box))).data.words||[]).filter(x=>isNum(x.text.trim()));const g=got.at(-1);if(g&&got.length===1&&(!best||g.confidence>best.confidence))best=g}
       if(!best)continue;const text=best.text.trim();
       if(t.v){const a=t.v.text.trim(),longer=text.endsWith(a)&&text.length>a.length;if(longer){t.v.text=text;t.v.confidence=Math.min(79,best.confidence)}else if(text===a)t.v.confidence=Math.max(best.confidence,t.v.confidence);else t.v.confidence=Math.min(79,t.v.confidence)}
@@ -162,6 +162,7 @@ const Scan = (() => {
   async function read(src,w,h,arts=[],live=false,mates=[],knows=()=>true){await lib();worker??=Tesseract.createWorker('eng',1).then(async k=>{await k.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1'});return k});
     let k;try{k=await worker}catch(e){worker=null;throw e}
     if(known?.kind==='char'&&known.w===w&&known.h===h){const near=await list(k,src,w,h,known.B);if(near.area&&Math.abs(near.left-known.left)<known.B.h){known.area=near.area;near.kind='char';return near}}
+    if(known?.kind==='comp'&&known.s&&known.w===w&&known.h===h){const m=await tiles(k,src,w,h,known.s);if(m){const o=[];o.kind='comp';o.mates=m;return o}}
     known=null;const big=prepare(src,w,h),f=1/big.s,words=(await k.recognize(big)).data.words||[],kind=detect(words);words.kind=kind;
     const whole=b=>({x0:b.x0*f,x1:b.x1*f,y0:b.y0*f,y1:b.y1*f});
     if(kind==='char'){const b=panel(rows(tidy(words)),LABELS),B={x0:b.x0*f,y0:b.y0*f,x1:Math.min(w,b.x1*f),y1:h,h:b.h*f},near=await list(k,src,w,h,B);near.cp=cpOf(words);near.kind='char';if(near.area)known={kind,w,h,B,area:near.area,left:near.left};return near}
@@ -175,10 +176,42 @@ const Scan = (() => {
       if(P.length)known={kind,w,h,area:box(P.map(b=>({...b,y0:b.y0+(b.y1-b.y0)*.12})))}}
     else if(kind==='art'){words.arts=artifacts(words,arts);const p=words.arts.pot,a=words.arts.find(a=>a.open);if(p&&a){const B={...whole(p),h:p.h*f*.8},near=(await k.recognize(prepare(src,w,h,B))).data.words||[],F=flat(near),H=p.h*f*Math.min(4,Math.max(1,44/B.h)),more=potential(F,H,{},60);words.near=near;for(const q in more)a.stats[q]??=more[q]}
       known={kind,w,h,area:{x0:0,x1:w*.7,y0:h*.12,y1:h*.95}}}
-    else if(kind==='comp')known={kind,w,h,area:{x0:0,x1:w*.7,y0:h*.12,y1:h*.95}};
+    else if(kind==='comp'){const s=frame(words)*f;if(s){words.mates=await tiles(k,src,w,h,s);known={kind,w,h,s,area:{x0:w-572*s,x1:w-30*s,y0:h-985*s,y1:h-120*s}}}else known={kind,w,h,area:{x0:0,x1:w,y0:h*.12,y1:h*.95}}}
     else if(kind==='player')known={kind,w,h,area:{x0:w*.25,x1:w*.8,y0:h*.2,y1:h*.8}};
     else{known={kind:'',w,h,area:{x0:0,x1:w,y0:0,y1:h}};if(!live){const s=stats(words,{});if(s.length>4)words.kind='char'}}
     return words}
+  // ---- Companion list: 5 beginners, then the same 16 in every rarity, always in this order and 4 to a row.
+  // Colour patches of each face, in the order of ORDER.
+  const FACES=['877986976976865765865865865875654865865754654998654654a97433fff998788edc89a987ba9ffffffeeeddbedbcbaccbeeeffffffdcb765776655876b98fff','ba8da8ca7b97976ca7db8dc9ca8ba8b97c97ca8db9fecba9976865a97a97ffea98899edc8a9a98ba9ffefffeedcbaeecdcb987baaffffffcbb876876987baa999eee','9ac22233333343389a2213224334439aa111765886554eff443765a97edafff987876aa8dc9676ccbffffffddd766ba8cb9a98fffffffff888666655875655dddfff','567abbeffeffeffbcedffceecefdefbcdacdabdabd9bdccdaaaaa9edc887bccabcdccfedddcbccacdcdeabc67a889cbb8885698acacc9bc58b5573335559ab7ad9bc','abdeedffeddcdcccbcfeeffeb99b98cbbedceeddcbdbacaab98a99987dbaaaa987ca8db9dbac96877eeeeed887877a87b99a88baafffedddcc776887bbb999dcbeee','bcfbbbdbbdcbaa9cdecbbdcbdcbcbbcdddcbdcbdcbdcbeeeb99cbaba9a98fff977975edc984976a87dccfff988ba9ddccba876a88ccbeddb99a99788aab766b99bba','879735735845735857845a88745835746967edc846845746756cbacaa423cbc876cc8fedbb7856745dcdfffa89cbbcba987634a89ffffff877554564433634a99fff','ba87947a4bb8edbd87875997dc9dcce97d87d97ca9e97d87a77e98a99965b65699da99ba798a55c66e98ebadbbedcdcbb77b55e87daafffdddbaaa99533a44e87eee','668436436436436547436537537537667325324334334aab323554767666eee999999ddb989987dcbffffffeeeaa9dcbaa9999ffffffffffff565aaa666bbbeeefff','cddffffffffffffdddeeefffeeeeeedddccccccccbccbaaa7779a9cba4659aa555343544443988988dedbbb666222333322222888ffffffcbb421422832532666fff','779211422433322778211432854633999543a85b99755dcc743643733943a77755765999ba8998887eeea88866766765a87aa9eeefffa77945666543bbb554ffffff','765876444654655654333444654654544987ba9cbaba9a99dcaa98dca988cbaa87a7aeecc9cb89ca7965dcbcbadbadcbcbacb9dcaa75dcadcbcbaa88aaab96dcaedb','678556445445445556567678668556344445446445a99677223333556988ddd555987dcca99766765dddfffbbbbaaeedccb555778cccfffddcbab332989dddaaaddd','9ab998aa8ba9997aaa887887887987aa9876887987876bbb655776876665eee877776edb776876ba9ffffffeeedcbedbdca766dddfffffffff887765333444eeefff','b77e54e54e54e64c54e64e64e64e64b43b33b33b44b33923933a87ca9876caa844799edb89a877944cbbfffa77ccaca9dcb744523988fffeeea75765a65744965b99','bcaeb8ec8ec8ec8cb9ec9edaedbedaca8db9ec9ec9ec8dbacb9a97c97865dcb986799edc79a887a86964ffecbadcbedbdcaca8a87a64fffcbc875ca7a86977866a75'].map(t=>[...t].map(c=>parseInt(c,16)*17));
+  const ORDER=['Hero','Paladin','Dark Knight','Ice/Lightning Mage','Fire/Poison Mage','Bishop','Bowmaster','Marksman','Night Lord','Shadower','Buccaneer','Corsair','Night Walker','Wind Archer','Blaze Wizard','Dawn Warrior'];
+  const placeOf=i=>i<5?{tier:0,face:[0,3,6,9,11][i]}:i<69?{tier:1+(i-5>>4),face:(i-5)%16}:null;
+  function frame(ws){const F=flat(ws),y=a=>F.find(w=>w.t===a&&w.c>60&&F.some(q=>/^companion$/i.test(q.t)&&Math.abs(q.m-w.m)<w.h&&q.x0>w.x1&&q.x0-w.x1<w.h*2)),m=y('Main'),s=y('Sub');return m&&s?(s.m-m.m)/680:0}
+  // Average colour of small patches of the face, away from the level and the E badge.
+  function face(g,x,y,s){const W=125*s,d=g.getImageData(Math.round(x),Math.round(y),Math.round(W),Math.round(W)),n=d.width,v=[];
+    for(let r=0;r<7;r++)for(let c=0;c<8;c++){if(c>4&&r<4)continue;const x0=Math.round(n*(.06+c*.11)),x1=Math.round(n*(.17+c*.11)),y0=Math.round(n*(.26+r*.095)),y1=Math.round(n*(.355+r*.095)),t=[0,0,0];let k=0;for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++){const p=(j*n+i)*4;t[0]+=d.data[p];t[1]+=d.data[p+1];t[2]+=d.data[p+2];k++}v.push(t[0]/k,t[1]/k,t[2]/k)}
+    // Border colour gives the rarity. A locked one is dark.
+    const e=[0,0,0];let k=0;for(let j=Math.round(n*.3);j<n*.8;j++)for(const i of [Math.round(1.5*s),Math.round(2*s)]){const p=(j*n+i)*4;for(let q=0;q<3;q++)e[q]+=d.data[p+q];k++}const [R,G,B]=e.map(q=>q/k),mx=Math.max(R,G,B),mn=Math.min(R,G,B),sat=(mx-mn)/(mx||1);
+    const tier=sat<.18?0:B===mx?(R>G?2:1):G===mx?4:3;
+    let badge=0,all=0;for(let j=Math.round(n*.38);j<n*.6;j++)for(let i=Math.round(n*.7);i<n*.93;i++){const p=(j*n+i)*4,[r,gg,b]=[d.data[p],d.data[p+1],d.data[p+2]];all++;if(r>150&&gg>190&&b<130)badge++}
+    return {v,tier,dark:mx<105,worn:badge/all>.05&&badge/all<.4}}
+  const like=(a,b)=>{const n=a.length,ma=a.reduce((x,y)=>x+y)/n,mb=b.reduce((x,y)=>x+y)/n;let p=0,q=0,r=0;for(let i=0;i<n;i++){const x=a[i]-ma,y=b[i]-mb;p+=x*y;q+=x*x;r+=y*y}return p/Math.sqrt(q*r||1)};
+  // Finds the tiles, works out which row of the full list is on top, then reads the levels in one go.
+  async function tiles(k,src,w,h,s){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0,w,h);
+    const X=[0,1,2,3].map(i=>w-(570-137.4*i)*s),y0=170*s+h-1170*s,top=Math.max(0,Math.round(y0)),bot=Math.min(h,Math.round(h-112*s)),L=[];
+    const d=X.map(x=>g.getImageData(Math.round(x+25*s),top,Math.round(75*s),bot-top));for(let y=0;y<bot-top;y++){let t=0,n=0;for(const q of d)for(let i=0;i<q.width;i+=3){const p=(y*q.width+i)*4;t+=Math.max(q.data[p],q.data[p+1],q.data[p+2]);n++}L.push(t/n)}
+    const at=y=>L[Math.round(y)],P=175*s;let best=null;for(let o=0;o<P;o++){let t=0,n=0;for(let y=o;y+125*s<L.length;y+=P){if(y<5*s)continue;t+=(at(y+1.5*s)+at(y+123*s)-(at(y-3*s)??50)-(at(y+128*s)??50))/2;n++}if(n&&(!best||t/n>best.t))best={o,t:t/n}}
+    if(!best||best.t<15)return null;const R=[];for(let y=best.o;y+125*s<L.length;y+=P)if(y>=4*s)R.push(X.map(x=>({x,y:top+y,...face(g,x,top+y,s)})));
+    let pick=null;for(let r0=0;r0<18;r0++){let t=0,n=0;R.forEach((r,j)=>r.forEach((q,i)=>{const z=placeOf((r0+j)*4+i);if(z){t+=like(q.v,FACES[z.face])+(q.tier===z.tier?.5:-.5);n++}else if(r0+j>17)t-=1}));if(!n)continue;t/=n;if(!pick||t>pick.t)pick={r0,t}}
+    if(!pick||pick.t<.9)return null;const T=R.flatMap((r,j)=>r.map((q,i)=>({...q,i:(pick.r0+j)*4+i,...placeOf((pick.r0+j)*4+i)}))).filter(q=>q.face!==undefined);
+    const own=T.filter(q=>!q.dark),z=3/s*.8,cw=Math.round(80*s*z),ch=Math.round(27*s*z),m=document.createElement('canvas');m.width=cw+60;m.height=(ch+34)*own.length+30;const mg=m.getContext('2d',{willReadFrequently:true});mg.fillStyle='#fff';mg.fillRect(0,0,m.width,m.height);mg.imageSmoothingQuality='high';
+    own.forEach((q,i)=>{mg.drawImage(src,q.x+43*s,q.y+4*s,80*s,27*s,30,30+i*(ch+34),cw,ch)});
+    // White letters with a dark edge: keep only near white, as black on white.
+    const id=mg.getImageData(0,0,m.width,m.height),p=id.data;own.forEach((q,i)=>{const Y=30+i*(ch+34);for(let y=Y;y<Y+ch;y++)for(let x=30;x<30+cw;x++){const a=(y*m.width+x)*4,v=Math.min(p[a],p[a+1],p[a+2]);p[a]=p[a+1]=p[a+2]=255-Math.max(0,Math.min(255,(v-150)*2.6))}});clean(p,m.width,own.map((q,i)=>30+i*(ch+34)),cw,ch);mg.putImageData(id,0,0);
+    await k.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:'Lv.0123456789 '});let ws;try{ws=(await k.recognize(m)).data.words||[]}finally{await k.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''})}
+    const out=T.map(q=>({i:q.i,name:ORDER[q.face],tier:q.tier,own:!q.dark,worn:q.worn,lvl:0,x:q.x,y:q.y}));let i=0;for(const q of out.filter(q=>q.own)){const Y=30+i++*(ch+34),t=ws.filter(w=>(w.bbox.y0+w.bbox.y1)/2>Y&&(w.bbox.y0+w.bbox.y1)/2<Y+ch).sort((a,b)=>a.bbox.x0-b.bbox.x0),raw=t.map(w=>w.text).join('');const n=raw.match(/(\d{1,3})\D*$/);q.lvl=n&&+n[1]<=COMP_MAX[q.tier]?+n[1]:0}
+    return out}
+  // Light hair or a light background touching the edge of the strip is not part of a letter.
+  function clean(p,W,tops,cw,ch){const st=[];const push=(x,y)=>{const a=(y*W+x)*4;if(p[a]<150)st.push(x,y),p[a]=255,p[a+1]=p[a+2]=255};for(const Y of tops){for(let x=30;x<30+cw;x++){push(x,Y);push(x,Y+ch-1)}for(let y=Y;y<Y+ch;y++){push(30,y);push(29+cw,y)}while(st.length){const y=st.pop(),x=st.pop();for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]])if(x+i>=30&&x+i<30+cw&&y+j>=Y&&y+j<Y+ch)push(x+i,y+j)}}}
   let known=null;
   async function list(k,src,w,h,B){const near=(await k.recognize(prepare(src,w,h,B))).data.words||[];near.panel=true;await recheck(k,src,w,h,B,near);
     const S=Math.min(4,Math.max(1,44/B.h)),o=sheet(tidy(near),LABELS),ys=o.ys||[];
