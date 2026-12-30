@@ -49,8 +49,8 @@ const COMP_MAX = [100,50,30,10,18];
 function compStat(name,tier,lvl,seen={}){const c=COMPANIONS[name],read=seen[name+'|'+tier]||{},up=l=>tier===3?l>=10?2:1+.11*(l-1):1+.1*(l-1),fit=v=>c[0]==='acc'?Math.floor(v+1e-6):Math.round(v*10)/10;
   if(!c||tier<2)return {k:'atk',v:read[lvl]||0,sure:!!read[lvl]};if(read[lvl])return {k:c[0],v:read[lvl],sure:true};
   const near=Object.keys(read).sort((a,b)=>Math.abs(a-lvl)-Math.abs(b-lvl))[0],one=near?read[near]/up(+near):c[tier-1]||0;return {k:c[0],v:fit(one*up(lvl)),sure:!!one}}
-// Attack from wearing one without a job: 60, plus 10% of that per level. Level 100 gives 654 in the game.
-const compWorn=(t,l)=>t===0&&l?Math.floor(6*(9+l)+1e-6):0;
+// Attack from wearing one: 60 without a job, 200 for 1st job, plus 10% of that per level. The game shows 654 at level 100 and 1,180 at level 50.
+const compWorn=(t,l)=>t<2&&l?Math.floor([6,20][t]*(9+l)+1e-6):0;
 const COMP_TIERS = ['No job','1st job','2nd job','3rd job','4th job'];
 const COMP_TIP = {Hero:'Good main companion for Arena.','Dark Knight':'Use when targets start evading you.','Ice/Lightning Mage':'Normal monster damage, so no help on a boss.','Fire/Poison Mage':'Great until you reach 100% Critical Rate.',Bowmaster:'Good on single target bosses.',Marksman:'Only counts while the boss is stunned.','Night Lord':'The usual boss pick.',Shadower:'Raises your lowest hits.',Paladin:'For classes that lean on basic attacks.',Bishop:'For classes that lean on skills.','Dawn Warrior':'For classes that lean on basic attacks.','Blaze Wizard':'For classes that lean on skills.','Wind Archer':'Same boss stat as Night Lord.','Night Walker':'Use when targets start evading you.',Buccaneer:'Raises your whole main stat.',Corsair:'Worth more once Critical Rate is high.'};
 // Artifact: name, rarity, inventory effect, equip effect, modelled effects [stat, base value, uptime rule], note
