@@ -177,6 +177,8 @@ const moreNow=()=>({...(S.sample?{}:S.more),...scan.more});
 const masteryDone=(t,live)=>{const st=live?{...S.stars,...scan.wepStar}:S.stars||{},n=[1,2,3,4].reduce((s,q)=>s+(st[t+'|'+q]||0),0),m=(live?moreNow():S.more||{})['mastery '+t]?.done||0;return Math.max(m,MASTERY_AT[t].filter(a=>n>=a).length)};
 // Special stats open from the top down, so when the last two are full the hidden ones above are full too.
 const rankNow=()=>{const r={...S.more?.rank},full=r.skill>=SPECIAL.skill&&r.damage>=SPECIAL.damage,o=full?{...SPECIAL,...r}:r,b=RANK_BASE[S.rankStage||24];o.main=(o.main||0)+b.main;o.def=b.def;o.hp=b.hp;return o};
+// Flat amounts on Epic and Unique artifacts jump with each star instead of growing evenly.
+const PLAINFLAT=['atk','hp','def'];
 // Where each stat on the character sheet comes from, as far as it has been scanned.
 const ADD=['slAll','sl3','sl4','critRate','critDmg','damage','amp','boss','normal','basic','skill','min','max','acc','eva','mainLv','main4','atk','main','hp','def','mp','speed','pen','final'];
 function sources(){const T={},add=(col,k,v)=>{if(!k||!v)return;const t=(T[k]??={gear:[],slots:[],comps:[],arts:[],skills:[],other:[]});t[col].push(+v)},m=CLASSES[S.cls]?.[0],W=worn();
@@ -184,7 +186,7 @@ function sources(){const T={},add=(col,k,v)=>{if(!k||!v)return;const t=(T[k]??={
   for(const n in S.slots||{}){const q=S.slots[n];for(const l of [...(q.pot||[]),...(q.bonus||[]),...(q.scroll||[])]){let k=l.k;if(l.l===m||k==='main')k=l.pc?'mainPct':'main';else if(l.pc&&['atk','hp','def','mp'].includes(k))k+='Pct';else if(!l.pc&&STATS[k]?.[1]||l.pc&&!STATS[k]?.[1])continue;add('slots',k,l.v)}if(q.star>=20)add('slots','final',(q.star-19)*.2)}
   // Companions and artifacts you own count even when they are not worn.
   for(const p of S.items){if(p.kind==='comp'){const o=compInv(p.tier,p.lvl);for(const k in o)add('comps',k,o[k])}
-    if(p.kind==='art'&&p.inv&&p.invLvl===p.lvl){for(const k in p.inv)add('arts',k,p.inv[k])}else if(p.kind==='art'){const a=ARTIFACTS.find(a=>a[0]===p.name);for(const part of (a?.[2]||'').split(', ')){const q=part.match(/^(.*?) ([\d.]+)(%?)$/);if(!q)continue;const k=Scan.key(q[1]);add('arts',k==='def'&&q[3]?'defPct':k,q[2]*(1+.2*(+p.lvl||0)))}}}
+    if(p.kind==='art'&&p.inv&&p.invLvl===p.lvl){for(const k in p.inv)add('arts',k,p.inv[k])}else if(p.kind==='art'){const a=ARTIFACTS.find(a=>a[0]===p.name);for(const part of (a?.[2]||'').split(', ')){const q=part.match(/^(.*?) ([\d.]+)(%?)$/);if(!q)continue;const k=Scan.key(q[1]);add('arts',k==='def'&&q[3]?'defPct':k,q[2]*(q[3]||!PLAINFLAT.includes(k)?1+.2*(+p.lvl||0):[1,2,3,6,10,20][Math.min(5,+p.lvl||0)]))}}}
   // The character sheet leaves class passives out, so only the level rewards count here.
   for(const [l,k,v] of BASICS)if(+S.lv>=l)add('skills',k,v);
   // Noblesse skills only work in guild modes: leaving them out makes the sheet add up exactly.
@@ -359,7 +361,7 @@ function setDot(s,t='',u=''){const fresh=s!==dot.s||t!==dot.t;dot={s,t,u};if(!s)
 // The overlay: one section per window of the game, each with everything it needs.
 const SECTION={player:'char',char:'char',item:'gear',weps:'weapons',comp:'comps',mate:'comps',art:'arts',slot:'slots',more:'more'};
 // Every item from Legendary up has at least 6 lines.
-const short=g=>!g.sure&&/legendary|mystic|ancient/i.test(g.rarity||'Legendary')&&Math.max(g.lines||0,Object.keys(g.stats).length)<6;
+const short=g=>!g.sure&&Object.keys(g.stats).length<3;// an item has its main lines plus one to four more
 const secOpen={};let secNow='';
 function sections(){const mine=!S.sample,got=(v)=>v?'ok':'',row=(state,name,right='',sub='')=>({state,name,right:String(right),sub}),num=(k,v)=>k==='atk'||Math.abs(v)>=1e6?big(v):(+v).toLocaleString('en-US')+(STATS[k][1]||'');
   const cls=scan.info?.cls||(mine&&S.cls)||'',lv=scan.info?.lv||(mine&&S.lv)||'';
