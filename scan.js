@@ -104,7 +104,7 @@ const Scan = (() => {
   const joined=ws=>norm(ws.filter(w=>w.confidence>55).map(w=>w.text).join(''));
   function detect(ws){const t=joined(ws);
     if(/securityverification/.test(t))return 'halt';
-    if(/weaponmastery.*reachawakening/.test(t))return 'more';
+    if(/weaponmastery.*reachawakening/.test(t)||ws.filter(w=>/^enhanced$/i.test(w.text.trim())).length>1&&ws.some(w=>/^[1-4](st|nd|rd|th)$/i.test(w.text.trim())))return 'more';
     // Guild research pages are full of stat names, but they are not the character sheet.
     if(/researchlist|labeffects|guildmember.*guildshop/.test(t)&&!/appliedstats.*guildmemberskill.*damage.*%/.test(t.replace(/researchlist/,'')))return '';
     if(/playerinfo/.test(t))return 'player';
@@ -286,6 +286,9 @@ const Scan = (() => {
     else if(/medalinventoryeffect/.test(t)){const y=(F.find(q=>/^medal$/i.test(q.t)&&q.x0>w*.3)?.m||h*.3)+18*s,G=F.map(q=>({...q,t:q.t.replace(/\/[\d.,]+%?$/,'')}));rows(out.medal={},G,w*.33,w*.5,w*.67,y,h*.7)}
     else if(/costumeinventoryeffect/.test(t)){const o=out.costume={},x0=w*.335,x1=w*.665,y0=h*.27,y1=h*.67,c=prepare(src,w,h,{x0,x1,y0,y1,h:17*s}),G=flat((await k.recognize(c)).data.words||[]).map(q=>({...q,t:q.t.replace(/\/[\d.,]*%?$/,''),x0:q.x0/c.s+x0,x1:q.x1/c.s+x0,m:q.m/c.s+y0,h:q.h/c.s})).filter(q=>q.t);
       for(const l of G.filter(q=>/^(main|meso|exp)$/i.test(q.t)&&q.x0<w*.4)){const n=G.concat(F.map(q=>({...q,t:q.t.replace(/\/[\d.,]*%?$/,'')}))).filter(q=>isNum(q.t)&&Math.abs(q.m-l.m)<13*s&&q.x0>w*.55).sort((a,b)=>a.x0-b.x0)[0];if(n)put(o,/main/i.test(l.t)?'Main Stat':/meso/i.test(l.t)?'Meso Drop':'EXP Gain',n.t);else out.partial=true}}
+    else if(F.filter(q=>/^enhanced$/i.test(q.t)&&q.x0>w*.6).length>1){// Skill Enhancement: the first number on each line is what you have now.
+      const H=F.find(q=>/^(advancement|job)$/i.test(q.t)&&q.x0>w*.6),n=H&&F.map(q=>q.t.match(/^([1-4])(st|nd|rd|th)$/i)&&Math.abs(q.m-H.m)<H.h*1.2?q.t[0]:null).find(Boolean),E=F.find(q=>/^enhanced$/i.test(q.t)&&H&&q.m>H.m);
+      if(n&&E){const o=out['skillup '+n]={},G=[...await zoom(E.x0-10*s,E.m+18*s,w*.955,E.m+145*s),...F];for(const l of G.filter(q=>/^(attack|max)$/i.test(q.t)&&q.m>E.m+15*s&&q.m<E.m+140*s&&q.x0<E.x0+60*s)){const k=/attack/i.test(l.t)?'atk':'hp',v=G.filter(q=>/^\d[\d,]*$/.test(q.t)&&Math.abs(q.m-l.m)<14*s&&q.x0>l.x1+60*s).sort((a,b)=>a.x0-b.x0)[0];if(v&&!o[k])o[k]=number(v.t).v}if(!(o.atk&&o.hp))out.partial=true}}
     else if(/weaponmastery/.test(t)){// Only the progress is needed: the rewards are the same for everyone.
       const G=await zoom(w*.3,h*.172,w*.85,h*.222),n=G.map(q=>q.t.match(/^(\d+)\/(\d+)$/)&&q.x0>w*.7?+q.t.split('/')[0]:null).find(v=>v!=null),A=MASTERY_TIERS.find(m=>G.some(q=>q.x0<w*.42&&dist(norm(q.t),norm(m))<=1))||MASTERY_TIERS.find(m=>F.filter(q=>q.x0>w*.4&&dist(norm(q.t),norm(m))<=1).length>1);if(A&&n!=null&&n<=MASTERY[A].length)out['mastery '+A]={done:n}}
     else if(/journeychest/.test(t)){const ch=F.find(q=>/^chapter$/i.test(q.t)&&q.x0>w*.7&&q.m<h*.25),n=ch&&F.find(q=>/^\d+$/.test(q.t)&&Math.abs(q.m-ch.m)<ch.h&&q.x0>ch.x0),sp=F.find(q=>/^special$/i.test(q.t)&&q.x0>w*.58),top=F.find(q=>/^inventory$/i.test(q.t)&&q.x0>w*.58);
