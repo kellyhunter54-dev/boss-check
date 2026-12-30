@@ -151,9 +151,9 @@ const heroHp=n=>10*Math.max(0,n-1),HERO_MAIN={1:0,2:100,3:200,4:300,5:500,6:800,
 // Maple Rank follows from the level: 5 points a level from level 2, stage 1 takes 20 of them and every later stage 25.
 // Each stage has 10 levels of main stat, 5 of Defense and 10 of HP (stage 1: 5 of HP). From stage 11 on a level gives 5 x stage - 25 main stat,
 // 3 times that in Defense and 50 times that in HP, seen in the game at stages 11, 15, 16, 18, 19, 21, 23 and 24. Stages 1 and 6 were seen too.
-// The others from 2 to 10 are an estimate that adds up to what a full Defense total leaves for them.
-const RANK_SEEN=[1,6,11,15,16,18,19,21,23,24];
-const RANK_EARLY=[1,2,4,6,8,10,13,16,20,25],RANK_HP=[10,15,20,30,35,40,45,50,50];
+// Stages 2 to 6 were read on a new character. 7 to 10 follow the pattern of the increases (1,1,2,2,3,3,4,4,5) and add up to exactly what Kelly's Bishop needs.
+const RANK_SEEN=[1,2,3,4,5,6,11,15,16,18,19,21,23,24];
+const RANK_EARLY=[1,2,3,5,7,10,13,17,21,26],RANK_HP=[10,10,10,20,30,40,50,50,50,50];
 const rankMain=n=>n>10?5*n-25:RANK_EARLY[n-1],rankHp=n=>rankMain(n)*(RANK_HP[n-1]||50);
 function rankAt(lv){let p=5*Math.max(0,lv-1),n=1;while(p>=(n===1?20:25))p-=n++===1?20:25;const hpMax=n===1?5:10,main=Math.min(10,p),def=Math.min(5,p-main);return {stage:n,points:p,main,def,hp:Math.min(hpMax,p-main-def),hpMax}}
 // What it all adds up to. got: levels typed for the boxes of the stage they are in now.
@@ -169,3 +169,11 @@ const compCut=(v,t)=>t<3?Math.floor(v+1e-6):Math.floor(v*10+1e-6)/10;
 const compOwn=(t,l)=>l&&COMP_ONE[t]?compCut(COMP_ONE[t][0]*compMult(t,l),t):0;
 // HP uses the same multiplier.
 const compInv=(t,l)=>{const v=compOwn(t,l),hp=compCut(COMP_ONE[t][1]*compMult(t,l),t);return t<2?{atk:v,hp}:t===2?{main:v,hp}:{damage:v,hpPct:hp}};
+
+// The Math page. Every skill from Kelly's own table: name, job, first amount, growth per level, stat, type, and what the game showed at a level.
+const SKILL_MATH=[['Magic Guard',1,12,.004,'Attack and Defense','Buff'],['Energy Bolt',1,26,.004,'Damage','Attack'],
+['Agile Magic',2,5,.003,'Attack Speed','Passive',[143,7.1]],['Invincible',2,10,.003,'INT from Defense','Passive',[143,14.2]],['Spell Mastery',2,15,.003,'Min Damage','Passive',[143,21.4]],['MP Eater',2,1.5,.003,'MP','Passive'],['High Wisdom',2,8,.003,'Critical Rate','Passive',[143,11.4]],['Holy Arrow',2,40,.004,'Damage','Attack'],['Heal',2,10,.004,'Attack','Buff',[143,15.7]],['Bless',2,16,.004,'Attack','Buff'],
+['Divine Protection',3,25,.003,'Defense','Passive',[202,40.1]],['Triumph Feather',3,150,.004,'Damage','Passive'],['Holy Symbol',3,15,.003,'Normal Monster Damage','Passive'],['Magic Critical',3,8,.003,'Critical Rate','Passive',[202,12.8]],['Magic Critical',3,12,.003,'Critical Damage','Passive',[202,19.2]],['Element Amplification',3,15,.003,'Final Damage','Passive',[202,24]],['Shining Ray',3,80,.004,'Damage','Attack'],['Holy Magic Shell',3,15,.004,'Attack','Buff'],
+['Big Bang',4,290,.008,'Damage','Attack'],['Angel Ray',4,680,.01,'Damage','Attack'],['Genesis',4,700,.01,'Damage','Attack'],['Infinity',4,15,.007,'Final Damage','Buff'],['Bahamut',4,3500,.01,'Damage','Summon'],['Buff Mastery',4,10,.003,'Buff duration','Passive',[183,15.4]],['Maple Warrior',4,50,.05,'Triumph Feather','Passive',[183,381.5]]];
+// Gear swaps on Kelly's Bishop: what the site worked out and what the game showed, in combat.
+const SWAPS=[['Normal gear','402M 168K','78,429','181,365','383.1%'],['Legendary hat, Lv. 104','401M 718K','77,925','181,293','371.2%'],['Necro Magician Suit, T3 Lv. 115','403M 537K','79,178','181,472','378.9%'],['Necro Magician Suit, T4 Lv. 105','403M 932K','77,995','181,303','367.4%']];
