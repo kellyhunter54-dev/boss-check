@@ -225,6 +225,7 @@ function setComp(name,tier,lvl,on,raise){let i=S.items.findIndex(p=>p.kind==='co
 const wepsNow=()=>({...(S.sample?{}:S.weps),...scan.weps}), slotsNow=()=>{const o={},a=S.sample?{}:S.slots||{},b=scan.slots||{};for(const n of new Set([...Object.keys(a),...Object.keys(b)]))o[n]={...a[n],...b[n]};return o};
 const weaponSum=()=>{const inv=Object.entries(S.weps||{}).reduce((t,[q,l])=>{const [r,n]=q.split('|');return t+(l?weaponInv(r,+n,l):0)},0),on=S.items.find(p=>p.kind==='weapon'&&p.on);return {inv,worn:+on?.stats.atkPct||0}};
 function sumWeapons(){if(S.ch.atkPct&&!S.atkAuto||!Object.keys(S.weps||{}).length)return;const t=weaponSum();S.ch.atkPct=Math.round((t.inv+t.worn)*10)/10;S.atkAuto=true}
+sumWeapons();// Older saves hold a total from an older growth formula.
 const refit=()=>{for(const p of S.items)if(p.kind==='comp'&&COMPANIONS[p.name]&&p.tier>1)setComp(p.name,p.tier,p.lvl)};
 const clampInt=(v,lo,hi)=>Math.max(lo,Math.min(hi,Math.round(parse(v))||lo));
 const ACT={

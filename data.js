@@ -32,7 +32,8 @@ const SLOTS = ['Hat','Top','Bottom','Gloves','Shoes','Cape','Belt','Shoulder','R
 const RARITY = ['Normal','Rare','Epic','Unique','Legendary','Mystic','Ancient'];
 // Equipped Attack % at level 1, tiers T4 to T1
 const WEAPONS = {Normal:[15,18,21,25],Rare:[31.3,39.1,48.9,61.1],Epic:[76.4,95.5,119.4,149.3],Unique:[194.1,252.3,328,426.4],Legendary:[554.3,720.6,936.8,1217.8],Mystic:[1619.7,2154.2,2865.1,3810.6],Ancient:[5144.3,6944.8,9375.5,12656.9]};
-function weaponAtk(r,t,l){const b=WEAPONS[r]?.[4-t];if(!b)return 0;const m=l<=100?.997+.003*l:l<=130?.596+.007*l:l<=155?.466+.008*l:l<=175?.311+.009*l:.136+.01*l;return Math.floor(b*m*10+1e-6)/10}
+// Growth in thousandths. The bands above 175 are Kelly's, checked against maxed weapons in the game.
+function weaponAtk(r,t,l){const b=WEAPONS[r]?.[4-t];if(!b)return 0;const m=l<=100?997+3*l:l<=130?596+7*l:l<=155?466+8*l:l<=176?311+9*l:l<=197?134+10*l:11*l-63;return Math.floor(Math.round(b*10)*m/1000+1e-9)/10}
 // Owning a weapon gives part of its equipped Attack, worn or not.
 const weaponInv=(r,t,l)=>weaponAtk(r,t,l)/(RARITY.indexOf(r)<4?3.5:4);
 // Companion name: [equip stat from 2nd job up, value at level 1 for 2nd, 3rd and 4th job]
