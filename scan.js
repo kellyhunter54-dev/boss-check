@@ -104,8 +104,11 @@ const Scan = (() => {
   const joined=ws=>norm(ws.filter(w=>w.confidence>55).map(w=>w.text).join(''));
   function detect(ws){const t=joined(ws);
     if(/securityverification/.test(t))return 'halt';
+    if(/weaponmastery.*reachawakening/.test(t))return 'more';
+    // Guild research pages are full of stat names, but they are not the character sheet.
+    if(/researchlist|labeffects|guildmember.*guildshop/.test(t)&&!/appliedstats.*guildmemberskill.*damage.*%/.test(t.replace(/researchlist/,'')))return '';
     if(/playerinfo/.test(t))return 'player';
-    if(/heropower.*ability|medalinventoryeffect|journeychest|appliedstats/.test(t))return 'more';
+    if(/heropower.*ability|medalinventoryeffect|journeychest|appliedstats|costumeinventoryeffect/.test(t))return 'more';
     if(/equippedartifact|artifactresonance|resonanceamplification/.test(t))return 'art';
     if(/enhanceequipmentslot|equipmentslot.*starforce|scrollenhancement.*starforce|starforce.*potentialoptions/.test(t))return 'slot';
     if(/weapon.?mast|weapon.{0,8}ery|awakenall/.test(t))return 'weps';
@@ -177,12 +180,12 @@ const Scan = (() => {
     if(kind==='mate'){const c=words.mate=mate(words,mates);
       if(c&&!knows(c)){const b=popups(words,big.width,big.height)[0];if(b){b.x1=big.width*.585;const B={...whole(b),h:b.h*f,dark:true},near=(await k.recognize(prepare(src,w,h,B))).data.words||[];await recheck(k,src,w,h,B,near);const g=words.filter(q=>q.bbox.x0*f>=b.x0*f-2&&q.bbox.x1<=b.x1+2),wide=item(g),it=item(near);c.stats={...it?.stats,...wide?.stats};c.low=[...(wide?.low||it?.low||[])]}}
       known={kind,w,h,area:{x0:w*.6,x1:w*.98,y0:h*.03,y1:h*.21}}}
-    else if(kind==='more'){words.more=await extra(k,src,words.map(q=>({...q,bbox:whole(q.bbox)})),w,h);const on=Object.keys(words.more||{}).join();known={kind,w,h,light:/hero|medal/.test(on),area:/journey/.test(on)?{x0:w*.6,x1:w*.97,y0:h*.14,y1:h*.75}:/hero/.test(on)?{x0:w*.03,x1:w*.36,y0:h*.2,y1:h*.95}:/guild/.test(on)?{x0:w*.335,x1:w*.665,y0:h*.3,y1:h*.75}:{x0:w*.18,x1:w*.7,y0:h*.18,y1:h*.95}}}
+    else if(kind==='more'){words.more=await extra(k,src,words.map(q=>({...q,bbox:whole(q.bbox)})),w,h);const on=Object.keys(words.more||{}).join();known={kind,w,h,light:/hero|medal|costume|mastery (R|E|U|L|M|A)/.test(on),area:/journey/.test(on)?{x0:w*.6,x1:w*.97,y0:h*.14,y1:h*.75}:/hero/.test(on)?{x0:w*.03,x1:w*.36,y0:h*.2,y1:h*.95}:/guild/.test(on)?{x0:w*.335,x1:w*.665,y0:h*.3,y1:h*.75}:{x0:w*.18,x1:w*.7,y0:h*.18,y1:h*.95}}}
     else if(kind==='slot'){words.slot=await enhance(k,src,w,h,words,f);known={kind,w,h,area:{x0:w*.21,x1:w*.93,y0:h*.18,y1:h*.94}}}
     else if(kind==='item'||kind==='weps'){const pre=/presetsettings/.test(joined(words));const P=popups(words,big.width,big.height).map(b=>({...whole(b),h:b.h*f}));words.items=[];for(const b of P){b.dark=true;const bag=words.find(q=>/^inventory$/i.test(q.text)&&q.bbox.x0*f>=b.x0-2&&q.bbox.x0*f<b.x0+b.h*4&&q.bbox.y0*f>b.y0+(b.y1-b.y0)*.4),full=b.y1;if(bag)b.y1=bag.bbox.y0*f-b.h*.3;const near=(await k.recognize(prepare(src,w,h,b))).data.words||[];await recheck(k,src,w,h,b,near);words.near=(words.near||[]).concat(near);let it=item(near);
         // The first, wider look often has the cleaner name, and can fill in a line the close look missed.
         const g=words.filter(q=>q.bbox.x0*f>=b.x0&&q.bbox.x1*f<=b.x1+2&&q.bbox.y0*f>=b.y0&&q.bbox.y1*f<=full),o=item(g);if(!it){it=o;if(!it)continue}else if(o){if(o.name&&(!it.name||o.nameC>it.nameC))it.name=o.name;for(const q of ['slot','rarity','tier','lvl','inv'])it[q]||=o[q];if(it.slot)it.kind='gear';for(const q in o.stats)if(it.stats[q]==null&&!o.low.includes(q)){it.stats[q]=o.stats[q];it.low.push(q)}}
-        it.kind=it.slot?'gear':bag||it.kind==='weapon'||o?.kind==='weapon'?'weapon':'gear';if(it.kind==='weapon'){it.inv||=o?.inv;if(o?.name&&o.nameC>70*o.name.length)it.name=o.name}if(pre){it.worn=false;it.preset=true}if(Object.keys(it.stats).length)words.items.push(it)}
+        it.kind=it.slot?'gear':bag||it.kind==='weapon'||o?.kind==='weapon'?'weapon':'gear';if(it.kind==='weapon'){it.inv||=o?.inv;if(o?.name&&o.nameC>70*o.name.length)it.name=o.name}if(it.kind==='gear')await six(k,src,w,h,b,near,it);if(pre){it.worn=false;it.preset=true}if(Object.keys(it.stats).length)words.items.push(it)}
       if(words.items.some(i=>i.worn&&i.kind==='gear'))words.up=await beside(k,src,w,h,words,f);
       if(kind==='weps'||words.items.some(i=>i.kind==='weapon')){kind=words.kind='weps';words.weps=await weapons(k,src,w,h);const q=words.weps?.s||w/2000;known={kind,w,h,pop:P[0]&&box(P),ink:P[0]&&text(src,box(P)),area:{x0:w-640*q,x1:w-105*q,y0:h*.17,y1:h*.83}}}
       else if(P.length)known={kind,w,h,area:box(P.map(b=>({...b,y0:b.y0+(b.y1-b.y0)*.12})))}}
@@ -194,7 +197,7 @@ const Scan = (() => {
       known={kind,w,h,area:{x0:w*.34,x1:w*.985,y0:h*.14,y1:h*.67}}}
     else if(kind==='comp'){words.mates=await tiles(k,src,w,h,0);const s=words.mates?.s;if(s){known={kind,w,h,s,area:{x0:w-572*s,x1:w-30*s,y0:h-985*s,y1:h-120*s}}}else known={kind,w,h,area:{x0:0,x1:w,y0:h*.12,y1:h*.95}}}
     else if(kind==='player')known={kind,w,h,area:{x0:w*.25,x1:w*.8,y0:h*.2,y1:h*.8}};
-    else{known={kind:'',w,h,area:{x0:0,x1:w,y0:0,y1:h}};if(!live){const s=stats(words,{});if(s.length>4)words.kind='char'}}
+    else{known={kind:'',w,h,area:{x0:0,x1:w,y0:0,y1:h}};if(!live&&!/guild|researchlist|equipment|reachawakening/.test(joined(words))){const s=stats(words,{});if(s.length>4)words.kind='char'}}
     return words}
   // ---- Companion list: 5 beginners, then the same 16 in every rarity, always in this order and 4 to a row.
   // Colour patches of each face, in the order of ORDER.
@@ -255,13 +258,23 @@ const Scan = (() => {
     const cy0=h*.32,cc=prepare(src,w,h,{x0,x1,y0:cy0,y1:h*.44,h:20*s,dark:true}),K=flat((await k.recognize(cc)).data.words||[]).map(q=>({...q,x0:q.x0/cc.s+x0,x1:q.x1/cc.s+x0,m:q.m/cc.s+cy0})),cards={};
     for(const v of K.filter(q=>/^\+?\d[\d,]*$/.test(q.t))){const mid=(v.x0+v.x1)/2,l=match(K.filter(q=>v.m-q.m>30*s&&v.m-q.m<85*s&&Math.abs((q.x0+q.x1)/2-mid)<110*s&&/[a-z]{2}/i.test(q.t)).sort((a,b)=>a.x0-b.x0).map(q=>q.t).join(' '));if(l&&['main','def','hp'].includes(LABELS[l]))cards[LABELS[l]]=number(v.t).v}
     if(!Object.keys(o).length)return null;const top=Math.min(...seen.map(x=>x[1]));return {rank:o,cards,top:!seen.some(x=>x[0]==='?')&&top<y0+130*s&&top>y0+55*s,end:'main' in o}}
+  // A worn item has up to six lines at fixed heights. Any line that was missed is read again on its own.
+  const LV4={};['1st','2nd','3rd','4th'].forEach((n,i)=>{for(const t of ['Job Skill Levels','Job Skill Level','Job Skill Lv'])LV4[n+' '+t]='sl'+(i+1)});
+  async function six(k,src,w,h,b,near,it){const S=Math.min(4,Math.max(1,44/b.h)),s=w/2000,W=flat(near).map(q=>({...q,x0:q.x0/S+b.x0,x1:q.x1/S+b.x0,m:q.m/S+b.y0})),g0=b.h/.85,H=W.find(q=>/^on.?equip/i.test(q.t))||(b.y0>0?{m:b.y0+14*g0,x0:b.x0+g0}:null);if(!H||!it.slot)return;const L={...LABELS,...LV4};
+    const read=q=>{const n=q.filter(p=>isNum(p.t)&&p.x0>H.x0+300*s).sort((a,b)=>b.x1-a.x1)[0];if(!n)return null;const l=match(q.filter(p=>p.x1<=n.x0+2&&p.c>30&&/[a-z]{2}|^\d(st|nd|rd|th)$/i.test(p.t)).sort((a,b)=>a.x0-b.x0).map(p=>p.t).join(' '),L);if(!l)return null;const v=number(n.t),key=L[l];return v.v&&v.pc===!PLAIN.includes(key)&&!/^sl|acc|eva|tol/.test(key)||v.v&&!v.pc&&(PLAIN.includes(key)||/^sl|acc|eva|tol/.test(key))?{key,v:v.v}:null};
+    const got=[];for(const d of [56,102,148,214.5,260,306]){const y=H.m+d*s,own=W.filter(q=>Math.abs(q.m-y)<15*s);let r=read(own);if(!r){await k.setParameters({tessedit_pageseg_mode:'7'});try{const c=prepare(src,w,h,{x0:H.x0-6*s,x1:H.x0+512*s,y0:y-20*s,y1:y+20*s,h:19*s,dark:true});r=read(flat((await k.recognize(c)).data.words||[]).map(q=>({...q,x0:q.x0/c.s+H.x0-6*s,x1:q.x1/c.s+H.x0-6*s,m:y})))}finally{await k.setParameters({tessedit_pageseg_mode:'11'})}}if(r)got.push(r)}
+    for(const r of got)if(it.stats[r.key]==null){it.stats[r.key]=r.v;it.lines=Math.max(it.lines||0,got.length)}
+    // A name that lost its first word, such as Damage for Critical Damage, shows up as an extra line with the same amount.
+    if(got.length>=5)for(const q of Object.keys(it.stats))if(!got.some(r=>r.key===q)&&got.some(r=>r.v===it.stats[q]))delete it.stats[q]}
   // ---- Artifact list: 40 in a fixed order. Colour gives the rarity, the stars under each one its stage.
   function shelf(src,w,h,known,open){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0,w,h);const L0=Math.floor(w*.5),D=g.getImageData(L0,0,w-L0,h),dw=D.width,px=(x,y)=>{const p=(Math.round(y)*dw+Math.round(x)-L0)*4;return [D.data[p]||0,D.data[p+1]||0,D.data[p+2]||0]},lum=(x,y)=>x<L0||x>=w||y<0||y>=h?50:Math.max(...px(x,y));
     let best=null;for(const b of [w/2000,h/1170])for(const z of [.985,.99,.995,1,1.005,1.01,1.015])for(const d of [-4,0,4]){const q=grid(lum,w,h,L0,b*z,d*b,GRID.art);if(q&&(!best||q.t>best.t))best=q}if(!best)return null;const s=best.s,all=ARTIFACTS,want={Epic:2,Unique:3,Legendary:4};
-    const R=best.Y.map(y=>best.X.map(x=>{const f=face(g,x,y,s),o=px(x-3*s,y+62*s),sel=o[2]>150&&o[1]>150&&o[0]<150,cut=sel?.62:1;// count the stars by how wide the yellow strip is
+    // The colour of the tile's own background gives the rarity: purple, orange or green.
+    const hue=(x,y)=>{const n=[0,0,0];for(let i=8;i<=112;i+=4)for(const [a,b] of [[i,5],[i,9],[6,i*.7],[116,i*.7]]){const [r,G,B]=px(x+a*s,y+b*s),hi=Math.max(r,G,B),lo=Math.min(r,G,B);if(hi<40||(hi-lo)/hi<.2)continue;if(G===hi&&G-r>hi*.15)n[2]++;else if(r===hi&&r-B>hi*.25)n[1]++;else if(B===hi&&B-G>hi*.15)n[0]++}const m=Math.max(...n);return m<8||n.filter(v=>v>m*.7).length>1?0:n.indexOf(m)+2};
+    const R=best.Y.map(y=>best.X.map(x=>{const f=face(g,x,y,s),sel=[[-1,30],[-1,62],[-1,95],[1,30],[1,62],[1,95]].filter(([d,v])=>[2,3.5,5,6.5].some(e=>{const o=px(d<0?x-e*s:x+124*s+e*s,y+v*s);return o[2]>150&&o[1]>140&&o[2]-o[0]>45})).length>=4,cut=sel?.62:1;// count the stars by how wide the yellow strip is
       let a=1e9,b=-1;for(let i=8;i<117;i++){let n=0;for(let j=103;j<113;j+=1.5){const [r,gg,bl]=px(x+i*s,y+j*s);if(r>215*cut&&gg>165*cut&&bl<125*cut&&r-bl>95*cut)n++}if(n>=3){a=Math.min(a,i);b=Math.max(b,i)}}
-      const wide=b-a+1;return {x,y,tier:f.tier,dark:f.dark&&!sel,worn:f.worn,sel,wide,mid:(a+b)/2,lvl:b<0||Math.abs((a+b)/2-62)>9?0:Math.max(1,Math.round((wide-11)/15)+1)}}));
-    let pick=null;for(let r0=0;r0<=10-R.length;r0++){let t=0;R.forEach((r,j)=>r.forEach((q,i)=>{const A=all[(r0+j)*4+i];if(!A)return;t+=q.dark||q.sel||q.tier===want[A[1]]?0:-1;if(q.worn)t+=known.includes(A[0])?2:-2;else if(known.includes(A[0])&&!q.dark)t-=1;if(q.sel)t+=open===A[0]?4:-2;if(q.lvl>(A[1]==='Legendary'?7:5))t-=1}));if(!pick||t>pick.t)pick={r0,t,tie:false};else if(t===pick.t)pick.tie=true}
+      const wide=b-a+1;return {x,y,tier:hue(x,y),dark:f.dark&&!sel,worn:f.worn,sel,wide,mid:(a+b)/2,lvl:b<0||Math.abs((a+b)/2-62)>9?0:Math.max(1,Math.round((wide-11)/15)+1)}}));
+    let pick=null;for(let r0=0;r0<=10-R.length;r0++){let t=0;R.forEach((r,j)=>r.forEach((q,i)=>{const A=all[(r0+j)*4+i];if(!A)return;t+=!q.tier||q.tier===want[A[1]]?0:-2;if(q.worn)t+=known.includes(A[0])?2:-2;else if(known.includes(A[0])&&!q.dark)t-=1;if(q.sel)t+=open===A[0]?4:-2;if(q.lvl>(A[1]==='Legendary'?7:5))t-=1}));if(!pick||t>pick.t)pick={r0,t,tie:false};else if(t===pick.t)pick.tie=true}
     if(!pick||pick.tie||pick.t<-1)return null;return R.flatMap((r,j)=>r.map((q,i)=>({i:(pick.r0+j)*4+i,name:all[(pick.r0+j)*4+i]?.[0],own:!q.dark,lvl:q.lvl,worn:q.worn,wide:q.wide}))).filter(q=>q.name)}
   // ---- Other places stats come from: Hero Power, medals, Hero's Journey and guild skills.
   async function extra(k,src,ws,w,h){const all=flat(ws),F=all.filter(q=>q.c>40),t=joined(ws),s=w/2000,out={},raw=[];
@@ -271,6 +284,10 @@ const Scan = (() => {
     const rows=(o,G,x0,xn,x1,y0,y1)=>{for(const n of G.filter(q=>q.c>30&&isNum(q.t)&&q.x0>xn&&q.x1<x1&&q.m>y0&&q.m<y1))put(o,say(G.filter(q=>q.c>40&&Math.abs(q.m-n.m)<n.h*.8&&q.x0>x0&&q.x1<=n.x0)),n.t)};
     if(/heropower/.test(t)&&/ability/.test(t)){const o=out.hero={},G=await zoom(w*.085,h*.28,w*.33,h*.97);for(const n of G.filter(q=>q.c>30&&isNum(q.t)&&q.x0<w*.115))put(o,say(G.filter(q=>q.c>40&&n.m-q.m>18*s&&n.m-q.m<62*s)),n.t)}
     else if(/medalinventoryeffect/.test(t)){const y=(F.find(q=>/^medal$/i.test(q.t)&&q.x0>w*.3)?.m||h*.3)+18*s,G=F.map(q=>({...q,t:q.t.replace(/\/[\d.,]+%?$/,'')}));rows(out.medal={},G,w*.33,w*.5,w*.67,y,h*.7)}
+    else if(/costumeinventoryeffect/.test(t)){const o=out.costume={},x0=w*.335,x1=w*.665,y0=h*.27,y1=h*.67,c=prepare(src,w,h,{x0,x1,y0,y1,h:17*s}),G=flat((await k.recognize(c)).data.words||[]).map(q=>({...q,t:q.t.replace(/\/[\d.,]*%?$/,''),x0:q.x0/c.s+x0,x1:q.x1/c.s+x0,m:q.m/c.s+y0,h:q.h/c.s})).filter(q=>q.t);
+      for(const l of G.filter(q=>/^(main|meso|exp)$/i.test(q.t)&&q.x0<w*.4)){const n=G.concat(F.map(q=>({...q,t:q.t.replace(/\/[\d.,]*%?$/,'')}))).filter(q=>isNum(q.t)&&Math.abs(q.m-l.m)<13*s&&q.x0>w*.55).sort((a,b)=>a.x0-b.x0)[0];if(n)put(o,/main/i.test(l.t)?'Main Stat':/meso/i.test(l.t)?'Meso Drop':'EXP Gain',n.t);else out.partial=true}}
+    else if(/weaponmastery/.test(t)){// Only the progress is needed: the rewards are the same for everyone.
+      const G=await zoom(w*.3,h*.172,w*.85,h*.222),n=G.map(q=>q.t.match(/^(\d+)\/(\d+)$/)&&q.x0>w*.7?+q.t.split('/')[0]:null).find(v=>v!=null),A=MASTERY_TIERS.find(m=>G.some(q=>q.x0<w*.42&&dist(norm(q.t),norm(m))<=1))||MASTERY_TIERS.find(m=>F.filter(q=>q.x0>w*.4&&dist(norm(q.t),norm(m))<=1).length>1);if(A&&n!=null&&n<=MASTERY[A].length)out['mastery '+A]={done:n}}
     else if(/journeychest/.test(t)){const ch=F.find(q=>/^chapter$/i.test(q.t)&&q.x0>w*.7&&q.m<h*.25),n=ch&&F.find(q=>/^\d+$/.test(q.t)&&Math.abs(q.m-ch.m)<ch.h&&q.x0>ch.x0),sp=F.find(q=>/^special$/i.test(q.t)&&q.x0>w*.58),top=F.find(q=>/^inventory$/i.test(q.t)&&q.x0>w*.58);
       if(n&&sp&&top){const o=out['journey '+n.t]={},G=await zoom(w*.697,top.m+22*s,w*.937,sp.m-16*s);rows(o,G,w*.69,w*.8,w*.95,top.m,sp.m);
         // A lone digit, such as Accuracy 3, is easily missed. Read those cells on their own.

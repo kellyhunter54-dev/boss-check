@@ -110,3 +110,13 @@ const STAR = [[0,0,0,0],[10,0,100,0],[20,0,100,0],[30,0,90,0],[40,0,85,0],[60,10
 const BASICS=[[1,'min',65],[1,'max',100],[1,'critDmg',30],[14,'main',30],[17,'critRate',5],[28,'basic',15],[34,'acc',5],[58,'max',10],[64,'targets',1],[86,'skill',15]];
 // Passive skills that are always on, at their first level. Ones with a condition, such as an MP limit, are not on the character sheet.
 const PASSIVES={Bishop:[[33,'speed',5],[43,'min',15],[50,'critRate',8],[74,'critRate',8],[74,'critDmg',12],[117,'buffDur',10]]};
+
+// Weapon Mastery: every step and what it gives, read from the game. A step without stats gives an item.
+const MASTERY_TIERS=['Rare','Epic','Unique','Legendary','Mystic','Ancient','Eternity'];
+const MASTERY={Rare:[{atk:20},0,0,{main:30}],
+Epic:[{atk:40},0,{atk:70},{atk:100},0,{atk:150},{main:150}],
+Unique:[{atk:150,hp:600},0,{atk:200,hp:800},{atk:250,hp:1000},0,{atk:300,hp:1200},{main:300}],
+Legendary:[{main:100,hp:1000},0,{acc:3},{main:150,hp:1500},0,{acc:5},{main:300,hp:3000},{main:500,hp:5000}],
+Mystic:[{main:200,hp:2000},{acc:5},{main:250,hp:2500},{main:300,hp:3000},{main:400,hp:4000},{main:500,hp:5000},{acc:7},{main:1000,hp:10000}],
+Ancient:[{atk:3000,hp:9000},{atk:3500,hp:10500},{atk:4000,hp:12000},{min:10},{main:400,hp:12000},{main:450,hp:13500},{main:500,hp:15000},{max:15},{main:550,hp:16500},{acc:10},{max:20}],
+Eternity:[{atk:15000,hp:45000},{atk:20000,hp:60000},{final:3}]};
