@@ -123,6 +123,7 @@ scan:['Scan',()=>{const canShare=!!navigator.mediaDevices?.getDisplayMedia;
   <section class="card"><div class="head"><div><h3>Scan report</h3><small>${log.length?`${log.filter(x=>x.type==='scan').length} scans and ${log.filter(x=>x.type==='save').length} saves logged${snaps().length?`, ${snaps().length} screenshots`:''}`:'Nothing logged yet'}</small></div><div class="row"><button data-a="logclear">Clear log</button><button data-a="logcopy">Copy as text</button><button data-a="logdl">Download report</button></div></div><input id="lognote" aria-label="Notes" placeholder="What looked wrong? Optional"><p class="s">The download includes the pictures from this visit, so get it before you refresh.</p><textarea id="logbox" aria-label="Report text" hidden></textarea></section>`}],
 character:['Character',()=>`${head('Character','Use the numbers from your stats screen, out of battle, with your worn gear on.','<a href="#scan">Scan them instead</a>')}
   <section class="card"><div class="g">${sel('c-cls','Class',opt('','Choose a class',S.cls)+Object.keys(CLASSES).map(c=>opt(c,c,S.cls)).join(''))}${field('c-lv','Level',S.lv)}</div>${S.cls&&CLASSES[S.cls]?`<small>Main stat ${CLASSES[S.cls][0]}, sub stat ${CLASSES[S.cls][1]}</small>`:''}</section>
+  ${S.sample?'':rankCard()}
   ${sheet('st-',k=>S.ch[k]??'')}<p class="s">Attack bonus is the total from your weapon and everything else. It makes weapon swaps more exact. You can type numbers the way the game shows them, like 720M 717K.</p>
   ${sheet('st-',k=>S.ch[k]??'',null,{body:'Survival',more:'Other',levels:'Skill levels'})}${sheet('st-',k=>S.ch[k]??'',null,{raw:'Raw stats',gain:'Gains'})}
   <section class="card"><div class="head"><div><h3>Calibrate with a real fight</h3><small>${S.k?esc(S.kNote):'Fight any boss with your worn gear, then enter the damage you dealt.'}</small></div><div class="row">${S.k?'<button data-a="uncal">Clear</button>':''}<button class="p" data-a="cal">Calibrate</button></div></div><div class="g">${bossSel('cal-b')}${field('cal-d','Damage dealt','','placeholder="45.2B"')}${field('cal-t','Seconds fought','','placeholder="60"')}</div></section>
@@ -177,7 +178,10 @@ const moreNow=()=>({...(S.sample?{}:S.more),...scan.more});
 // Steps of Weapon Mastery done: from the stars on the weapons, or what the Weapon Mastery window said if that is more.
 const masteryDone=(t,live)=>{const st=live?{...S.stars,...scan.wepStar}:S.stars||{},n=[1,2,3,4].reduce((s,q)=>s+(st[t+'|'+q]||0),0),m=(live?moreNow():S.more||{})['mastery '+t]?.done||0;return Math.max(m,MASTERY_AT[t].filter(a=>n>=a).length)};
 // Special stats open from the top down, so when the last two are full the hidden ones above are full too.
-const rankNow=()=>{const r={...S.more?.rank},full=r.skill>=SPECIAL.skill&&r.damage>=SPECIAL.damage,o=full?{...SPECIAL,...r}:r,b=RANK_BASE[S.rankStage||24];o.main=(o.main||0)+b.main;o.def=b.def;o.hp=b.hp;return o};
+const rankNow=()=>{const r={...S.more?.rank},full=r.skill>=SPECIAL.skill&&r.damage>=SPECIAL.damage,o=full?{...SPECIAL,...r}:r,b=rankSum(+S.lv||1,S.rankIn);o.main=(o.main||0)+b.main;o.def=b.def;o.hp=b.hp;return o};
+// Until someone types or scans their own numbers, the level fills in what Maple Rank gives.
+function rankFill(){const b=rankSum(+S.lv||1,S.rankIn);S.auto??={};for(const k of ['main','def','hp'])if(!S.ch[k]||S.ch[k]===S.auto[k])S.ch[k]=S.auto[k]=b[k]}
+const rankCard=()=>{if(!+S.lv)return '';const b=rankSum(+S.lv,S.rankIn),g=b.at,n=v=>v.toLocaleString('en-US'),pick=(k,l,m)=>sel('rk-'+k,l,Array.from({length:m+1},(_,i)=>opt(i,`${i} of ${m}`,g[k])).join(''));return `<section class="card"><div class="head"><div><h3>Maple Rank, stage ${g.stage}</h3><small>Worked out from your level, with main stat filled first. Change these three only if yours are different.</small></div></div>${kf([['Main stat',n(b.main)],['Defense',n(b.def)],['Max HP',n(b.hp)]])}<div class="g">${pick('main','Main stat this stage',10)}${pick('def','Defense this stage',5)}${pick('hp','Max HP this stage',g.hpMax)}</div></section>`};
 // Flat amounts on Epic and Unique artifacts jump with each star instead of growing evenly.
 const PLAINFLAT=['atk','hp','def'];
 // Where each stat on the character sheet comes from, as far as it has been scanned.
@@ -190,8 +194,9 @@ function sources(){const T={},add=(col,k,v)=>{if(!k||!v)return;const t=(T[k]??={
     if(p.kind==='art'&&p.inv&&p.invLvl===p.lvl){for(const k in p.inv)add('arts',k,p.inv[k])}else if(p.kind==='art'){const a=ARTIFACTS.find(a=>a[0]===p.name);for(const part of (a?.[2]||'').split(', ')){const q=part.match(/^(.*?) ([\d.]+)(%?)$/);if(!q)continue;const k=Scan.key(q[1]);add('arts',k==='def'&&q[3]?'defPct':k,q[2]*(q[3]||!PLAINFLAT.includes(k)?1+.2*(+p.lvl||0):[1,2,3,6,10,20][Math.min(5,+p.lvl||0)]))}}}
   // The character sheet leaves class passives out, so only the level rewards count here.
   for(const [l,k,v] of BASICS)if(+S.lv>=l)add('skills',k,v);
+  if(+S.lv&&!S.sample)for(const [k,v] of Object.entries(rankNow()))add('other',k,v);
   // Noblesse skills only work in guild modes: leaving them out makes the sheet add up exactly.
-  for(const n in S.more||{})if(n.startsWith('mastery')){}else if(n==='rank'){for(const [k,v] of Object.entries(rankNow()))add('other',k,v)}else if(0)for(const o of (MASTERY[n.slice(8)]||[]).slice(0,S.more[n].done))for(const k in o)add('other',k,o[k]);else if(!n.startsWith('guild noblesse'))for(const k in S.more[n])add('other',k,S.more[n][k]);
+  for(const n in S.more||{})if(n.startsWith('mastery')){}else if(n==='rank'){}else if(0)for(const o of (MASTERY[n.slice(8)]||[]).slice(0,S.more[n].done))for(const k in o)add('other',k,o[k]);else if(!n.startsWith('guild noblesse'))for(const k in S.more[n])add('other',k,S.more[n][k]);
   for(const t of MASTERY_TIERS)for(const o of MASTERY[t].slice(0,masteryDone(t)))for(const k in o)add('other',k,o[k]);
   if(S.lv&&S.ch.mainLv)add('other','main',S.ch.mainLv*S.lv);return T}
 const join=(k,L)=>k==='final'?(L.reduce((t,v)=>t*mult(v),1)-1)*100:CAP[k]?L.reduce((t,v)=>addCap(t,Math.min(v,CAP[k]),CAP[k]),0):L.reduce((t,v)=>t+v,0);
@@ -491,7 +496,8 @@ document.addEventListener('change',e=>{const t=e.target,id=t.id,d=t.dataset;cons
   if(id==='st-atkPct'){S.atkAuto=!parse(t.value);S.ch.atkPct=parse(t.value);sumWeapons();S.sample=false;return go()}
   if(id.startsWith('st-')){S.ch[id.slice(3)]=parse(t.value);S.sample=false;return go()}
   if(id==='c-cls'){S.cls=t.value;S.sample=false;if(SKILLS[S.cls])filter.skill=S.cls;return go()}
-  if(id==='c-lv'){S.lv=clampInt(t.value,1,999);return go()}
+  if(id==='c-lv'){S.lv=clampInt(t.value,1,999);if(!S.sample)rankFill();return go()}
+  if(id?.startsWith('rk-')){const g=rankSum(+S.lv,S.rankIn).at;S.rankIn={stage:g.stage,main:g.main,def:g.def,hp:g.hp,[id.slice(3)]:+t.value};rankFill();return go()}
   if(id.startsWith('f-')){const k=id.slice(2),R={T:[1,3600],basicShare:[0,100],stun:[0,100],artSlots:[1,10],compSlots:[1,10]}[k];S.fight[k]=Math.max(R[0],Math.min(R[1],parse(t.value)));if(k.endsWith('Slots'))S.fight[k]=Math.round(S.fight[k]);return go()}
   if(id.startsWith('wi-')){trial[id.slice(3)]=parse(t.value);return setTimeout(draw)}
   if(id==='flt-skill'){filter.skill=t.value;return draw()}

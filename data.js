@@ -130,11 +130,15 @@ Eternity:[{atk:15000,hp:45000},{atk:20000,hp:60000},{final:3}]};
 const MASTERY_AT={Rare:[5,10,15,20],Epic:[3,6,9,12,15,18,20],Unique:[3,6,9,12,15,18,20],Legendary:[2,5,8,11,14,16,18,20],Mystic:[2,5,8,11,14,16,18,20],Ancient:[1,3,5,7,9,11,13,15,17,19,20],Eternity:[1,3,5]};
 // Special Stat in the Character window: the amount at its top level. The same for every character.
 const SPECIAL={speed:7,critRate:10,min:11,max:11,acc:23,critDmg:20,normal:20,boss:20,skill:25,damage:35};
-// The three boxes above it add up over every stage. These stage 24 totals are not published. Main stat and Defense are what
-// is left on a full character sheet once everything else is counted, so those two rows match by design, not as proof.
-// Seen in the game: from stage 11 on, a level gives 5 x stage - 25 main stat, 3 times that in Defense and 50 times that in HP. Every stage has 10, 5 and 10
-// levels (stage 1: 10, 5, 5). Stages 11 to 23 give 390,000 HP. The 45,000 for stages 2 to 10 is still an estimate.
-const RANK_BASE={24:{main:11300,def:14710,hp:435000}};
+// Maple Rank follows from the level: 5 points a level from level 2, stage 1 takes 20 of them and every later stage 25.
+// Each stage has 10 levels of main stat, 5 of Defense and 10 of HP (stage 1: 5 of HP). From stage 11 on a level gives 5 x stage - 25 main stat,
+// 3 times that in Defense and 50 times that in HP, seen in the game at stages 11, 15, 16, 18, 19, 21, 23 and 24. Stage 1 was seen too.
+// Stages 2 to 10 are an estimate that adds up to what a full Defense total leaves for them.
+const RANK_EARLY=[1,2,4,6,8,10,13,16,20,25],RANK_HP=[10,15,20,25,30,35,40,45,50];
+const rankMain=n=>n>10?5*n-25:RANK_EARLY[n-1],rankHp=n=>rankMain(n)*(RANK_HP[n-1]||50);
+function rankAt(lv){let p=5*Math.max(0,lv-1),n=1;while(p>=(n===1?20:25))p-=n++===1?20:25;const hpMax=n===1?5:10,main=Math.min(10,p),def=Math.min(5,p-main);return {stage:n,points:p,main,def,hp:Math.min(hpMax,p-main-def),hpMax}}
+// What it all adds up to. got: levels typed for the boxes of the stage they are in now.
+function rankSum(lv,got){const r=rankAt(lv),g=got?.stage===r.stage?{...r,...got}:r,o={main:0,def:0,hp:0};for(let n=1;n<=r.stage;n++){const full=n<r.stage;o.main+=rankMain(n)*(full?10:g.main);o.def+=rankMain(n)*3*(full?5:g.def);o.hp+=rankHp(n)*(full?(n===1?5:10):g.hp)}return {...o,at:g}}
 // Companions you own add stats worn or not: beginners and 1st job flat Attack, 2nd job main stat, 3rd and 4th job Damage, and all of them Max HP.
 // HP is 10 for each Attack on a beginner and 1st job (17,034 with 1,703 and 9,515 with 951 in the game) and 25 for each main stat on 2nd job.
 const COMP_2ND=[1,1.19,1.394,1.602,1.814,2.03,2.246,2.466,2.69,2.919,3.152,3.39,3.633,3.881,4.134,4.392,4.655,4.923,5.196,5.475,5.76,6.05,6.346,6.648,6.956,7.27,7.59,7.917,8.25,8.59];// 2nd job multipliers for levels 1 to 30, worked out by Kelly and checked in the game.
