@@ -37,9 +37,11 @@ const WEP_ROWS=['Normal','Rare','Epic','Unique','Legendary','Mystic','Ancient','
 // Each star raises the top level by 20: 100 without stars, 200 with five.
 const wepMax=n=>100+20*Math.min(5,Math.max(0,n));
 // Growth in thousandths. The bands above 175 are Kelly's, checked against maxed weapons in the game.
-function weaponAtk(r,t,l){const b=WEAPONS[r]?.[4-t];if(!b)return 0;const m=l<=100?997+3*l:l<=130?596+7*l:l<=155?466+8*l:l<=176?311+9*l:l<=197?134+10*l:11*l-63;return Math.floor(Math.round(b*10)*m/1000+1e-9)/10}
-// Owning a weapon gives part of its equipped Attack, worn or not.
-const weaponInv=(r,t,l)=>weaponAtk(r,t,l)/(WEP_ROWS.indexOf(r)<4?3.5:4);
+function weaponAtk(r,t,l){const b=WEAPONS[r]?.[4-t];if(!b)return 0;const m=weaponGrow(l);return Math.floor(Math.round(b*10)*m/1000+1e-9)/10}
+// What owning a weapon adds, worn or not, at level 1, tiers T4 to T1. Read in the game by Kelly. It grows with the level the same way.
+const OWNED={Normal:[4.3,5.1,6.0,7.1],Rare:[8.9,11.2,14.0,17.5],Epic:[21.8,27.3,34.1,42.7],Unique:[55.5,72.1,93.7,121.8],Legendary:[138.6,180.2,234.2,304.5],Mystic:[404.9,538.6,716.3,952.7],Ancient:[1286.1,1736.2,2343.9,3164.2],Eternity:[4271.7]};
+const weaponGrow=l=>l<=100?997+3*l:l<=130?596+7*l:l<=155?466+8*l:l<=176?311+9*l:l<=197?134+10*l:11*l-63;
+const weaponInv=(r,t,l)=>{const b=OWNED[r]?.[4-t];return b?Math.floor(Math.round(b*10)*weaponGrow(l)/1000+1e-9)/10:0};
 // Only the worn weapon gives these. Fixed per weapon, T4 to T1, read in the game by Kelly.
 const WEAPON_EQUIP={Normal:{acc:[0,0,0,0],speed:[0,0,0,0]},Rare:{acc:[2,2,3,3],speed:[0,0,0,0]},Epic:{acc:[4,5,6,7],speed:[2,2,2,2]},Unique:{acc:[9,11,13,15],speed:[3,3,3,3]},Legendary:{acc:[17,19,21,23],speed:[4,4,4,4]},Mystic:{acc:[25,27,30,33],speed:[6,6,6,6]},Ancient:{acc:[40,45,50,55],speed:[8,8,8,8]},Eternity:{acc:[60],speed:[10]}};
 // Companion name: [equip stat from 2nd job up, value at level 1 for 2nd, 3rd and 4th job]
