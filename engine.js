@@ -45,7 +45,7 @@ function finish(s,boss){
   }
   // Hexagon Necklace grows the whole Damage stat, so it goes last.
   for(const [k,v] of s.fx)if(k==='hexDmg')s.damage*=mult(v);
-  s.atk=Math.max(0,s.flat)*mult(s.atkPct)*mult(s.atkMul);
+  s.atk=Math.max(0,Math.floor(s.flat+1e-6))*mult(s.atkPct)*mult(s.atkMul);
   return s;
 }
 // Damage per second for each 100% of skill damage thrown per second.

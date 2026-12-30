@@ -50,7 +50,7 @@ const chosen=()=>S.build?byId(S.build):worn();
 // Main stat % you already have: from slots, worn companions and artifacts, and every 4 levels.
 const mainPctNow=()=>{const m=CLASSES[S.cls]?.[0];let t=(+S.ch.main4||0)*Math.floor((+S.lv||0)/4);for(const q of Object.values(S.slots||{}))for(const l of [...(q.pot||[]),...(q.bonus||[])])if(l.pc&&l.l===m)t+=l.v;for(const p of worn())t+=+p.stats.mainPct||0;return t};
 // The game shows Attack in thousands. When everything adds up, the exact total is known, so start from that.
-const fullAtk=()=>{const x=S.sample?null:addUp().find(x=>x.k==='atk');return x?.ok?S.ch.atk-x.left:S.ch.atk};
+const fullAtk=()=>{const x=S.sample?null:addUp().find(x=>x.k==='atk');if(!x?.ok)return S.ch.atk;const m=mult(+S.ch.atkPct||0);return Math.floor((S.ch.atk-x.left)/m+1e-6)*m};
 const base=()=>strip({...S.ch,atk:fullAtk(),mainPct:Math.max(+S.ch.mainPct||0,mainPctNow())},worn());
 // Passive skills never show on the stats page, but they count in a fight. Main stat from Defense comes last.
 // Noblesse Damage and Normal Monster Damage are left off the stats page, but they work outside guild content.
