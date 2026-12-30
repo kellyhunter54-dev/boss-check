@@ -15,7 +15,8 @@ function put(s,stats,dir=1){
     if(k==='atk')s.flat+=dir*v;
     // A percentage adds to the other percentages first, so what it gives shrinks as they grow.
     else if(k==='mainPct'){const p=s.mainPct||0,m=s.main*((100+p+dir*v)/(100+p)-1);s.mainPct=p+dir*v;s.main+=m;s.flat+=m;s.statProp+=m/100}
-    else if(k==='main'){s.main+=dir*v;s.flat+=dir*v;s.statProp+=dir*v/100}
+    // Flat main stat is raised by every main stat %. What Defense turns into is not.
+    else if(k==='main'||k==='plainMain'){const m=dir*v*(k==='main'?mult(s.mainPct||0):1);s.main+=m;s.flat+=m;s.statProp+=m/100}
     else if(k==='sub'){s.sub+=dir*v;s.flat+=dir*v/4;s.statProp+=dir*v/400}
     else if(CAP[k])s[k]=dir>0?addCap(s[k],Math.min(v,CAP[k]),CAP[k]):subCap(s[k],v,CAP[k]);
     else if(k==='final')s.final=((dir>0?mult(s.final)*mult(v):mult(s.final)/mult(v))-1)*100;
@@ -33,9 +34,10 @@ function putArtifact(s,p,boss,T){
 }
 function finish(s,boss){
   for(const [k,v,m] of s.fx){
+    if(k==='plainMain')put(s,{plainMain:v});
     if(k==='mushmom')s.damage+=Math.min(20*m,Math.max(0,s.acc-boss.eva)*v);
     if(k==='athena')s.max+=s.speed*v/100;
-    if(k==='book')s.critDmg+=Math.min(100,s.critRate)*v/100;
+    if(k==='book')s.critDmg+=s.critRate*v/100; // all of it counts, also above 100%: 231.3% gives 383.1% in game
     if(k==='bottle')put(s,{final:Math.min(10*m,Math.max(0,s.speed-60)/3*v)});
     if(k==='ring'){if(s.critRate<100)s.critRate+=v;else s.skill+=40*m}
   }
