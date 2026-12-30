@@ -18,6 +18,7 @@ const SAMPLE=()=>({sample:true,cls:'Night Lord',lv:92,boss:'c14',k:0,kNote:'',
   it('art','Artifact','The Contract of Darkness',{},1,{lvl:3}),it('art','Artifact','Hexagon Necklace',{},1,{lvl:1}),it('art','Artifact','Rainbow-colored Snail Shell',{},1,{lvl:2}),it('art','Artifact','Star Rock',{},0,{lvl:0})]});
 const BLANK=()=>({...SAMPLE(),v:21,sample:false,cls:'',lv:'',ch:{min:65,max:100,critDmg:30},items:[],boss:'c1'});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
+{const q=new Set();for(const p of S?.items||[]){while(q.has(p.id))p.id+='x';q.add(p.id)}}// Two items once got the same id.
 S=valid(S)?fixed(S):SAMPLE();
 function fixed(o){delete o.bat;
   // Before version 19 stars could land one row off, and items with similar names could share a slot. Move or drop those.
@@ -36,7 +37,7 @@ const DRAFT='boss-check-draft',keep=()=>{try{localStorage.setItem(DRAFT,JSON.str
 try{const d=JSON.parse(localStorage.getItem(DRAFT));if(d?.v===19)scan={...EMPTY(),...d,msg:'This is from your last visit and not saved yet.'}}catch{}
 let form={},filter={gear:'All',art:'All',skill:SKILLS[S.cls]?S.cls:'Hero',set:'chapter'},trial={},last=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 
 // ---- calculations on the current state
 const K0=14.5; // default: a 4th job basic attack, 290% x 5, once per second
