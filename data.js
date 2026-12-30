@@ -64,6 +64,7 @@ const ARTIFACTS = [
 ["Zakum's Stone Piece",'Unique','Final Damage 1%','Final Damage +20% in the Zakum raid',[]],
 ["Horntail's Scale",'Unique','Final Damage 1%','Final Damage +20% in the Horntail raid',[]],
 ["Pink Bean's Giant Rib",'Unique','Final Damage 1%','Final Damage +20% in the Pink Bean raid',[]],
+['Arkarium Statue','Unique','Final Damage 1%','Final Damage +20% in the Arkarium raid',[]],
 ['Chalice','Legendary','Damage 30%','Final Damage +15% for 30 sec after a kill',[],'Needs a kill, so it does nothing on a lone boss.'],
 ['Old Music Box','Legendary','Debuff Tolerance 10','When debuffed, clears it and gives Attack +25% for 25 sec',[],'Not counted: it depends on how often the boss debuffs you.'],
 ['Silver Pendant','Legendary','Defense Penetration 5%','15% chance to raise target damage taken by 10%, up to 5 stacks',[['taken',10]],'Counted as one stack, so this may be low.'],
@@ -107,5 +108,5 @@ const STAR = [[0,0,0,0],[10,0,100,0],[20,0,100,0],[30,0,90,0],[40,0,85,0],[60,10
 
 // What every character has: starting values, then upgrades unlocked by level. [level, stat, amount]
 const BASICS=[[1,'min',65],[1,'max',100],[1,'critDmg',30],[14,'main',30],[17,'critRate',5],[28,'basic',15],[34,'acc',5],[58,'max',10],[64,'targets',1],[86,'skill',15]];
-// Passive skills that are always on, at their first level.
-const PASSIVES={Bishop:[[33,'speed',5],[43,'min',15],[49,'speed',7],[50,'critRate',8],[74,'critRate',8],[74,'critDmg',12],[75,'final',15],[117,'buffDur',10]]};
+// Passive skills that are always on, at their first level. Ones with a condition, such as an MP limit, are not on the character sheet.
+const PASSIVES={Bishop:[[33,'speed',5],[43,'min',15],[50,'critRate',8],[74,'critRate',8],[74,'critDmg',12],[117,'buffDur',10]]};
