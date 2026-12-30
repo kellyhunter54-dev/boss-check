@@ -120,3 +120,13 @@ Legendary:[{main:100,hp:1000},0,{acc:3},{main:150,hp:1500},0,{acc:5},{main:300,h
 Mystic:[{main:200,hp:2000},{acc:5},{main:250,hp:2500},{main:300,hp:3000},{main:400,hp:4000},{main:500,hp:5000},{acc:7},{main:1000,hp:10000}],
 Ancient:[{atk:3000,hp:9000},{atk:3500,hp:10500},{atk:4000,hp:12000},{min:10},{main:400,hp:12000},{main:450,hp:13500},{main:500,hp:15000},{max:15},{main:550,hp:16500},{acc:10},{max:20}],
 Eternity:[{atk:15000,hp:45000},{atk:20000,hp:60000},{final:3}]};
+
+// Which total awakening stage opens each Weapon Mastery step. With the stars on the weapons this gives the mastery without opening it.
+const MASTERY_AT={Rare:[5,10,15,20],Epic:[3,6,9,12,15,18,20],Unique:[3,6,9,12,15,18,20],Legendary:[2,5,8,11,14,16,18,20],Mystic:[2,5,8,11,14,16,18,20],Ancient:[1,3,5,7,9,11,13,15,17,19,20],Eternity:[1,3,5]};
+// Special Stat in the Character window: the amount at its top level. The same for every character.
+const SPECIAL={speed:7,critRate:10,min:11,max:11,acc:23,critDmg:20,normal:20,boss:20,skill:25,damage:35};
+// The three boxes above it add up over every stage. Totals at stage 24, worked out from a full character sheet:
+// main stat and Defense gave the same answer on their own, within 0.1%.
+const RANK_BASE={24:{main:11365,def:17048,hp:520750}};
+// Companions you own add stats worn or not. 2nd job: read at levels 18 and 22 in the game, in between and around worked out.
+const compInv=(t,l)=>t===2?{main:18.588*l+.02904*l*l,hp:466.84*l+.65404*l*l}:t===3?{damage:5*(1+.2*(l-1)),hpPct:10*(1+.2*(l-1))}:t===4?{damage:10*(1+.2*(l-1)),hpPct:15*(1+.2*(l-1))}:{};

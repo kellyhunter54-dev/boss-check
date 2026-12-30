@@ -312,7 +312,10 @@ const Scan = (() => {
     // Rows follow the rarity order, so place them all together. A still locked row above Ancient has no level to read.
     const lit=rows.filter(r=>r.lit);let pick=null;for(let r0=-6;r0<7;r0++){let t=0;for(const r of lit){const z=TINT[r0+r.at];t+=z?z.slice(1).reduce((e,v,i)=>e+(v/Math.max(...z.slice(1))-r.c[i])**2,0):9}if(lit.length&&(!pick||t<pick.t))pick={r0,t}}
     if(!pick||pick.t/lit.length>.12)return null;for(const r of rows){const z=TINT[pick.r0+r.at];if(z)X.forEach((x,i)=>out.push({r:z[0],t:4-i,x,y:r.y,own:r.b[i]>130}))}
-    await digits(k,src,out.filter(q=>q.own),q=>[q.x+50*s,q.y,74*s,32*s],()=>200);out.s=s;return out}
+    await digits(k,src,out.filter(q=>q.own),q=>[q.x+50*s,q.y,74*s,32*s],()=>200);
+    // Stars along the bottom of each weapon.
+    for(const q of out){if(!q.own){q.star=0;continue}if(q.y+116*s>h*.838){q.star=null;continue}const d=g.getImageData(Math.round(q.x+4*s),Math.round(q.y+99*s),Math.round(116*s),Math.max(1,Math.round(12*s))),W=d.width,H=d.height;let a=1e9,b=-1;for(let x=0;x<W;x++){let n=0;for(let y=0;y<H;y++){const p=(y*W+x)*4;if(d.data[p]>215&&d.data[p+1]>165&&d.data[p+2]<125)n++}if(n>=H*.22){a=Math.min(a,x);b=Math.max(b,x)}}q.star=b<0?0:Math.max(1,Math.min(5,Math.round(((b-a+1)/s-17)/16.7)+1))}
+    out.s=s;return out}
   // ---- Enhance Equipment Slot: stars for every slot on the left, and the open item's scroll and potential lines.
   const SLOT_ORDER=['Hat','Cape','Top','Shoulder','Bottom','Belt','Gloves','Shoes','Ring','Ring 2','Necklace','Necklace 2','Eye accessory','Face accessory','Earrings','Pocket'];
   async function enhance(k,src,w,h,ws,f){const F=flat(ws).map(q=>({...q,x0:q.x0*f,x1:q.x1*f,m:q.m*f,h:q.h*f})),T=F.find(q=>/^equipment$/i.test(q.t)&&q.x0>w*.4&&F.some(p=>/^(slot|enhance)$/i.test(p.t)&&Math.abs(p.m-q.m)<q.h))||F.find(q=>/^slot$/i.test(q.t)&&q.m<h*.3&&Math.abs(q.x0-w/2-119*w/2000)<w*.02);if(!T)return null;const s=w/2000,E=F.find(q=>/^enhance$/i.test(q.t)&&Math.abs(q.m-T.m)<T.h&&q.x0>w*.35);T.m=E?E.m:/^slot$/i.test(T.t)?T.m:T.m-3*s;const o={stars:{},pot:[],bonus:[],scroll:null,name:'',star:0},L=w/2-841*s,Y=T.m+107.5*s;
