@@ -33,6 +33,7 @@ function putArtifact(s,p,boss,T){
   for(const [k,b,u] of a[4]){const v=b*m*(u?UP[u](T,boss):1);if(k in STATS||k==='atkMul'||k==='taken')put(s,{[k]:v});else s.fx.push([k,v,m])}
 }
 function finish(s,boss){
+  s.damage+=+s.where?.[boss.kind]||0; // guild Damage that only works in one kind of fight
   for(const [k,v,m] of s.fx){
     if(k==='plainMain')put(s,{plainMain:v});
     if(k==='mushmom')s.damage+=Math.min(20*m,Math.max(0,s.acc-boss.eva)*v);
