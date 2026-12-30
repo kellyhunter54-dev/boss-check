@@ -194,7 +194,7 @@ function sources(){const T={},add=(col,k,v)=>{if(!k||!v)return;const t=(T[k]??={
     if(p.kind==='art'&&p.inv&&p.invLvl===p.lvl){for(const k in p.inv)add('arts',k,p.inv[k])}else if(p.kind==='art'){const a=ARTIFACTS.find(a=>a[0]===p.name);for(const part of (a?.[2]||'').split(', ')){const q=part.match(/^(.*?) ([\d.]+)(%?)$/);if(!q)continue;const k=Scan.key(q[1]);add('arts',k==='def'&&q[3]?'defPct':k,q[2]*(q[3]||!PLAINFLAT.includes(k)?1+.2*(+p.lvl||0):[1,2,3,6,10,20][Math.min(5,+p.lvl||0)]))}}}
   // The character sheet leaves class passives out, so only the level rewards count here.
   for(const [l,k,v] of BASICS)if(+S.lv>=l)add('skills',k,v);
-  if(+S.lv)add('skills','mp',500);// Everyone starts with 500 MP.
+  if(+S.lv){add('skills','mp',500);add('skills','def',10)}// Everyone starts with 500 MP and 10 Defense.
   if(+S.lv&&!S.sample)for(const [k,v] of Object.entries(rankNow()))add('other',k,v);
   // Noblesse skills only work in guild modes: leaving them out makes the sheet add up exactly.
   for(const n in S.more||{})if(n.startsWith('mastery')){}else if(n==='rank'){}else if(0)for(const o of (MASTERY[n.slice(8)]||[]).slice(0,S.more[n].done))for(const k in o)add('other',k,o[k]);else if(!n.startsWith('guild noblesse'))for(const k in S.more[n])add('other',k,S.more[n][k]);
