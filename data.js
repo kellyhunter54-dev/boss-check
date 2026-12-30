@@ -1,0 +1,87 @@
+// Game data. Sources are listed on the "Data and backup" page of the site.
+const CLASSES = {
+  Hero:['STR','DEX'],Paladin:['STR','DEX'],'Dark Knight':['STR','DEX'],'Dawn Warrior':['STR','DEX'],
+  'Ice/Lightning Mage':['INT','LUK'],'Fire/Poison Mage':['INT','LUK'],Bishop:['INT','LUK'],'Blaze Wizard':['INT','LUK'],
+  Bowmaster:['DEX','STR'],Marksman:['DEX','STR'],'Wind Archer':['DEX','STR'],
+  'Night Lord':['LUK','DEX'],Shadower:['LUK','DEX'],'Night Walker':['LUK','DEX'],
+  Buccaneer:['STR','DEX'],Corsair:['DEX','STR']
+};
+// key: label, unit, amount used for stat weights, group on the Character page
+const STATS = {
+  atk:['Attack','',0,'core'], atkPct:['Attack % bonus','%',10,'core'],
+  main:['Main stat','',1000,'core'], sub:['Sub stat','',1000,'core'],
+  statProp:['Stat Prop. Damage','%',10,'core'],
+  damage:['Damage','%',10,'dmg'], amp:['Damage Amplification','%',10,'dmg'],
+  boss:['Boss Monster Damage','%',10,'dmg'], basic:['Basic Attack Damage','%',10,'dmg'],
+  skill:['Skill Damage','%',10,'dmg'], final:['Final Damage','%',10,'dmg'],
+  status:['Status Effect Damage','%',10,'dmg'],
+  critRate:['Critical Rate','%',10,'hit'], critDmg:['Critical Damage','%',10,'hit'],
+  min:['Min Damage Multiplier','%',10,'hit'], max:['Max Damage Multiplier','%',10,'hit'],
+  pen:['Defense Penetration','%',10,'hit'], speed:['Attack Speed','%',10,'hit'],
+  acc:['Accuracy','',10,'hit']
+};
+const SLOTS = ['Hat','Top','Bottom','Gloves','Shoes','Cape','Belt','Shoulder','Ring 1','Ring 2','Necklace','Eye accessory','Earrings','Face accessory'];
+const RARITY = ['Normal','Rare','Epic','Unique','Legendary','Mystic','Ancient'];
+// Equipped Attack % at level 1, tiers T4 to T1
+const WEAPONS = {Normal:[15,18,21,25],Rare:[31.3,39.1,48.9,61.1],Epic:[76.4,95.5,119.4,149.3],Unique:[194.1,252.3,328,426.4],Legendary:[554.3,720.6,936.8,1217.8],Mystic:[1619.7,2154.2,2865.1,3810.6],Ancient:[5144.3]};
+function weaponAtk(r,t,l){const b=WEAPONS[r]?.[4-t];if(!b)return 0;const m=l<=100?.997+.003*l:l<=130?.596+.007*l:l<=155?.466+.008*l:l<=175?.311+.009*l:.136+.01*l;return Math.floor(b*m*10+1e-6)/10}
+// Companion name: stat given when equipped at 2nd job and above
+const COMPANIONS = {Hero:'max',Paladin:null,'Dark Knight':'acc','Ice/Lightning Mage':'normal','Fire/Poison Mage':'critRate',Bishop:null,Bowmaster:'speed',Marksman:'status','Night Lord':'boss',Shadower:'min'};
+const COMP_TIERS = ['No job','1st job','2nd job','3rd job','4th job'];
+const COMP_TIP = {Hero:'Good main companion for Arena.','Dark Knight':'Use when targets start evading you.','Ice/Lightning Mage':'Normal monster damage, so no help on a boss.','Fire/Poison Mage':'Great until you reach 100% Critical Rate.',Bowmaster:'Good on single target bosses.',Marksman:'Only counts while the boss is stunned.','Night Lord':'The usual boss pick.',Shadower:'Raises your lowest hits.',Paladin:'Equip stat is not on the wiki. Pick it yourself.',Bishop:'Equip stat is not on the wiki. Pick it yourself.'};
+// Artifact: name, rarity, inventory effect, equip effect, modelled effects [stat, base value, uptime rule], note
+// Values rise by 20% of the base per awakening stage.
+const ARTIFACTS = [
+['Charm of the Undead','Epic','Attack 50, Max HP 500','Attack +10% for 5 sec every 10 sec',[['atkMul',10,'half']]],
+["Pig's Ribbon",'Epic','Attack 50, Max HP 500','20% chance on attack to restore 1% HP and MP',[]],
+['Shamaness Marble','Epic','Attack 50, Max HP 500','Buff duration +6%',[]],
+['The Contract of Darkness','Epic','Attack 50, Max HP 500','Critical Rate +8% against bosses',[['critRate',8]]],
+['Rainbow-colored Snail Shell','Unique','Attack 100, Defense 70','Critical Rate +15% and Critical Damage +20% for the first 15 sec',[['critRate',15,'first15'],['critDmg',20,'first15']]],
+['Hexagon Necklace','Unique','Attack 100, Defense 70','Damage +15% every 20 sec, up to 3 stacks',[['damage',15,'hexagon']]],
+["Arwen's Glass Shoes",'Unique','Attack 100, Defense 70','Companion summon duration +20%',[]],
+["Mushmom's Cap",'Unique','Attack 100, Defense 70','Accuracy +5. Damage +1% per Accuracy above the target Evasion, up to 20%',[['acc',5],['mushmom',1]]],
+['Clear Spring Water','Unique','Attack 100, Defense 70','Final Damage +10% in Growth Dungeons',[]],
+["Athena Pierce's Old Gloves",'Unique','Attack 100, Defense 70','Attack Speed +8%. Max Damage Multiplier rises by 25% of Attack Speed',[['speed',8],['athena',25]]],
+["Zakum's Stone Piece",'Unique','Final Damage 1%','Final Damage +20% in the Zakum raid',[]],
+["Horntail's Scale",'Unique','Final Damage 1%','Final Damage +20% in the Horntail raid',[]],
+["Pink Bean's Giant Rib",'Unique','Final Damage 1%','Final Damage +20% in the Pink Bean raid',[]],
+['Chalice','Legendary','Damage 30%','Final Damage +15% for 30 sec after a kill',[],'Needs a kill, so it does nothing on a lone boss.'],
+['Old Music Box','Legendary','Debuff Tolerance 10','When debuffed, clears it and gives Attack +25% for 25 sec',[],'Not counted: it depends on how often the boss debuffs you.'],
+['Silver Pendant','Legendary','Defense Penetration 5%','15% chance to raise target damage taken by 10%, up to 5 stacks',[['taken',10]],'Counted as one stack, so this may be low.'],
+['Star Rock','Legendary','Defense 10%','Boss Monster Damage +50%, but you take 20% more damage',[['boss',50]],'You also take more damage.'],
+['The Book of Ancient','Legendary','Critical Rate 5%','Critical Rate +10%. Critical Damage rises by 30% of Critical Rate',[['critRate',10],['book',30]]],
+['Lunar Dew','Legendary','Damage Taken Decrease 5%','Chance when hit to heal and become immune briefly',[]],
+['Fire Flower','Legendary','Normal Monster Damage 15%','Final Damage +1% per nearby target, up to 10',[['final',1]],'Counted for one target.'],
+['Soul Contract','Legendary','Skill Damage 15%','Skill cooldown -20% in Chapter Hunt',[]],
+['Lit Lamp','Legendary','Boss Monster Damage 15%','Final Damage +20% against the World Boss',[['final',20,'world']]],
+['Soul Pouch','Legendary','Evasion 20','Final Damage +20% in Arena',[]],
+['Ancient Text Piece','Legendary','Max Damage Multiplier 15%','Final Damage +20% in Guild Conquest',[]],
+['Icy Soul Rock','Legendary','Critical Damage 10%','Critical Damage +20% at 50% MP or more, doubled at 75% or more',[['critDmg',20]],'Counted at the lower MP bonus.'],
+['Flaming Lava','Legendary','Accuracy 10','Final Damage +4% on buffed, +8% on debuffed, +60% on barriered targets',[],'Not counted: it depends on the state of the boss.'],
+["Sayram's Necklace",'Legendary','Basic Attack Damage 15%','Boss Monster Damage +10% against one target',[['boss',10]]],
+['Bottle of Emotion','Legendary','Min Damage Multiplier 15%','Attack +15%. Final Damage +0.5% per 3% Attack Speed above 60%, up to 10%',[['atkMul',15],['bottle',.5]]],
+['Peach Tree Herb Pouch','Legendary','Attack Speed 5%','20% chance to raise target damage taken by 15% for 5 sec',[['taken',15,'most']],'Counted as active 80% of the fight.'],
+['Candle','Legendary','Damage 30%','Final Damage +8% at the start, Boss Monster Damage +30% after 20 sec. All ends at 40 sec',[['final',8,'first40'],['boss',30,'mid20']]],
+['Alliance Badge','Legendary','Max Damage Multiplier 15%','Allies Attack +10%',[['atkMul',10]]],
+['Horn Flute','Legendary','Boss Monster Damage 15%','Final Damage +10% while your companion is out, doubled on chapter bosses',[['final',10,'flute']]],
+['Cursed Doll','Legendary','Accuracy 10','Accuracy +15 and Final Damage +7%',[['acc',15],['final',7]]],
+["Reindeer's Spear",'Legendary','Damage 30%','Attack +5% and Defense Penetration +5%, tripled against a single boss',[['atkMul',15],['pen',15]]],
+['Secret Map','Legendary','Final Damage 2%','Attack +5%, more with 10 or more enemies',[['atkMul',5]]],
+['Ring of Cycles','Legendary','Critical Damage 10%','Critical Rate +30% below 100% Critical Rate, or Skill Damage +40% at 100%',[['ring',30]],'The wiki values for this one are irregular.'],
+['Sealed Bottle','Legendary','Normal Monster Damage 15%','Final Damage +6%, more after kills',[['final',6]]],
+['Shiny Watch','Legendary','Final Damage 2%','Attack +10%, and your companion gains Final Damage over time',[['atkMul',10]],'The companion part is not counted.'],
+["Mummydog's Bandages",'Legendary','Defense 10%','Attack +12% until you drop below 50% HP',[['atkMul',12]]]
+];
+// Chapter bosses: name, HP, Evasion. Defense is 1,000 for chapters 1 to 3, then 2,000 rising 50 per chapter.
+const CH_BOSS = [['Mano',3400,3],['Blue Mushmom',26350,11],['Faust',419068,20],['Stumpy',3333447,29],['Dyle',11554456,38],['King Clang',33276834,47],['Zombie Mushmom',89514684,56],['Lord Skeleton',261802165,65],['Jr. Balrog',691157717,74],['Eliza',1.69e9,83],['Pixiemom',4.03e9,92],['Snowman',9.59e9,101],['Lich',22.8e9,110],['Seruf',54.5e9,119],['Rombot',117e9,128],['Timer',242e9,137],['Thanatos',468e9,146],['Zeno',904e9,155],['Pianus',1.74e12,164],['Moni',3.36e12,173],['Scholar Ghost',6.5e12,182],['Deo',17.3e12,191],['Rurumo',42.2e12,200],['Security Camera',93.8e12,209],['Griffey',208e12,218],['Leviathan',462e12,227],['Tae Roon',1.02e15,236],['Giant Bellflower',2.28e15,245],['King Sage Cat',5.19e15,254],['White Alpha Monkey',11.8e15,263],['Ravana',27e15,272],['Dodo',61.6e15,283],['Lilynouch',140e15,294],['Lyka',320e15,305],['Elite Scarlet Phoenix',730e15,320],['Master Red Nirg',1.66e18,335],['Rock Spirit',3.79e18,350],['Angry Rock Spirit',8.65e18,365],['Dark Flora',22e18,384],['General Hornet',56.2e18,403],['Tarantulus',143e18,422],['Scarred Bear',366e18,441],['Thief Crow',933e18,460],['Demolishizer',2.38e21,479],['Violet Clam Slime',6.06e21,498],['Seagull Slime',15.4e21,517],['Captain Darkgoo',39.4e21,536],['Mutant Orange Mushroom',100e21,555],['Mutant Ribbon Pig',256e21,574],['Mutant Tiguru',654e21,593]];
+const WB = [[2e5,1500],[866600,3000],[7.8e6,4500],[31.2e6,7800],[118.56e6,13200],[414.96e6,23200],[1.24e9,35700],[3.73e9,54500],[11.2e9,82500],[33.6e9,62100],[168e9,62100],[840e9,62100],[4.2e12,62100],[21e12,62100],[105e12,62100],[525e12,62100],[2.62e15,62100],[13.1e15,62100],[65.6e15,62100]];
+const BOSSES = [
+  ...CH_BOSS.map((b,i)=>({id:'c'+(i+1),kind:'chapter',name:b[0],group:'Chapter '+(i+1),hp:b[1],def:i<3?1000:1800+50*(i+1),eva:b[2]})),
+  ...WB.map((b,i)=>({id:'w'+(i+1),kind:'world',name:'World Boss stage '+(i+1),group:'World Boss',hp:b[0],def:b[1],eva:15+12*i}))
+];
+// Ability (Hero Power) lines: stat, then [low, high] from Normal to Mystic (null when the rank cannot roll it)
+const ABILITY = {main:[[40,60],[100,150],[200,300],[400,700],[800,1200],[1500,2500]],acc:[[2,3],[4,5],[6,8],[10,12],[14,16],[20,25]],damage:[null,[3,5],[7,10],[12,15],[18,25],[28,40]],min:[null,null,[7,10],[12,15],[18,25],[28,40]],max:[null,null,[7,10],[12,15],[18,25],[28,40]],critRate:[null,null,[3,6],[7,9],[10,14],[15,20]],speed:[null,null,null,[7,9],[10,14],[15,20]],pen:[null,null,null,null,[8,12],[14,20]],boss:[null,null,null,null,[18,25],[28,40]]};
+// Special potential by slot: label, stat or null, first-line value then other-line value for Epic, Unique, Legendary, Mystic
+const POTENTIAL = [['Hat','Skill Cooldown Decrease (sec)',null,[[.5,0],[1,.5],[1.5,1],[2,1.5]]],['Top','Basic Attack Targets',null,[[0,0],[1,0],[2,1],[3,2]]],['Bottom','Final Damage','final',[[3,0],[5,3],[8,5],[12,8]]],['Gloves','Critical Damage','critDmg',[[10,0],[20,10],[30,20],[50,30]]],['Ring 1','All Skill Levels',null,[[5,0],[8,5],[12,8],[16,12]]],['Ring 2','Basic Attack Damage','basic',[[8,0],[14,8],[21,14],[30,21]]],['Eye accessory','Main Stat per level','mainLv',[[3,0],[5,3],[8,5],[12,8]]],['Earrings','Skill Damage','skill',[[8,0],[14,8],[21,14],[30,21]]],['Cape','Final Damage','final',[[3,0],[5,3],[8,5],[12,8]]],['Shoulder','Defense Penetration','pen',[[0,0],[8,0],[12,8],[20,12]]],['Belt','Buff Duration',null,[[5,0],[8,5],[12,8],[20,12]]],['Shoes','Companion Duration',null,[[5,0],[8,5],[12,8],[20,12]]],['Necklace','All Skill Levels',null,[[5,0],[8,5],[12,8],[16,12]]],['Face accessory','Final Damage','final',[[3,0],[5,3],[8,5],[12,8]]]];
+// Star Force: main option boost %, sub option boost %, success %, destroy %
+const STAR = [[0,0,0,0],[10,0,100,0],[20,0,100,0],[30,0,90,0],[40,0,85,0],[60,10,80,0],[75,10,70,0],[90,10,65,0],[105,10,60,0],[120,10,55,0],[150,25,50,0],[175,25,35,0],[200,25,34,0],[225,25,33,0],[250,25,32.5,0],[300,50,31.5,0],[350,60,31,0],[400,70,29,0],[450,80,26,0],[500,90,23,0],[600,100,21,0],[700,110,12.8,11],[900,130,11.5,10],[1050,145,11.3,7],[1200,160,9,5],[1350,180,7.5,7.5],[1500,200,7,7.5],[1750,225,4.5,7.5],[2000,250,4,6.5],[2250,275,2,2],[2500,300,2,2]];

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Boss Check</title>
+<meta name="claude:search" content="A gear planner and boss calculator for MapleStory: Idle RPG. Enter character stats and gear, pick a chapter boss or World Boss stage, see predicted damage against its HP, and find the best set from owned items. Sky blue header with a boss HP bar, side menu, light and dark themes. Also a damage calculator or theorycrafting tool.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header id="top">
+  <svg class="land" viewBox="0 0 1200 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <g fill="var(--cloud)"><path transform="translate(480 6)" d="M130 62h110a18 18 0 0 0-10-34 30 30 0 0 0-56-8 24 24 0 0 0-40 14 15 15 0 0 0-4 28z"/><path d="M905 48h92a15 15 0 0 0-8-28 26 26 0 0 0-48-6 20 20 0 0 0-34 11 12 12 0 0 0-2 23z"/></g>
+    <path fill="var(--hill1)" d="M0 150q160-70 330-20t340-14 300 6 230-22v100H0z"/>
+    <path fill="var(--hill2)" d="M0 178q200-40 420-12t420-8 360 4v40H0z"/>
+    <g><path fill="var(--soil)" d="M1010 96h150v12q-8 14-22 12-8 12-24 8-18 10-34 0-20 6-30-6-28 4-40-14z"/><path fill="var(--leaf)" d="M1004 86h162a7 7 0 0 1 0 14h-10q-6 9-14 0h-20q-7 10-15 0h-26q-6 9-13 0h-22q-8 10-16 0h-26a7 7 0 0 1 0-14z"/>
+    <path fill="var(--soil)" d="M1106 52h6v34h-6z"/><path fill="var(--boss)" d="M1112 52l34 10-34 11z"/></g>
+  </svg>
+  <div class="wrap"><div id="hero"></div></div>
+</header>
+<div class="wrap shell"><nav id="nav" aria-label="Pages"></nav><main id="view" tabindex="-1"></main></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="data.js"></script><script src="skills.js"></script><script src="engine.js"></script><script src="app.js"></script>
+</body></html>
