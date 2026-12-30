@@ -122,7 +122,7 @@ scan:['Scan',()=>{const canShare=!!navigator.mediaDevices?.getDisplayMedia;
   ${rows?`<div class="card" style="display:grid;gap:12px"><h3>Stats</h3>${statCheck()}<div class="srows">${rows}</div>${miss.length?`<p class="s">Not seen yet: ${miss.map(k=>STATS[k][0]).join(', ')}.</p>`:''}<div class="row"><button data-a="sradd">Add a stat</button></div></div>`:''}</section>`:''}
   <section class="card"><div class="head"><div><h3>Scan report</h3><small>${log.length?`${log.filter(x=>x.type==='scan').length} scans and ${log.filter(x=>x.type==='save').length} saves logged${snaps().length?`, ${snaps().length} screenshots`:''}`:'Nothing logged yet'}</small></div><div class="row"><button data-a="logclear">Clear log</button><button data-a="logcopy">Copy as text</button><button data-a="logdl">Download report</button></div></div><input id="lognote" aria-label="Notes" placeholder="What looked wrong? Optional"><p class="s">The download includes the pictures from this visit, so get it before you refresh.</p><textarea id="logbox" aria-label="Report text" hidden></textarea></section>`}],
 character:['Character',()=>`${head('Character','Use the numbers from your stats screen, out of battle, with your worn gear on.','<a href="#scan">Scan them instead</a>')}
-  <section class="card"><div class="g">${sel('c-cls','Class',opt('','Choose a class',S.cls)+Object.keys(CLASSES).map(c=>opt(c,c,S.cls)).join(''))}${field('c-lv','Level',S.lv)}</div>${S.cls&&CLASSES[S.cls]?`<small>Main stat ${CLASSES[S.cls][0]}, sub stat ${CLASSES[S.cls][1]}</small>`:''}</section>
+  <section class="card"><div class="g">${sel('c-cls','Class',opt('','Choose a class',S.cls)+Object.keys(CLASSES).map(c=>opt(c,c,S.cls)).join(''))}${field('c-lv','Level',S.lv)}${sel('c-hero','Hero Power stage',opt('','Pick one',heroNow())+Array.from({length:9},(_,i)=>opt(i+1,'Stage '+(i+1),heroNow())).join(''))}</div>${S.cls&&CLASSES[S.cls]?`<small>Main stat ${CLASSES[S.cls][0]}, sub stat ${CLASSES[S.cls][1]}</small>`:''}</section>
   ${S.sample?'':rankCard()}
   ${sheet('st-',k=>S.ch[k]??'')}<p class="s">Attack bonus is the total from your weapon and everything else. It makes weapon swaps more exact. You can type numbers the way the game shows them, like 720M 717K.</p>
   ${sheet('st-',k=>S.ch[k]??'',null,{body:'Survival',more:'Other',levels:'Skill levels'})}${sheet('st-',k=>S.ch[k]??'',null,{raw:'Raw stats',gain:'Gains'})}
@@ -173,7 +173,7 @@ const sheetNow=()=>S.ch||{};
 function statCheck(){const x=mainOf(scan.rows,scan.info?.cls||S.cls),sp=+(scan.rows.find(r=>r.k==='statProp')?.v)||0;if(!x||!sp)return '';const want=x.main/100+x.subV/400,ok=Math.abs(want-sp)<.15;
   return `<p class="s">${ok?`<span class="up">${x.top.toUpperCase()} and Stat Prop. Damage match the game's own math.</span>`:`<span class="dn">${x.top.toUpperCase()} and Stat Prop. Damage do not agree. Check those numbers.</span>`}</p>`}
 // What one more star adds. Main options and sub options grow at different rates.
-const moreName=n=>n==='hero'?'Hero Power':n==='rank'?'Maple Rank':n.startsWith('mastery')?'Weapon Mastery, '+n.slice(8):n.startsWith('skillup')?'Skill Enhancement, job '+n.slice(8):n==='costume'?'Costume':n==='medal'?'Medal':n==='resonance'?'Artifact Resonance':n.startsWith('journey')?"Hero's Journey "+n.slice(8):n==='guild mastery'?'Guild, Mastery Skill':'Guild, Guild Member Skill';
+const moreName=n=>n==='hero'?'Hero Power':n==='hero stage'?'Hero Power stage':n==='rank'?'Maple Rank':n.startsWith('mastery')?'Weapon Mastery, '+n.slice(8):n.startsWith('skillup')?'Skill Enhancement, job '+n.slice(8):n==='costume'?'Costume':n==='medal'?'Medal':n==='resonance'?'Artifact Resonance':n.startsWith('journey')?"Hero's Journey "+n.slice(8):n==='guild mastery'?'Guild, Mastery Skill':'Guild, Guild Member Skill';
 const moreNow=()=>({...(S.sample?{}:S.more),...scan.more});
 // Steps of Weapon Mastery done: from the stars on the weapons, or what the Weapon Mastery window said if that is more.
 const masteryDone=(t,live)=>{const st=live?{...S.stars,...scan.wepStar}:S.stars||{},n=[1,2,3,4].reduce((s,q)=>s+(st[t+'|'+q]||0),0),m=(live?moreNow():S.more||{})['mastery '+t]?.done||0;return Math.max(m,MASTERY_AT[t].filter(a=>n>=a).length)};
@@ -181,6 +181,7 @@ const masteryDone=(t,live)=>{const st=live?{...S.stars,...scan.wepStar}:S.stars|
 const rankNow=()=>{const r={...S.more?.rank},full=r.skill>=SPECIAL.skill&&r.damage>=SPECIAL.damage,o=full?{...SPECIAL,...r}:r,b=rankSum(+S.lv||1,S.rankIn);o.main=(o.main||0)+b.main;o.def=b.def;o.hp=b.hp;return o};
 // Until someone types or scans their own numbers, the level fills in what Maple Rank gives.
 function rankFill(){const b=rankSum(+S.lv||1,S.rankIn);S.auto??={};for(const k of ['main','def','hp'])if(!S.ch[k]||S.ch[k]===S.auto[k])S.ch[k]=S.auto[k]=b[k]}
+const heroNow=()=>{const h=S.sample?null:S.more?.['hero stage'];return h?h.hpPct/10+1:''};
 const rankCard=()=>{if(!+S.lv)return '';const b=rankSum(+S.lv,S.rankIn),g=b.at,n=v=>v.toLocaleString('en-US'),pick=(k,l,m)=>sel('rk-'+k,l,Array.from({length:m+1},(_,i)=>opt(i,`${i} of ${m}`,g[k])).join(''));return `<section class="card"><div class="head"><div><h3>Maple Rank, stage ${g.stage}</h3><small>Worked out from your level, with main stat filled first. Change these three only if yours are different.</small></div></div>${kf([['Main stat',n(b.main)],['Defense',n(b.def)],['Max HP',n(b.hp)]])}<div class="g">${pick('main','Main stat this stage',10)}${pick('def','Defense this stage',5)}${pick('hp','Max HP this stage',g.hpMax)}</div></section>`};
 // Flat amounts on Epic and Unique artifacts jump with each star instead of growing evenly.
 const PLAINFLAT=['atk','hp','def'];
@@ -197,7 +198,7 @@ function sources(){const T={},add=(col,k,v)=>{if(!k||!v)return;const t=(T[k]??={
   if(+S.lv){add('skills','mp',500);add('skills','def',10)}// Everyone starts with 500 MP and 10 Defense.
   if(+S.lv&&!S.sample)for(const [k,v] of Object.entries(rankNow()))add('other',k,v);
   // Noblesse skills only work in guild modes: leaving them out makes the sheet add up exactly.
-  for(const n in S.more||{})if(n.startsWith('mastery')){}else if(n==='rank'){}else if(0)for(const o of (MASTERY[n.slice(8)]||[]).slice(0,S.more[n].done))for(const k in o)add('other',k,o[k]);else if(!n.startsWith('guild noblesse'))for(const k in S.more[n])add('other',k,S.more[n][k]);
+  for(const n in S.more||{})if(n.startsWith('mastery')){}else if(n==='rank'){}else if(n==='hero stage'){add('other','hpPct',S.more[n].hpPct);const m=HERO_MAIN[S.more[n].hpPct/10+1];if(m)add('other','main',m)}else if(0)for(const o of (MASTERY[n.slice(8)]||[]).slice(0,S.more[n].done))for(const k in o)add('other',k,o[k]);else if(!n.startsWith('guild noblesse'))for(const k in S.more[n])add('other',k,S.more[n][k]);
   for(const t of MASTERY_TIERS)for(const o of MASTERY[t].slice(0,masteryDone(t)))for(const k in o)add('other',k,o[k]);
   if(S.lv&&S.ch.mainLv)add('other','main',S.ch.mainLv*S.lv);return T}
 const join=(k,L)=>k==='final'?(L.reduce((t,v)=>t*mult(v),1)-1)*100:CAP[k]?L.reduce((t,v)=>addCap(t,Math.min(v,CAP[k]),CAP[k]),0):L.reduce((t,v)=>t+v,0);
@@ -497,6 +498,7 @@ document.addEventListener('change',e=>{const t=e.target,id=t.id,d=t.dataset;cons
   if(id==='st-atkPct'){S.atkAuto=!parse(t.value);S.ch.atkPct=parse(t.value);sumWeapons();S.sample=false;return go()}
   if(id.startsWith('st-')){S.ch[id.slice(3)]=parse(t.value);S.sample=false;return go()}
   if(id==='c-cls'){S.cls=t.value;S.sample=false;if(SKILLS[S.cls])filter.skill=S.cls;return go()}
+  if(id==='c-hero'){S.more={...S.more};if(t.value)S.more['hero stage']={hpPct:heroHp(+t.value)};else delete S.more['hero stage'];S.sample=false;return go()}
   if(id==='c-lv'){S.lv=clampInt(t.value,1,999);if(!S.sample)rankFill();return go()}
   if(id?.startsWith('rk-')){const g=rankSum(+S.lv,S.rankIn).at;S.rankIn={stage:g.stage,main:g.main,def:g.def,hp:g.hp,[id.slice(3)]:+t.value};rankFill();return go()}
   if(id.startsWith('f-')){const k=id.slice(2),R={T:[1,3600],basicShare:[0,100],stun:[0,100],artSlots:[1,10],compSlots:[1,10]}[k];S.fight[k]=Math.max(R[0],Math.min(R[1],parse(t.value)));if(k.endsWith('Slots'))S.fight[k]=Math.round(S.fight[k]);return go()}
