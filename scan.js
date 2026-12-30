@@ -108,7 +108,7 @@ const Scan = (() => {
     // Guild research pages are full of stat names, but they are not the character sheet.
     if(/researchlist|labeffects|guildmember.*guildshop/.test(t)&&!/appliedstats.*guildmemberskill.*damage.*%/.test(t.replace(/researchlist/,'')))return '';
     if(/playerinfo/.test(t))return 'player';
-    if(/heropower.*ability|medalinventoryeffect|journeychest|appliedstats|costumeinventoryeffect/.test(t))return 'more';
+    if(/heropower.*ability|medalinventoryeffect|journeychest|herosjourney.*(inventoryeffect|specialoption)|appliedstats|costumeinventoryeffect/.test(t))return 'more';
     if(/equippedartifact|artifactresonance|resonanceamplification/.test(t))return 'art';
     if(/enhanceequipmentslot|equipmentslot.*starforce|scrollenhancement.*starforce|starforce.*potentialoptions/.test(t))return 'slot';
     if(/weapon.?mast|weapon.{0,8}ery|awakenall/.test(t))return 'weps';
@@ -293,7 +293,7 @@ const Scan = (() => {
       if(n&&E){const o=out['skillup '+n]={},G=[...await zoom(E.x0-10*s,E.m+18*s,w*.955,E.m+145*s),...F];for(const l of G.filter(q=>/^(attack|max)$/i.test(q.t)&&q.m>E.m+15*s&&q.m<E.m+140*s&&q.x0<E.x0+60*s)){const k=/attack/i.test(l.t)?'atk':'hp',v=G.filter(q=>/^\d[\d,]*$/.test(q.t)&&Math.abs(q.m-l.m)<14*s&&q.x0>l.x1+60*s).sort((a,b)=>a.x0-b.x0)[0];if(v&&!o[k])o[k]=number(v.t).v}if(!(o.atk&&o.hp))out.partial=true}}
     else if(/weaponmastery/.test(t)){// Only the progress is needed: the rewards are the same for everyone.
       const G=await zoom(w*.3,h*.172,w*.85,h*.222),n=G.map(q=>q.t.match(/^(\d+)\/(\d+)$/)&&q.x0>w*.7?+q.t.split('/')[0]:null).find(v=>v!=null),A=MASTERY_TIERS.find(m=>G.some(q=>q.x0<w*.42&&dist(norm(q.t),norm(m))<=1))||MASTERY_TIERS.find(m=>F.filter(q=>q.x0>w*.4&&dist(norm(q.t),norm(m))<=1).length>1);if(A&&n!=null&&n<=MASTERY[A].length)out['mastery '+A]={done:n}}
-    else if(/journeychest/.test(t)){const ch=F.find(q=>/^chapter$/i.test(q.t)&&q.x0>w*.7&&q.m<h*.25),n=ch&&F.find(q=>/^\d+$/.test(q.t)&&Math.abs(q.m-ch.m)<ch.h&&q.x0>ch.x0),sp=F.find(q=>/^special$/i.test(q.t)&&q.x0>w*.58),top=F.find(q=>/^inventory$/i.test(q.t)&&q.x0>w*.58);
+    else if(/journeychest|herosjourney/.test(t)){const ch=F.find(q=>/^chapter$/i.test(q.t)&&q.x0>w*.7&&q.m<h*.25),n=ch&&F.find(q=>/^\d+$/.test(q.t)&&Math.abs(q.m-ch.m)<ch.h&&q.x0>ch.x0),sp=F.find(q=>/^special$/i.test(q.t)&&q.x0>w*.58),top=F.find(q=>/^inventory$/i.test(q.t)&&q.x0>w*.58);
       if(n&&sp&&top){const o=out['journey '+n.t]={},G=await zoom(w*.697,top.m+22*s,w*.937,sp.m-16*s);rows(o,G,w*.69,w*.8,w*.95,top.m,sp.m);
         // A lone digit, such as Accuracy 3, is easily missed. Read those cells on their own.
         const miss=[];for(let i=0;i<3;i++){const m=top.m+(59.5+72.5*i)*s,row=G.filter(q=>Math.abs(q.m-m)<20*s);if(!row.some(q=>q.c>30&&isNum(q.t)))miss.push({m,l:say(row.filter(q=>q.c>40))})}

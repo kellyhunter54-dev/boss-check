@@ -31,11 +31,15 @@ const STATS = {
 const SLOTS = ['Hat','Top','Bottom','Gloves','Shoes','Cape','Belt','Shoulder','Ring','Ring 2','Necklace','Necklace 2','Pocket','Eye accessory','Earrings','Face accessory'];
 const RARITY = ['Normal','Rare','Epic','Unique','Legendary','Mystic','Ancient'];
 // Equipped Attack % at level 1, tiers T4 to T1
-const WEAPONS = {Normal:[15,18,21,25],Rare:[31.3,39.1,48.9,61.1],Epic:[76.4,95.5,119.4,149.3],Unique:[194.1,252.3,328,426.4],Legendary:[554.3,720.6,936.8,1217.8],Mystic:[1619.7,2154.2,2865.1,3810.6],Ancient:[5144.3,6944.8,9375.5,12656.9]};
+const WEAPONS = {Normal:[15,18,21,25],Rare:[31.3,39.1,48.9,61.1],Epic:[76.4,95.5,119.4,149.3],Unique:[194.1,252.3,328,426.4],Legendary:[554.3,720.6,936.8,1217.8],Mystic:[1619.7,2154.2,2865.1,3810.6],Ancient:[5144.3,6944.8,9375.5,12656.9],
+  Eternity:[17086.8]};// Eternity is an estimate: every step from Mystic T1 up has been 1.35 times the one before.
+const WEP_ROWS=['Normal','Rare','Epic','Unique','Legendary','Mystic','Ancient','Eternity'];
+// Each star raises the top level by 20: 100 without stars, 200 with five.
+const wepMax=n=>100+20*Math.min(5,Math.max(0,n));
 // Growth in thousandths. The bands above 175 are Kelly's, checked against maxed weapons in the game.
 function weaponAtk(r,t,l){const b=WEAPONS[r]?.[4-t];if(!b)return 0;const m=l<=100?997+3*l:l<=130?596+7*l:l<=155?466+8*l:l<=176?311+9*l:l<=197?134+10*l:11*l-63;return Math.floor(Math.round(b*10)*m/1000+1e-9)/10}
 // Owning a weapon gives part of its equipped Attack, worn or not.
-const weaponInv=(r,t,l)=>weaponAtk(r,t,l)/(RARITY.indexOf(r)<4?3.5:4);
+const weaponInv=(r,t,l)=>weaponAtk(r,t,l)/(WEP_ROWS.indexOf(r)<4?3.5:4);
 // Only the worn weapon gives these. Fixed per weapon, T4 to T1, read in the game by Kelly.
 const WEAPON_EQUIP={Normal:{acc:[0,0,0,0],speed:[0,0,0,0]},Rare:{acc:[2,2,3,3],speed:[0,0,0,0]},Epic:{acc:[4,5,6,7],speed:[2,2,2,2]},Unique:{acc:[9,11,13,15],speed:[3,3,3,3]},Legendary:{acc:[17,19,21,23],speed:[4,4,4,4]},Mystic:{acc:[25,27,30,33],speed:[6,6,6,6]},Ancient:{acc:[40,45,50,55],speed:[8,8,8,8]},Eternity:{acc:[60],speed:[10]}};
 // Companion name: [equip stat from 2nd job up, value at level 1 for 2nd, 3rd and 4th job]
@@ -51,6 +55,8 @@ function compStat(name,tier,lvl,seen={}){const c=COMPANIONS[name],read=seen[name
   const near=Object.keys(read).sort((a,b)=>Math.abs(a-lvl)-Math.abs(b-lvl))[0],one=near?read[near]/up(+near):c[tier-1]||0;return {k:c[0],v:fit(one*up(lvl)),sure:!!one}}
 // Attack from wearing one: 60 without a job, 200 for 1st job, plus 10% of that per level. The game shows 654 at level 100 and 1,180 at level 50.
 const compWorn=(t,l)=>t<2&&l?Math.floor([6,20][t]*(9+l)+1e-6):0;
+// Rarity of each job group, for its colour.
+const COMP_RAR=['Normal','Rare','Epic','Unique','Legendary'];
 const COMP_TIERS = ['No job','1st job','2nd job','3rd job','4th job'];
 const COMP_TIP = {Hero:'Good main companion for Arena.','Dark Knight':'Use when targets start evading you.','Ice/Lightning Mage':'Normal monster damage, so no help on a boss.','Fire/Poison Mage':'Great until you reach 100% Critical Rate.',Bowmaster:'Good on single target bosses.',Marksman:'Only counts while the boss is stunned.','Night Lord':'The usual boss pick.',Shadower:'Raises your lowest hits.',Paladin:'For classes that lean on basic attacks.',Bishop:'For classes that lean on skills.','Dawn Warrior':'For classes that lean on basic attacks.','Blaze Wizard':'For classes that lean on skills.','Wind Archer':'Same boss stat as Night Lord.','Night Walker':'Use when targets start evading you.',Buccaneer:'Raises your whole main stat.',Corsair:'Worth more once Critical Rate is high.'};
 // Artifact: name, rarity, inventory effect, equip effect, modelled effects [stat, base value, uptime rule], note
@@ -131,12 +137,13 @@ const MASTERY_AT={Rare:[5,10,15,20],Epic:[3,6,9,12,15,18,20],Unique:[3,6,9,12,15
 // Special Stat in the Character window: the amount at its top level. The same for every character.
 const SPECIAL={speed:7,critRate:10,min:11,max:11,acc:23,critDmg:20,normal:20,boss:20,skill:25,damage:35};
 // Every Hero Power promotion gives 10% Max HP and some main stat: the promotion screen shows 0 to 100 main stat and 0% to 10% Max HP at stage 1.
-// Going to stage 5 shows 300 to 500 main stat and 30% to 40%. Stage 3 sits between 100 and 300. Stage 8 is what a full sheet leaves. 6 and 7 are not known yet.
-const heroHp=n=>10*Math.max(0,n-1),HERO_MAIN={1:0,2:100,3:200,4:300,5:500,8:1500};
+// Going to stage 5 shows 300 to 500 main stat and 30% to 40%. Stage 3 sits between 100 and 300. Stage 8 is what a full sheet leaves. HERO_GUESS lists the stages nobody has seen yet.
+const heroHp=n=>10*Math.max(0,n-1),HERO_MAIN={1:0,2:100,3:200,4:300,5:500,6:800,7:1100,8:1500,9:2000},HERO_GUESS=[3,6,7,9];
 // Maple Rank follows from the level: 5 points a level from level 2, stage 1 takes 20 of them and every later stage 25.
 // Each stage has 10 levels of main stat, 5 of Defense and 10 of HP (stage 1: 5 of HP). From stage 11 on a level gives 5 x stage - 25 main stat,
 // 3 times that in Defense and 50 times that in HP, seen in the game at stages 11, 15, 16, 18, 19, 21, 23 and 24. Stages 1 and 6 were seen too.
 // The others from 2 to 10 are an estimate that adds up to what a full Defense total leaves for them.
+const RANK_SEEN=[1,6,11,15,16,18,19,21,23,24];
 const RANK_EARLY=[1,2,4,6,8,10,13,16,20,25],RANK_HP=[10,15,20,30,35,40,45,50,50];
 const rankMain=n=>n>10?5*n-25:RANK_EARLY[n-1],rankHp=n=>rankMain(n)*(RANK_HP[n-1]||50);
 function rankAt(lv){let p=5*Math.max(0,lv-1),n=1;while(p>=(n===1?20:25))p-=n++===1?20:25;const hpMax=n===1?5:10,main=Math.min(10,p),def=Math.min(5,p-main);return {stage:n,points:p,main,def,hp:Math.min(hpMax,p-main-def),hpMax}}
