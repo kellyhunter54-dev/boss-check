@@ -167,12 +167,12 @@ const ACT={
   logdl:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([reportHtml()],{type:'text/html'}));a.download='scan-report.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Report downloaded')},
   logclear:()=>{log=[];pics.clear();saveLog();draw();toast('Log cleared')},
   splace:d=>{const m=scan.mode;ACT.smode({v:m});scan.place=d.v;draw()},
-  smode:d=>{scan={mode:d.v,place:scan.place,rows:[],arts:[],name:'',slot:'',msg:'',busy:false,seen:false};clearInterval(timer);timer=0;draw()},
+  smode:d=>{scan={mode:d.v,place:scan.place,rows:[],arts:[],name:'',slot:'',msg:'',busy:false,seen:false};stopLoop();draw()},
   spick:()=>$('sfile').click(),
-  sshare:async()=>{try{const st=await navigator.mediaDevices.getDisplayMedia({video:true});cap=document.createElement('video');cap.srcObject=st;cap.muted=true;await cap.play();st.getVideoTracks()[0].onended=()=>{ACT.sstop()};scan.msg='Sharing. Open the right screen in game, then press Scan now.'}catch{scan.msg='The window was not shared. You can paste a screenshot instead.'}draw()},
+  sshare:async()=>{try{const st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:10}});cap=document.createElement('video');cap.srcObject=st;cap.muted=true;await cap.play();st.getVideoTracks()[0].onended=()=>{ACT.sstop()};scan.msg='Sharing. Press Keep scanning, then go to the game.'}catch{scan.msg='The window was not shared. You can paste a screenshot instead.'}draw()},
   sgrab:()=>{if(cap?.videoWidth)readPic(cap,cap.videoWidth,cap.videoHeight)},
-  sauto:()=>{if(timer){clearInterval(timer);timer=0;scan.msg='Stopped repeating. Check the results, then save.'}else{timer=setInterval(()=>{if(!scan.busy)ACT.sgrab()},3000);scan.msg='Scanning every few seconds. Go through your screens in game, then come back.';ACT.sgrab()}draw()},
-  sstop:()=>{cap?.srcObject?.getTracks().forEach(t=>t.stop());cap=null;clearInterval(timer);timer=0;if(cur()==='scan')draw()},
+  sauto:()=>{if(timer){stopLoop();scan.msg='Stopped. Check the results, then save.'}else{openDot();startLoop();scan.msg='Scanning. Watch the small circle: green means scroll to the next part.'}draw()},
+  sstop:()=>{cap?.srcObject?.getTracks().forEach(t=>t.stop());cap=null;stopLoop();if(cur()==='scan')draw()},
   srdel:d=>{(scan.mode==='art'?scan.arts:scan.rows).splice(d.i,1);draw()}, sradd:()=>{scan.rows.push({k:'',v:''});draw()},
   srclear:()=>ACT.smode({v:scan.mode}),
   srsave:()=>{const m=scan.mode,good=scan.rows.filter(r=>r.k&&(+r.v||r.v===0));
@@ -206,7 +206,7 @@ if(!Array.isArray(log))log=[];
 const saveLog=()=>{log=log.slice(-40);while(log.length){try{localStorage.setItem(LOGKEY,JSON.stringify(log));return}catch{log.shift()}}try{localStorage.removeItem(LOGKEY)}catch{}};
 const stamp=()=>new Date().toLocaleString('en-CA',{hour12:false});
 function logScan(src,w,h,ws,mode,got,ms){const sig=mode+JSON.stringify(got),prev=log.at(-1);if(prev?.sig===sig&&timer){prev.repeat=(prev.repeat||1)+1;return saveLog()}
-  const id=newId();log.push({id,t:stamp(),type:'scan',mode,size:w+'x'+h,ms,cls:S.cls,via:src===cap?'share':'picture',got,sig,
+  const id=newId();log.push({id,t:stamp(),type:'scan',mode,size:w+'x'+h,ms,cls:S.cls,via:src===cap||timer?'share':'picture',got,sig,
     text:Scan.rows(ws).map(r=>Math.round(r.m)+': '+r.w.map(x=>`${x.t}@${Math.round(x.x0)}(${Math.round(x.c)})`).join(' '))});
   try{const k=Math.min(1,1400/w),c=document.createElement('canvas');c.width=w*k;c.height=h*k;c.getContext('2d').drawImage(src,0,0,c.width,c.height);pics.set(id,c.toDataURL('image/jpeg',.75));if(pics.size>40)pics.delete(pics.keys().next().value)}catch{}
   saveLog()}
@@ -217,16 +217,45 @@ const report=()=>{const scans=log.filter(x=>x.type==='scan').length,sv=log.filte
   return [`BOSS CHECK SCAN REPORT, ${stamp()}`,`Browser: ${navigator.userAgent}`,`Class: ${S.cls||'not set'}`,`Scans: ${scans}. Saves: ${sv.length}. Fixed by hand: ${sv.reduce((n,x)=>n+x.changed.length+x.added.length+x.removed.length,0)}`,`Notes: ${$('lognote')?.value||'none'}`,'',
   ...log.flatMap(x=>x.type==='scan'?[`--- SCAN ${x.t} [${x.mode}] ${x.size} ${x.via} ${x.ms}ms${x.repeat?' seen '+x.repeat+' times':''}`,`Got: ${x.got.join(', ')||'nothing'}`,...(x.text||[]),'']:x.type==='error'?[`--- ERROR ${x.t} [${x.mode}] ${x.what}`,'']:[`--- SAVE ${x.t} [${x.mode}] ${x.slot||''} ${x.name||''}`,`Saved: ${x.saved.join(', ')}`,`Changed by hand: ${x.changed.join('; ')||'none'}`,`Added by hand: ${x.added.join(', ')||'none'}`,`Removed: ${x.removed.join(', ')||'none'}`,''])].join('\n')};
 const reportHtml=()=>`<!DOCTYPE html><meta charset="utf-8"><title>Boss Check scan report</title><body style="font:14px sans-serif;max-width:1000px;margin:20px auto"><pre style="white-space:pre-wrap">${esc(report())}</pre>${log.filter(x=>pics.has(x.id)).map(x=>`<h3>${esc(x.t)} ${esc(x.mode)}</h3><img style="max-width:100%" src="${pics.get(x.id)}">`).join('')}`;
-async function readPic(src,w,h){if(scan.busy)return;const my=scan,t0=performance.now();my.busy=true;my.msg='Reading the picture. The first one takes longer.';if(cur()==='scan')draw();
-  try{const ws=await Scan.read(src,w,h,my.mode);if(my!==scan)return;const c=CLASSES[S.cls]||[];const m=my.mode;let n=0;
-    if(m==='art'){const got=Scan.names(ws,ARTIFACTS.map(a=>a[0]));for(const g of got)if(!my.arts.some(a=>a.name===g)){const a=ARTIFACTS.find(x=>x[0]===g);my.arts.push({name:g,lvl:S.items.find(p=>p.kind==='art'&&p.name===g)?.lvl||0,max:a[1]==='Legendary'?7:5})}n=got.length;logScan(src,w,h,ws,m,got,Math.round(performance.now()-t0))}
-    else{const r=Scan.stats(ws,{mainStat:c[0],subStat:c[1],item:m!=='char'});n=r.length;logScan(src,w,h,ws,m,r.map(x=>`${x.k}=${x.v}${x.low?' (unsure)':''}`),Math.round(performance.now()-t0));my.read=m==='char'?[...(my.read||[]).filter(o=>!r.some(x=>x.k===o.k)),...r.map(x=>({k:x.k,v:x.v}))]:r.map(x=>({k:x.k,v:x.v}));
+// Keep scanning: read as soon as the list stops moving, and show when it is fine to move on.
+const NEED=['atk','def','hp','mp','critRate','critDmg','speed','str','dex','int','luk','statProp','takenDec','damage','amp','basic','skill','boss','normal','acc','eva','min','max','final'];
+let pip=null,dot={},eye={};
+function startLoop(){eye={};const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),350)'])));w.onmessage=tick;timer=w;setDot('wait','Looking','Open your stats list')}
+function stopLoop(){if(timer)timer.terminate();timer=0;pip?.close();pip=null;setDot()}
+// Always compare stills: a browser shrinks live video a little differently from a picture.
+let still;function freeze(w,h){still??=document.createElement('canvas');if(still.width!==w||still.height!==h){still.width=w;still.height=h}still.getContext('2d').drawImage(cap,0,0);return still}
+function tick(){if(!timer||scan.busy||!cap?.videoWidth)return;const w=cap.videoWidth,h=cap.videoHeight,now=performance.now();
+  const go=async()=>{eye.at=now;const pic=document.createElement('canvas');pic.width=w;pic.height=h;pic.getContext('2d').drawImage(cap,0,0);const mine=scan;mine.live=true;setDot('wait','Hold still','Reading');await readPic(pic,w,h);if(!timer||mine!==scan)return;eye.read=mine.mode==='char'?Scan.look(pic,w,h):null;eye.n=mine.last||0;eye.tries=eye.n?(eye.tries||0)+1:0;eye.prev=null;
+    // Scrolled while reading: say nothing yet, the next look reads the new part.
+    const keys=mine.keys||'',same=keys&&keys===eye.keys;eye.keys=keys;
+    if(eye.read&&!same&&Scan.moved(Scan.look(freeze(w,h),w,h),eye.read)>=MOVE){eye.tries=0;return setDot('wait','Hold still','Reading the new part')}
+    if(eye.read&&eye.n&&eye.tries<2&&scan.rows.some(r=>r.low&&!r.edited))return go();judge()};
+  if(scan.mode!=='char'){if(now-(eye.at||-9e9)>2500)go();return}
+  const see=Scan.look(freeze(w,h),w,h);if(!see||!eye.read){if(now-(eye.at||-9e9)>900)go();return}
+  const shift=Scan.moved(see,eye.prev),since=Scan.moved(see,eye.read);eye.prev=see;
+  if(since<MOVE)return judge();
+  if(shift>MOVE)return setDot('wait','Hold still','Let it settle');
+  eye.tries=0;go()}
+const MOVE=2;
+function judge(){if(scan.mode!=='char')return eye.n?setDot('go','Got it','Come back to save it'):setDot('off','Nothing read','Open the right screen');
+  if(!eye.n)return setDot('off','No stats here','Open your stats list');
+  const miss=NEED.filter(k=>!scan.rows.some(r=>r.k===k)),end=scan.rows.some(r=>r.k==='slAll');
+  if(!miss.length&&end)return setDot('done','All done','Come back and save');
+  if(end&&miss.length)return setDot('go','Missed '+STATS[miss[0]][0],miss.length>1?`and ${miss.length-1} more, scroll back up`:'Scroll back up to it');
+  setDot('go','Scroll down',`${scan.rows.length} stats so far`)}
+function setDot(s,t='',u=''){dot={s,t,u};let d=$('dot');if(!s){d?.remove();return}if(pip){d?.remove();const b=pip.document.body;b.className=s;b.querySelector('b').textContent=t;b.querySelector('small').textContent=u;return}
+  if(!d){d=document.createElement('div');d.id='dot';d.setAttribute('role','status');d.innerHTML='<i></i><span><b></b><small></small></span>';document.body.append(d)}d.className=s;if(d.querySelector('b').textContent!==t)d.querySelector('b').textContent=t;d.querySelector('small').textContent=u}
+async function openDot(){if(!window.documentPictureInPicture)return;try{const w=await documentPictureInPicture.requestWindow({width:260,height:84});w.document.title='Boss Check';const st=w.document.createElement('style');st.textContent='*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;align-items:center;gap:14px;padding:0 18px;background:#1d1f22;color:#f2f2f3;font:14px system-ui,sans-serif;overflow:hidden}i{width:34px;height:34px;border-radius:50%;flex:none;background:#777;transition:background .15s}b{display:block;font-size:16px}small{color:#a0a3aa}.wait i{background:#e0a02c;animation:p 1s infinite alternate}.go i,.done i{background:#2fc27f}.done i{box-shadow:0 0 0 5px #2fc27f55}.off i{background:#ee4b2b}@keyframes p{to{opacity:.45}}';w.document.head.append(st);w.document.body.innerHTML='<i></i><span><b></b><small></small></span>';pip=w;w.addEventListener('pagehide',()=>{pip=null;if(timer)setDot(dot.s,dot.t,dot.u)});setDot(dot.s||'wait',dot.t||'Looking',dot.u||'Open your stats list')}catch{pip=null}}
+async function readPic(src,w,h){if(scan.busy)return;const my=scan,t0=performance.now();my.busy=true;my.msg='Reading the picture. The first one takes longer.';my.last=0;if(cur()==='scan'&&!my.live)draw();
+  try{const ws=await Scan.read(src,w,h,my.mode);if(my!==scan)return;const c=CLASSES[S.cls]||[];const m=my.mode;let n=0,got=[];
+    if(m==='art'){got=Scan.names(ws,ARTIFACTS.map(a=>a[0]));for(const g of got)if(!my.arts.some(a=>a.name===g)){const a=ARTIFACTS.find(x=>x[0]===g);my.arts.push({name:g,lvl:S.items.find(p=>p.kind==='art'&&p.name===g)?.lvl||0,max:a[1]==='Legendary'?7:5})}n=got.length;logScan(src,w,h,ws,m,got,Math.round(performance.now()-t0))}
+    else{const r=Scan.stats(ws,{mainStat:c[0],subStat:c[1],item:m!=='char'});n=r.length;got=r.map(x=>x.k);logScan(src,w,h,ws,m,r.map(x=>`${x.k}=${x.v}${x.low?' (unsure)':''}`),Math.round(performance.now()-t0));my.read=m==='char'?[...(my.read||[]).filter(o=>!r.some(x=>x.k===o.k)),...r.map(x=>({k:x.k,v:x.v}))]:r.map(x=>({k:x.k,v:x.v}));
       if(m==='char'){for(const x of r){let o=my.rows.find(y=>y.k===x.k);if(!o)my.rows.push(o={...x,seen:{}});if(o.edited)continue;if(x.low){if(!Object.keys(o.seen).length){o.v=x.v;o.low=true}continue}
         o.seen[x.v]=(o.seen[x.v]||0)+1;const z=Scan.settle(o.seen,my.place==='battle');Object.assign(o,{v:z.v,lo:z.lo,top:z.hi,low:false})}
         const info=Scan.player(ws,Object.keys(CLASSES));if(info){my.info={...my.info,...info};n=n||1}
         my.rows.sort((a,b)=>ORDER.indexOf(a.k)-ORDER.indexOf(b.k))}
       else{my.rows=r;if(m==='item'){my.slot=Scan.slot(ws)||my.slot}else{my.name=Scan.names(ws,Object.keys(COMPANIONS)).sort((a,b)=>b.length-a.length)[0]||my.name;my.lvl=Scan.level(ws)||my.lvl}}}
-    my.seen=true;my.msg=`Found ${n} ${m==='art'?'artifact':'stat'}${n===1?'':'s'} in the last picture.${m==='char'&&n&&my.rows.length<25?' Keep scrolling the list.':''}`}
+    my.last=n;my.keys=got.join();my.seen=true;my.msg=`Found ${n} ${m==='art'?'artifact':'stat'}${n===1?'':'s'} in the last picture.${m==='char'&&n&&my.rows.length<25?' Keep scrolling the list.':''}`}
   catch(e){log.push({id:newId(),t:stamp(),type:'error',mode:my.mode,what:String(e?.message||e)});saveLog();my.msg='The text reader did not load. Check your connection and try again.'}
   finally{my.busy=false;if(my===scan&&cur()==='scan'&&!(timer&&/^sr-/.test(document.activeElement?.id)))draw()}}
 async function readFiles(fs){for(const f of [...fs].filter(f=>f.type.startsWith('image/'))){try{const b=await createImageBitmap(f);await readPic(b,b.width,b.height)}catch{toast('That picture could not be opened')}}}

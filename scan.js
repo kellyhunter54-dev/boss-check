@@ -55,8 +55,8 @@ const Scan = (() => {
       const txt=norm(lines.map(q=>q.sort((a,b)=>a.x0-b.x0).map(w=>w.t).join(' ')).join(' '));if(txt.length<2)continue;
       const best=keys.map(k=>[k,dist(txt,norm(k)),norm(k).length]).sort((a,b)=>a[1]-b[1]||b[2]-a[2])[0];if(best[1]>Math.max(0,Math.floor(best[2]/5)))continue;
       let k=L[best[0]];if(!k)continue;const a=valueAt(line,i);if(k==='cdPct'&&!a.pc)k='cdSec';if(a.pc&&PLAIN.includes(k))continue;
-      const low=a.c<80||(!PLAIN.includes(k)&&!a.pc)||(CAPS[k]&&a.v>CAPS[k]);const o=out.find(x=>x.k===k);if(!o)out.push({k,v:a.v,low:!!low})}
-    return out}
+      const low=a.c<80||(!PLAIN.includes(k)&&!a.pc)||(CAPS[k]&&a.v>CAPS[k]);const o=out.find(x=>x.k===k);if(!o)out.push({k,v:a.v,low:!!low});(out.ys??=[]).push(v.m)}
+    out.edge=edge;out.h=h;return out}
   // CP is always at the top left of the game window, such as 23AA 178T.
   function cpOf(words){for(let i=0;i<words.length-1;i++){const a=words[i],b=words[i+1];if(/^\d+a[a-d]$/i.test(a.text)&&/^\d+(t|a[a-c])$/i.test(b.text)&&a.confidence>75&&b.confidence>75)return number(a.text).v+number(b.text).v}return 0}
   // Job and level from the Player Info window.
@@ -99,11 +99,20 @@ const Scan = (() => {
     finally{await k.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''})}}
   async function read(src,w,h,mode){await lib();worker??=Tesseract.createWorker('eng',1).then(async k=>{await k.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1'});return k});
     let k;try{k=await worker}catch(e){worker=null;throw e}
+    if(mode==='char'&&known&&known.w===w&&known.h===h){const near=await list(k,src,w,h,known.B);if(near.area){known.area=near.area;return near}known=null}
     const big=prepare(src,w,h),words=(await k.recognize(big)).data.words||[];if(mode!=='char')return words;
     const box=panel(rows(tidy(words)),LABELS);if(!box)return words;const f=1/big.s,B={x0:box.x0*f,y0:box.y0*f,x1:Math.min(w,box.x1*f),y1:h,h:box.h*f};
-    const near=(await k.recognize(prepare(src,w,h,B))).data.words||[];near.panel=true;near.cp=cpOf(words);await recheck(k,src,w,h,B,near);return near}
+    const near=await list(k,src,w,h,B);near.cp=cpOf(words);if(near.area)known={w,h,B,area:near.area};return near}
+  let known=null;
+  async function list(k,src,w,h,B){const near=(await k.recognize(prepare(src,w,h,B))).data.words||[];near.panel=true;await recheck(k,src,w,h,B,near);
+    const S=Math.min(4,Math.max(1,44/B.h)),o=sheet(tidy(near),LABELS),ys=o.ys||[];
+    // Only the rows that were read, so the moving game behind the window never counts as scrolling.
+    near.area=ys.length>1?{x0:B.x0+B.h*1.7,x1:B.x0+o.edge/S,y0:B.y0+(Math.min(...ys)-o.h*.6)/S,y1:B.y0+(Math.max(...ys)+o.h*.6)/S}:null;return near}
+  // A small grey copy of the list, to notice when it scrolls. The moving game around it is left out.
+  let tiny;function look(src,w,h){if(!known?.area||known.w!==w||known.h!==h)return null;const a=known.area;tiny??=Object.assign(document.createElement('canvas'),{width:96,height:128});const g=tiny.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(src,a.x0,a.y0,a.x1-a.x0,a.y1-a.y0,0,0,96,128);const d=g.getImageData(0,0,96,128).data,o=new Uint8Array(96*128);for(let i=0;i<o.length;i++)o[i]=(d[i*4]*3+d[i*4+1]*6+d[i*4+2])/10;return o}
+  const moved=(a,b)=>{if(!a||!b)return 255;let t=0;for(let i=0;i<a.length;i++)t+=Math.abs(a[i]-b[i]);return t/a.length};
     // Several readings of one stat: drop ones that only lost their first digits (70,128 for 170,128), then settle on a value.
   function settle(seen,battle){let v=Object.keys(seen);const d=x=>String(x).replace(/\D/g,'');v=v.filter(a=>!v.some(b=>a!==b&&+b>+a&&d(b).endsWith(d(a))));
     const n=v.map(Number).sort((a,b)=>a-b);return {v:battle?Math.round((n[0]+n.at(-1))*50)/100:+v.sort((a,b)=>seen[b]-seen[a]||b-a)[0],lo:n[0],hi:n.at(-1)}}
-  return {settle,player,stats,slot,names,level,read,number,rows};
+  return {look,moved,settle,player,stats,slot,names,level,read,number,rows};
 })();
