@@ -14,6 +14,7 @@ const Proof=(()=>{
       if(mode==='char'&&(m=t.match(/^(\w+)=(\S+)( \(unsure\))?$/)))push('Stats',lab(m[1])[0]+(lab(m[1])[0]==='Attack'&&m[1]==='atkPct'?' %':''),'',(+m[2]).toLocaleString('en-US')+lab(m[1])[1]+(m[3]||''));
       else if(m=t.match(/^maple rank (\{.*)$/)){const o=json(m[1]);if(o){push('Stats','Special Stat','',all(o.rank));push('Stats','Maple Rank','',o.cards&&Object.keys(o.cards).length?'Each point: '+all(o.cards):'')}}
       else if(mode==='player'){if(/^\d+$/.test(t))push('Stats','Level','',t);else push('Stats','Class','',t)}
+      else if(m=t.match(/^plan (.+?): (.+?) = (.+)$/))push('Presets',m[1],m[2][0].toUpperCase()+m[2].slice(1),m[3].replace(/ \+ /g,', '));
       else if(m=t.match(/^set (.+?): (.+?) = (.+)$/))push('Sets',m[1],m[2],m[3]);
       else if(/ Lv\.\d+: /.test(t)&&(m=item(t)))out.push(m);
       else if(m=t.match(/^slot ([^:]+): (\d+) stars$/)){slot=m[1]==='?'?'':m[1];if(slot&&+m[2])push('Gear',slot,'Stars',m[2]);out.lines=[]}

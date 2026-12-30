@@ -37,6 +37,7 @@ function finish(s,boss){
   if(s.where?.[boss.kind])put(s,s.where[boss.kind]); // guild skills that only work in one kind of fight
   for(const [k,v,m] of s.fx){
     if(k==='plainMain')put(s,{plainMain:v});
+    if(k==='fromDef')put(s,{plainMain:v-(s.main-Math.floor(s.main+1e-6))}); // main stat loses its decimals first
     if(k==='mushmom')s.damage+=Math.min(20*m,Math.max(0,s.acc-boss.eva)*v);
     if(k==='athena')s.max+=s.speed*v/100;
     if(k==='book')s.critDmg+=s.critRate*v/100; // all of it counts, also above 100%: 231.3% gives 383.1% in game

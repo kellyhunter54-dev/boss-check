@@ -152,3 +152,7 @@ td i{font-style:italic;font-synthesis:style;color:var(--soft)}
 .pf+.pf{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.pf small{color:var(--soft)}.pf details{margin-top:6px}.pf summary{cursor:pointer;color:var(--soft);font-size:13px}.pf details div{margin-top:8px;color:var(--soft)}
 .chips.even{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:16px}.chips.even button{width:100%;justify-content:center;text-align:center}table.proof{table-layout:fixed}.proof th:first-child{width:200px}.proof td{overflow-wrap:break-word}.pf details{border:0;padding:0}.pf details>summary{padding:0;min-height:0;font:500 13px/1.6 Geist,system-ui,sans-serif}
 @media(max-width:600px){.proof th:first-child{width:92px}.chips.even{grid-template-columns:1fr 1fr}}
+.pl h3{margin:2px 0 12px}.pl .lines{font-size:14px}.pl .lines>div{gap:12px}.pl b{text-align:right}
+@media(min-width:760px){section.two:has(.stack){grid-template-columns:1fr 1fr}.pl.wide .lines{display:grid;grid-template-columns:1fr 1fr;column-gap:44px}}
+@media(min-width:760px){.pl.wide .lines>:nth-child(2){border-top:0}}
+@media(max-width:560px){.pl~table td,.pl~table th{padding-left:6px}}
