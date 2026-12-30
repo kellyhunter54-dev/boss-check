@@ -105,7 +105,7 @@ const Scan = (() => {
   function detect(ws){const t=joined(ws);
     if(/playerinfo/.test(t))return 'player';
     if(/equippedartifact|artifactresonance|resonanceamplification/.test(t))return 'art';
-    if(/enhanceequipmentslot/.test(t))return 'slot';
+    if(/enhanceequipmentslot|equipmentslot.*starforce|scrollenhancement.*starforce|starforce.*potentialoptions/.test(t))return 'slot';
     if(/weapon.?mast|weapon.{0,8}ery|awakenall/.test(t))return 'weps';
     if(/summoningeffect|successionrate/.test(t)&&!/maincompanion/.test(t)&&ws.some(w=>/^\((1st|2nd|3rd|4th)\)$/i.test(w.text.trim())))return 'mate';
     if(/maincompanion|subcompanion/.test(t)||/levelupall/.test(t)&&/applypreset|successionrate|cooldown|companion/.test(t))return 'comp';
@@ -237,19 +237,20 @@ const Scan = (() => {
     if(!pick||pick.t/lit.length>.12)return null;for(const r of rows){const z=TINT[pick.r0+r.at];if(z)X.forEach((x,i)=>out.push({r:z[0],t:4-i,x,y:r.y,own:r.b[i]>130}))}
     await digits(k,src,out.filter(q=>q.own),q=>[q.x+50*s,q.y,74*s,32*s],()=>200);out.s=s;return out}
   // ---- Enhance Equipment Slot: stars for every slot on the left, and the open item's scroll and potential lines.
-  const SLOT_ORDER=['Hat','Cape','Top','Shoulder','Bottom','Belt','Gloves','Shoes','Ring','Ring 2','Necklace','Necklace 2','Eye accessory','Face accessory'];
-  async function enhance(k,src,w,h,ws,f){const F=flat(ws).map(q=>({...q,x0:q.x0*f,x1:q.x1*f,m:q.m*f,h:q.h*f})),T=F.find(q=>/^enhance$/i.test(q.t)&&F.some(p=>/^equipment$/i.test(p.t)&&Math.abs(p.m-q.m)<q.h));if(!T)return null;const s=w/2000,o={stars:{},pot:[],bonus:[],scroll:null,name:'',star:0},L=w/2-841*s,Y=T.m+107.5*s;
+  const SLOT_ORDER=['Hat','Cape','Top','Shoulder','Bottom','Belt','Gloves','Shoes','Ring','Ring 2','Necklace','Necklace 2','Eye accessory','Face accessory','Earrings','Pocket'];
+  async function enhance(k,src,w,h,ws,f){const F=flat(ws).map(q=>({...q,x0:q.x0*f,x1:q.x1*f,m:q.m*f,h:q.h*f})),T=F.find(q=>/^equipment$/i.test(q.t)&&q.x0>w*.4&&F.some(p=>/^(slot|enhance)$/i.test(p.t)&&Math.abs(p.m-q.m)<q.h));if(!T)return null;const s=w/2000,E=F.find(q=>/^enhance$/i.test(q.t)&&Math.abs(q.m-T.m)<T.h&&q.x0>w*.35);T.m=E?E.m:T.m-3*s;const o={stars:{},pot:[],bonus:[],scroll:null,name:'',star:0},L=w/2-841*s,Y=T.m+107.5*s;
     const at=(x0,x1,y0,y1)=>F.filter(q=>q.x0>=x0&&q.x1<=x1&&q.m>y0&&q.m<y1),clean=q=>q.filter(p=>/[a-z]{2}/i.test(p.t)&&p.c>50);
     const nm=clean(at(w*.28,w*.48,T.m+90*s,T.m+160*s)).sort((a,b)=>a.x0-b.x0);o.name=nm.map(q=>q.t).join(' ');
     // Main options grow by the star's percentage, so 20,910 (4,182+16,728) gives the star.
     for(const q of at(w*.2,w*.48,T.m+150*s,h)){const m=q.t.match(/^\(?([\d,]{3,})\+([\d,]{3,})\)?$/);if(!m)continue;const r=number(m[2]).v/number(m[1]).v*100,i=STAR.findIndex(a=>Math.abs(a[0]-r)<=Math.max(1,a[0]*.01));if(i>0){o.star=i;break}}
-    const pairs=(x0,xn,x1,y0,y1)=>{const out=[];for(const n of at(xn,x1,y0,y1).filter(q=>isNum(q.t)&&q.c>60).sort((a,b)=>a.m-b.m)){const t=clean(F.filter(q=>Math.abs(q.m-n.m)<n.h*.7&&q.x0>=x0&&q.x1<n.x0)).sort((a,b)=>a.x0-b.x0).map(q=>q.t).join(' ');let l=match(t);if(!l)continue;const v=number(n.t);out.push({l,k:LABELS[l],v:v.v,pc:v.pc,m:n.m})}return out};
+    const pairs=(x0,xn,x1,y0,y1)=>{const out=[];for(const n of at(xn,x1,y0,y1).filter(q=>isNum(q.t)&&q.c>60).sort((a,b)=>a.m-b.m)){const t=clean(F.filter(q=>Math.abs(q.m-n.m)<n.h*.7&&q.x0>=x0&&q.x1<n.x0)).sort((a,b)=>a.x0-b.x0).map(q=>q.t.replace(/^\W*[l1|]?NT$/,'INT')).join(' ');let l=match(t);if(!l)continue;const v=number(n.t);if(v.pc&&l==='Damage Amplification'&&v.v>=20)v.v/=10;// a scroll never gives this much, so a decimal point was lost
+      out.push({l,k:LABELS[l],v:v.v,pc:v.pc,m:n.m})}return out};
     const B=F.find(q=>/^bonus$/i.test(q.t)&&q.x0>w*.48);if(B){const R=pairs(w*.57,w*.8,w*.93,T.m+130*s,h*.85);o.pot=R.filter(r=>r.m<B.m-30*s).slice(0,3);o.bonus=R.filter(r=>r.m>=B.m-30*s).slice(0,3);const t=F.filter(q=>RAR.test(q.t)&&q.x0>w*.57).sort((a,b)=>a.m-b.m);o.potR=t.find(q=>q.m<B.m-100*s)?.t||'';o.bonusR=t.find(q=>q.m>B.m-100*s)?.t||''}
     if(!F.some(q=>/^next$/i.test(q.t))){const R=pairs(w*.2,w*.38,w*.48,T.m+150*s,h*.9);if(R.length)o.scroll=R}
-    // Only when the list on the left is scrolled to the top, so every tile's slot is certain.
+    // The list on the left has 8 rows and shows 7. The arrow under it is only there while it is at the top.
     const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0,w,h);const sat=(x,y)=>{const d=g.getImageData(Math.round(x),Math.round(y),1,1).data,a=Math.max(d[0],d[1],d[2]);return (a-Math.min(d[0],d[1],d[2]))/(a||1)};
-    const tiles=SLOT_ORDER.map((slot,i)=>({slot,x:L+(i%2)*118.6*s,y:Y+(i>>1)*116.6*s})),top=tiles.slice(1,12).filter(q=>sat(q.x+12*s,q.y+4*s)>.35&&sat(q.x+60*s,q.y-6*s)<.15).length;
-    if(top>7){const V=tiles.filter(q=>q.y+103*s<h-140*s);const V2=V.map(q=>({...q})),spot=d=>q=>[q.x+(73+d)*s,q.y+(76-d)*s,(30-d)*s,(24+d)*s];await digits(k,src,V,spot(0),()=>30);await digits(k,src,V2,spot(1.5),()=>30);for(const [i,q] of V.entries())if(q.lvl&&q.lvl===V2[i].lvl)o.stars[q.slot]=q.lvl;o.full=true}
+    let bar=0;for(const d of [20,60,100,150,190])bar+=Math.max(...g.getImageData(Math.round(L+d*s),Math.round(T.m+918*s),1,1).data.slice(0,3))/5;const skip=bar<175?0:2,tiles=SLOT_ORDER.slice(skip,skip+14).map((slot,i)=>({slot,x:L+(i%2)*118.6*s,y:Y+(i>>1)*116.6*s})),top=tiles.slice(1,12).filter(q=>sat(q.x+12*s,q.y+4*s)>.35&&sat(q.x+60*s,q.y-6*s)<.15).length;
+    if(top>7){const V=tiles.filter(q=>q.y+103*s<T.m+(skip?925:905)*s);const V2=V.map(q=>({...q})),V3=V.map(q=>({...q})),spot=d=>q=>[q.x+(73+d)*s,q.y+(76-d)*s,(30-d)*s,(24+d)*s];await digits(k,src,V,spot(0),()=>30);await digits(k,src,V2,spot(1.5),()=>30);if(V.some((q,i)=>!q.lvl||q.lvl!==V2[i].lvl))await digits(k,src,V3,spot(-1.5),()=>30);for(const [i,q] of V.entries()){const v=[q.lvl,V2[i].lvl,V3[i].lvl];const long=v.filter(a=>a>9),use=long.length?long:v;q.lvl=use.find(a=>a>1&&use.indexOf(a)!==use.lastIndexOf(a))||(long.length===1&&v.some(a=>a&&a<10&&String(long[0]).includes(a))?long[0]:0)}/* a 16 can lose its 6, so the longer reading wins */for(const q of V)if(q.lvl)o.stars[q.slot]=q.lvl;o.full=true}
     return o}
   // Light hair or a light background touching the edge of the strip is not part of a letter.
   function clean(p,W,tops,cw,ch){const st=[];const push=(x,y)=>{const a=(y*W+x)*4;if(p[a]<150)st.push(x,y),p[a]=255,p[a+1]=p[a+2]=255};for(const Y of tops){for(let x=30;x<30+cw;x++){push(x,Y);push(x,Y+ch-1)}for(let y=Y;y<Y+ch;y++){push(30,y);push(29+cw,y)}while(st.length){const y=st.pop(),x=st.pop();for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]])if(x+i>=30&&x+i<30+cw&&y+j>=Y&&y+j<Y+ch)push(x+i,y+j)}}}
@@ -267,5 +268,5 @@ const Scan = (() => {
     // Several readings of one stat: drop ones that only lost their first digits (70,128 for 170,128), then settle on a value.
   function settle(seen){let v=Object.keys(seen);const d=x=>String(x).replace(/\D/g,'');v=v.filter(a=>!v.some(b=>a!==b&&+b>+a&&d(b).endsWith(d(a))));
     const n=v.map(Number).sort((a,b)=>a-b);return {v:+v.sort((a,b)=>seen[b]-seen[a]||b-a)[0],lo:n[0],hi:n.at(-1)}}
-  return {close:(a,b)=>!!a&&!!b&&dist(norm(a),norm(b))<=Math.ceil(norm(b).length/4),detect,item,mate,artifacts,look,moved,settle,player,stats,slot,names,level,read,number,rows};
+  return {apart:(a,b)=>dist(norm(a),norm(b))/(norm(b).length||1),close:(a,b)=>!!a&&!!b&&dist(norm(a),norm(b))<=Math.ceil(norm(b).length/4),detect,item,mate,artifacts,look,moved,settle,player,stats,slot,names,level,read,number,rows};
 })();

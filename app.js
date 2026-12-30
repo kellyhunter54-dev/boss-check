@@ -16,14 +16,20 @@ const SAMPLE=()=>({sample:true,cls:'Night Lord',lv:92,boss:'c14',k:0,kNote:'',
   it('weapon','Weapon','Unique T3',{atkPct:weaponAtk('Unique',3,80)},1,{r:'Unique',t:3,lvl:80}),
   it('comp','Companion','Night Lord',{boss:12},1,{tier:2,lvl:10}),it('comp','Companion','Fire/Poison Mage',{critRate:7},1,{tier:2,lvl:8}),it('comp','Companion','Hero',{max:15},0,{tier:3,lvl:3}),
   it('art','Artifact','The Contract of Darkness',{},1,{lvl:3}),it('art','Artifact','Hexagon Necklace',{},1,{lvl:1}),it('art','Artifact','Rainbow-colored Snail Shell',{},1,{lvl:2}),it('art','Artifact','Star Rock',{},0,{lvl:0})]});
-const BLANK=()=>({...SAMPLE(),sample:false,cls:'',lv:'',ch:{min:65,max:100,critDmg:30},items:[],boss:'c1'});
+const BLANK=()=>({...SAMPLE(),v:19,sample:false,cls:'',lv:'',ch:{min:65,max:100,critDmg:30},items:[],boss:'c1'});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
 S=valid(S)?fixed(S):SAMPLE();
-function fixed(o){delete o.bat;for(const p of o.items)if(p.slot==='Ring 1')p.slot='Ring';o.lock=o.lock.map(x=>x==='Ring 1'?'Ring':x);return o}
+function fixed(o){delete o.bat;
+  // Before version 19 stars could land one row off, and items with similar names could share a slot. Move or drop those.
+  if((o.v||0)<19&&o.slots){for(const n in o.slots)delete o.slots[n].star;const w=o.items.filter(p=>p.kind==='gear'&&p.on);w.forEach((a,i)=>w.slice(i+1).forEach(b=>{const A=o.slots[a.slot],B=o.slots[b.slot]||{};if(A&&!B.pot&&!B.scroll&&Scan.close(b.name,a.name)){o.slots[b.slot]={...B,...A};delete o.slots[a.slot]}}))}o.v=19;
+  for(const p of o.items)if(p.slot==='Ring 1')p.slot='Ring';o.lock=o.lock.map(x=>x==='Ring 1'?'Ring':x);return o}
 function valid(o){return !!(o&&o.ch&&o.fight&&Array.isArray(o.items)&&Array.isArray(o.presets)&&Array.isArray(o.lock))}
 const ORDER=Object.keys(STATS);
 const EMPTY=()=>({kind:'',rows:[],arts:[],gear:[],comps:[],info:null,feed:[],read:[],keys:'',msg:'',busy:false,seen:false});
 let scan=EMPTY(),cap=null,timer=0;
+// What was scanned but not saved yet survives a refresh.
+const DRAFT='boss-check-draft',keep=()=>{try{localStorage.setItem(DRAFT,JSON.stringify({...scan,snap:'',busy:false,v:19}))}catch{}};
+try{const d=JSON.parse(localStorage.getItem(DRAFT));if(d?.v===19)scan={...EMPTY(),...d,msg:'This is from your last visit and not saved yet.'}}catch{}
 let form={},filter={gear:'All',art:'All',skill:SKILLS[S.cls]?S.cls:'Hero',set:'chapter'},trial={},last=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -153,7 +159,7 @@ const sheetNow=()=>S.ch||{};
 function statCheck(){const x=mainOf(scan.rows,scan.info?.cls||S.cls),sp=+(scan.rows.find(r=>r.k==='statProp')?.v)||0;if(!x||!sp)return '';const want=x.main/100+x.subV/400,ok=Math.abs(want-sp)<.15;
   return `<p class="s">${ok?`<span class="up">${x.top.toUpperCase()} and Stat Prop. Damage match the game's own math.</span>`:`<span class="dn">${x.top.toUpperCase()} and Stat Prop. Damage do not agree. Check those numbers.</span>`}</p>`}
 // What one more star adds. Main options and sub options grow at different rates.
-function starGain(p,n){const A=STAR[n],B=STAR[n+1],m=(B[0]-A[0])/(100+A[0]),q=(B[1]-A[1])/(100+A[1]),o={};for(const k in p.stats){const v=+p.stats[k]||0;if(k==='atk')o.atk=(v-(p.subAtk||0))*m+(p.subAtk||0)*q;else if(k==='main')o.main=v*m;else if(!['hp','mp','def'].includes(k)&&!k.startsWith('sl'))o[k]=v*q}return o}
+function starGain(p,n){const A=STAR[n],B=STAR[n+1],m=(B[0]-A[0])/(100+A[0]),q=(B[1]-A[1])/(100+A[1]),o={};for(const k in p.stats){const v=+p.stats[k]||0;if(k==='atk')o.atk=(v-(p.subAtk||0))*m+(p.subAtk||0)*q;else if(k==='main')o.main=v*m;else if(!['hp','mp','def'].includes(k)&&!k.startsWith('sl'))o[k]=v*q}if(n>=19)o.final=.2;return o}// from 20 stars each one adds 0.2% Final Damage too
 function dpsShift(ex){const s=copy(base());for(const p of chosen())p.kind==='art'?putArtifact(s,p,boss(),T()):put(s,p.stats);const pos={},neg={};for(const k in ex)ex[k]>0?pos[k]=ex[k]:neg[k]=-ex[k];put(s,neg,-1);put(s,pos);return K()*power(finish(s,boss()),boss(),S.fight)}
 function lineup(){const L=[],cur=chosen();const add=(kind,slot,n,label)=>{const mine=cur.filter(p=>p.kind===kind&&p.slot===slot);for(let i=0;i<n;i++)L.push({key:n>1?`${label} ${i+1}`:label,like:{kind,slot},now:mine[i]||null})};
   add('weapon','Weapon',1,'Weapon');SLOTS.forEach(s=>add('gear',s,1,s));add('comp','Companion',+S.fight.compSlots||1,'Companion');add('art','Artifact',+S.fight.artSlots||1,'Artifact');return L}
@@ -195,7 +201,7 @@ const ACT={
   sauto:()=>{if(timer){stopLoop();scan.msg='Stopped. Check what it read, then save.'}else{openDot();startLoop();scan.msg='Scanning. Go to the game, the checklist stays on top.'}draw()},
   sstop:()=>{cap?.srcObject?.getTracks().forEach(t=>t.stop());cap=null;stopLoop();if(cur()==='scan')draw()},
   srdel:d=>{scan[d.t].splice(d.i,1);draw()}, sradd:()=>{scan.rows.push({k:'',v:''});draw()},
-  srclear:()=>{scan=EMPTY();if(timer)eye={kind:''};draw()},
+  srclear:()=>{scan=EMPTY();keep();if(timer)eye={kind:''};draw()},
   srsave:()=>{const good=scan.rows.filter(r=>r.k&&(+r.v||r.v===0)),done=[];if(!good.length&&!scan.gear.length&&!scan.arts.length&&!scan.comps.length&&!scan.info&&!scan.slots&&!scan.weps)return toast('Nothing to save yet');
     const bad=scan.gear.find(g=>!g.slot&&g.kind!=='weapon');if(bad)return toast(`Choose the slot for ${bad.name} first`);
     if(S.sample)S={...BLANK(),boss:S.boss};
@@ -212,7 +218,7 @@ const ACT={
     for(const g of scan.gear.filter(g=>g.kind!=='weapon')){const ks=o=>Object.keys(o).sort().join();let p=S.items.find(p=>p.kind==='gear'&&p.slot===g.slot&&p.name===g.name&&(p.lvl||0)===(g.lvl||0)&&ks(p.stats)===ks(g.stats));if(!p)S.items.push(p={id:newId(),kind:'gear',on:false});Object.assign(p,{slot:g.slot,name:g.name,stats:{...g.stats},lvl:g.lvl,tier:g.tier,rarity:g.rarity,subAtk:g.subAtk||0});if(g.worn){S.items.forEach(q=>{if(q!==p&&same(q,p))q.on=false});p.on=true}}
     if(scan.gear.length)done.push(`${scan.gear.length} item${scan.gear.length>1?'s':''}`);
     if(scan.arts.length){const on=scan.arts.filter(a=>a.on);if(on.length>S.fight.artSlots)S.fight.artSlots=on.length;if(on.length>1)S.items.forEach(p=>{if(p.kind==='art')p.on=false});for(const a of scan.arts){let p=S.items.find(p=>p.kind==='art'&&p.name===a.name);if(!p)S.items.push(p={id:newId(),kind:'art',slot:'Artifact',name:a.name,stats:{},on:false});p.lvl=a.lvl;if(a.open)p.seen=true;if(Object.keys(a.stats).length)p.stats=a.stats;if(on.length>1)p.on=a.on;else if(a.on&&!p.on)wearable(p)}done.push(`${scan.arts.length} artifact${scan.arts.length>1?'s':''}`)}
-    sumWeapons();S.build=null;logSave();const n='Saved '+done.join(', ');scan={...EMPTY(),kind:scan.kind,feed:[n,...scan.feed].slice(0,12),msg:n+'.'+(!S.cls?' Your class is not set. Open Player Info in the game, or pick it on the Character page.':'')};commit(n);if(timer)setDot('done',n,'Open the next window')},
+    sumWeapons();S.build=null;logSave();const n='Saved '+done.join(', ');scan={...EMPTY(),kind:scan.kind,feed:[n,...scan.feed].slice(0,12),msg:n+'.'+(!S.cls?' Your class is not set. Open Player Info in the game, or pick it on the Character page.':'')};keep();commit(n);if(timer)setDot('done',n,'Open the next window')},
   boss:d=>{S.boss=d.id;commit()}, set:d=>{filter.set=d.v;draw()}, art:d=>{filter.art=d.v;draw()},
   wear:d=>{const p=S.items.find(p=>p.id===d.id);p.on?p.on=false:wearable(p);S.build=null;commit()},
   del:d=>{const i=S.items.findIndex(p=>p.id===d.id);last=S.items.splice(i,1)[0];S.build=S.build?.filter(x=>x!==d.id)||null;commit(`Deleted ${last.name}`)},
@@ -233,7 +239,7 @@ const ACT={
 // Scan log: what the reader saw, what it made of it, and what was changed by hand before saving.
 const LOGKEY='boss-check-log', pics=new Map();let log=[];try{log=JSON.parse(localStorage.getItem(LOGKEY))||[]}catch{}
 if(!Array.isArray(log))log=[];
-const saveLog=()=>{const old=log.filter(x=>x.type!=='snap').slice(0,-40);if(old.length)log=log.filter(x=>!old.includes(x));while(log.length){try{localStorage.setItem(LOGKEY,JSON.stringify(log));return}catch{log.shift()}}try{localStorage.removeItem(LOGKEY)}catch{}};
+const saveLog=()=>{const old=log.filter(x=>x.type!=='snap').slice(0,-100);if(old.length)log=log.filter(x=>!old.includes(x));while(log.length){try{localStorage.setItem(LOGKEY,JSON.stringify(log));return}catch{log.shift()}}try{localStorage.removeItem(LOGKEY)}catch{}};
 const stamp=()=>new Date().toLocaleString('en-CA',{hour12:false});
 function logScan(src,w,h,ws,mode,got,ms,near){const sig=mode+JSON.stringify(got),prev=log.at(-1);if(prev?.sig===sig&&timer){prev.repeat=(prev.repeat||1)+1;return saveLog()}
   const id=newId();log.push({id,t:stamp(),type:'scan',mode,size:w+'x'+h,ms,cls:S.cls,via:timer?'share':'picture',got,sig,near,
@@ -242,13 +248,13 @@ function logScan(src,w,h,ws,mode,got,ms,near){const sig=mode+JSON.stringify(got)
   saveLog()}
 // Pictures she takes herself are kept in full size and never pushed out by automatic ones.
 const snaps=()=>log.filter(x=>x.type==='snap');
-function trimPics(){const mine=new Set(snaps().map(x=>x.id)),auto=[...pics.keys()].filter(k=>!mine.has(k));for(const k of auto.slice(0,Math.max(0,auto.length-40)))pics.delete(k)}
+function trimPics(){const mine=new Set(snaps().map(x=>x.id)),auto=[...pics.keys()].filter(k=>!mine.has(k));for(const k of auto.slice(0,Math.max(0,auto.length-45)))pics.delete(k)}
 function logSave(){const first=new Map((scan.read||[]).map(r=>[r.k,r.v])),now=scan.rows.filter(r=>r.k);
   log.push({id:newId(),t:stamp(),type:'save',mode:'all',name:'',slot:'',saved:[...now.map(r=>`${r.k}=${r.v}`),...scan.gear.map(g=>`[${g.worn?'worn ':''}${g.name} ${g.slot||g.kind} ${JSON.stringify(g.stats)}${g.edited?' edited':''}]`),...scan.arts.map(a=>`[${a.name} ${a.lvl}${a.on?' worn':''} ${JSON.stringify(a.stats)}]`),...scan.comps.map(c=>`[${c.name} ${c.tier} Lv.${c.lvl}${c.on?' worn':''}]`),...Object.entries(scan.weps||{}).map(x=>x.join(' ')),...Object.entries(scan.slots||{}).map(([n,q])=>n+' '+JSON.stringify(q))],
     changed:[...now.filter(r=>first.has(r.k)&&first.get(r.k)!==+r.v).map(r=>`${r.k}: read ${first.get(r.k)}, saved ${r.v}`),...scan.gear.flatMap(g=>g.fixes||[])],added:now.filter(r=>!first.has(r.k)).map(r=>`${r.k}=${r.v}`),removed:[...first.keys()].filter(k=>!now.some(r=>r.k===k))});saveLog()}
 const snapNote=t=>{const x=log.find(x=>x.id===scan.snap);if(x){x.note=t;saveLog()}};
 const report=()=>{const scans=log.filter(x=>x.type==='scan').length,sv=log.filter(x=>x.type==='save');
-  return [`BOSS CHECK SCAN REPORT, ${stamp()}`,`Browser: ${navigator.userAgent}`,`Class: ${S.cls||'not set'}`,`Scans: ${scans}. Saves: ${sv.length}. Screenshots: ${snaps().length}. Fixed by hand: ${sv.reduce((n,x)=>n+x.changed.length+x.added.length+x.removed.length,0)}`,`Notes: ${$('lognote')?.value||'none'}`,'',
+  return [`BOSS CHECK SCAN REPORT, ${stamp()}`,`Browser: ${navigator.userAgent}`,`Class: ${S.cls||'not set'}`,`Scans: ${scans}. Saves: ${sv.length}. Screenshots: ${snaps().length}. Fixed by hand: ${sv.reduce((n,x)=>n+x.changed.length+x.added.length+x.removed.length,0)}`,`Notes: ${$('lognote')?.value||'none'}`,'','EVERYTHING SAVED',JSON.stringify({...S,presets:undefined}),'','READ BUT NOT SAVED',JSON.stringify({...scan,rows:scan.rows.map(r=>r.k+'='+r.v),feed:undefined,read:undefined,compSeen:undefined}),'',
   ...log.flatMap(x=>x.type==='scan'?[`--- SCAN ${x.t} [${x.mode}] ${x.size} ${x.via} ${x.ms}ms${x.repeat?' seen '+x.repeat+' times':''}`,`Got: ${x.got.join(', ')||'nothing'}`,...(x.near?['Close look: '+x.near]:[]),...(x.text||[]),'']:x.type==='snap'?[`--- SCREENSHOT ${x.t} ${x.size} ${x.note||'no note'}`,'']:x.type==='error'?[`--- ERROR ${x.t} [${x.mode}] ${x.what}`,'']:[`--- SAVE ${x.t} [${x.mode}] ${x.slot||''} ${x.name||''}`,`Saved: ${x.saved.join(', ')}`,`Changed by hand: ${x.changed.join('; ')||'none'}`,`Added by hand: ${x.added.join(', ')||'none'}`,`Removed: ${x.removed.join(', ')||'none'}`,''])].join('\n')};
 const reportHtml=()=>`<!DOCTYPE html><meta charset="utf-8"><title>Boss Check scan report</title><body style="font:14px sans-serif;max-width:1000px;margin:20px auto"><pre style="white-space:pre-wrap">${esc(report())}</pre>${log.filter(x=>pics.has(x.id)).map(x=>`<h3>${esc(x.t)} ${x.type==='snap'?'SCREENSHOT '+esc(x.note):esc(x.mode)}</h3><img style="max-width:100%" src="${pics.get(x.id)}">`).join('')}`;
 // ---- Live scanning: read a window once, stay green until it really changes, and keep a checklist on top of the game.
@@ -341,7 +347,7 @@ async function readPic(src,w,h){if(scan.busy)return;const my=scan,t0=performance
       if(fresh.length)feed(fresh.join(', '))}
     if(kind==='player'){const i=Scan.player(ws,Object.keys(CLASSES));if(i){my.info={...my.info,...i};got=[i.cls,i.lv];feed([i.cls,i.lv&&'level '+i.lv].filter(Boolean).join(', '))}}
     if(kind==='weps'&&ws.weps){my.weps??={};const by={};for(const q of ws.weps){const key=q.r+'|'+q.t;got.push(`${q.r} T${q.t} ${q.own?'Lv.'+(q.lvl||'?'):'locked'}`);if(q.own&&!q.lvl)continue;if(my.weps[key]!==q.lvl)(by[q.r]??=[]).push('T'+q.t+(q.own?' level '+q.lvl:' locked'));my.weps[key]=q.lvl}for(const r in by)feed(`${r}: ${by[r].join(', ')}`)}
-    if(kind==='slot'){my.lastSlot='';const q=ws.slot;if(q){my.slots??={};const at=n=>my.slots[n]??={},was=JSON.stringify(my.slots);for(const n in q.stars)at(n).star=q.stars[n];const w=[...my.gear.filter(g=>g.worn),...(S.sample?[]:S.items.filter(p=>p.kind==='gear'&&p.on))].find(g=>q.name&&Scan.close(q.name,g.name)),n=w?.slot;my.lastName=q.name;
+    if(kind==='slot'){my.lastSlot='';const q=ws.slot;if(q){my.slots??={};const at=n=>my.slots[n]??={},was=JSON.stringify(my.slots);for(const n in q.stars)at(n).star=q.stars[n];const w=[...my.gear.filter(g=>g.worn),...(S.sample?[]:S.items.filter(p=>p.kind==='gear'&&p.on))].filter(g=>q.name&&Scan.close(q.name,g.name)).sort((a,b)=>Scan.apart(q.name,a.name)-Scan.apart(q.name,b.name))[0],n=w?.slot;my.lastName=q.name;
         const lines=a=>a.map(({l,k,v,pc})=>({l,k,v,pc}));if(n){my.lastSlot=n;if(q.star)at(n).star=q.star;if(q.scroll)at(n).scroll=lines(q.scroll);if(q.pot.length)Object.assign(at(n),{pot:lines(q.pot),potR:q.potR});if(q.bonus.length)Object.assign(at(n),{bonus:lines(q.bonus),bonusR:q.bonusR})}
         if(JSON.stringify(my.slots)!==was)feed(`${n||q.name||'Slots'}: ${[q.pot.length&&'potential',q.scroll&&'scrolls',Object.keys(q.stars).length&&Object.keys(q.stars).length+' star counts'].filter(Boolean).join(', ')}`);
         got.push(`${q.name} = ${n||'?'}`,...Object.entries(q.stars).map(([a,b])=>a+' '+b),q.star&&'star '+q.star,...[...(q.scroll||[]),...q.pot,...q.bonus].map(x=>`${x.l} ${x.v}${x.pc?'%':''}`))}}
@@ -360,7 +366,7 @@ async function readPic(src,w,h){if(scan.busy)return;const my=scan,t0=performance
     my.keys=kind+got.join();my.seen=my.seen||!!got.length;const N={char:'stats',player:'your class and level',item:'equipment',art:'artifacts',comp:'companions',mate:'a companion',weps:'your weapons',slot:'slot upgrades'};
     my.msg=kind&&got.length?`Read ${N[kind]} in the last picture.`:'Nothing readable found in the last picture.'}
   catch(e){log.push({id:newId(),t:stamp(),type:'error',mode:'',what:String(e?.message||e)});saveLog();my.msg='The text reader did not load. Check your connection and try again.'}
-  finally{my.busy=false;if(cur()==='scan'&&!(timer&&/^sr-/.test(document.activeElement?.id)))draw()}}
+  finally{my.busy=false;if(my===scan)keep();if(cur()==='scan'&&!(timer&&/^sr-/.test(document.activeElement?.id)))draw()}}
 async function readFiles(fs){for(const f of [...fs].filter(f=>f.type.startsWith('image/'))){try{const b=await createImageBitmap(f);await readPic(b,b.width,b.height)}catch{toast('That picture could not be opened')}}}
 document.addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(!f.length)return;e.preventDefault();if(cur()!=='scan')location.hash='scan';readFiles(f)});
 document.addEventListener('dragover',e=>{if(cur()==='scan'){e.preventDefault();$('drop')?.classList.add('over')}});
