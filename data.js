@@ -8,7 +8,7 @@ const CLASSES = {
 };
 // key: label, unit, amount used for stat weights, group on the Character page
 const STATS = {
-  atk:['Attack','',0,'core'], atkPct:['Attack % bonus','%',10,'core'],
+  atk:['Attack','',0,'core'], atkPct:['Attack bonus','%',10,'core'],
   main:['Main stat','',1000,'core'], sub:['Sub stat','',1000,'core'],
   statProp:['Stat Prop. Damage','%',10,'core'],
   damage:['Damage','%',10,'dmg'], amp:['Damage Amplification','%',10,'dmg'],
