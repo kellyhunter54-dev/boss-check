@@ -2,11 +2,9 @@
 const CAP = {pen:100, speed:150};
 const addCap=(v,a,c)=>v+(c-v)*(a/c), subCap=(v,a,c)=>a>=c?0:Math.max(0,(v-a)/(1-a/c));
 const mult = n => 1 + n/100;
-const inSheet = p => p.kind!=='art';           // artifact equip effects only happen in battle
 // Take gear off a sheet, so other gear can be put on.
 function strip(ch, worn){
   const s={};for(const k in STATS)s[k]=+ch[k]||0;
-  worn=worn.filter(inSheet);
   s.atkPct=Math.max(s.atkPct,worn.reduce((t,p)=>t+(+p.stats.atkPct||0),0));
   s.flat=s.atk/mult(s.atkPct);s.atkMul=0;s.taken=0;s.fx=[];
   for(const p of worn)put(s,p.stats,-1);
@@ -27,6 +25,7 @@ const UP={half:()=>.5,most:()=>.8,first15:T=>Math.min(15,T)/T,first40:T=>Math.mi
   world:(T,b)=>b.kind==='world'?1:0,flute:(T,b)=>(Math.floor(T/90)*30+Math.min(T%90,30))/T*(b.kind==='chapter'?2:1)};
 function putArtifact(s,p,boss,T){
   const a=ARTIFACTS.find(a=>a[0]===p.name);if(!a)return put(s,p.stats||{});
+  put(s,p.stats||{});                 // potential lines count like gear; the equip effect only happens in battle
   const m=1+.2*(+p.lvl||0);
   for(const [k,b,u] of a[4]){const v=b*m*(u?UP[u](T,boss):1);if(k in STATS||k==='atkMul'||k==='taken')put(s,{[k]:v});else s.fx.push([k,v,m])}
 }

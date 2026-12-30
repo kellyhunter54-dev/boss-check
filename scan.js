@@ -12,7 +12,7 @@ const Scan = (() => {
     'Main Stat Per Level':'mainLv','Main Stat Per Levels':'main4','MP Recovery Per Sec':'mpRec','EXP Gain':'exp','Meso Drop':'meso','STR':'str','DEX':'dex','INT':'int','LUK':'luk',
     'Damage Taken Increase':null,'HP Recovery Per Sec':null,'HP Recovery':null,'MP Recovery':null,'Speed':null,'Item Drop Rate':null
   };
-  const SLOT_WORDS = {Hat:'Hat',Cap:'Hat',Helmet:'Hat',Top:'Top',Clothes:'Top',Bottom:'Bottom',Pants:'Bottom',Gloves:'Gloves',Glove:'Gloves',Shoes:'Shoes',Cape:'Cape',Belt:'Belt',Shoulder:'Shoulder',Ring:'Ring 1',Necklace:'Necklace',Pendant:'Necklace',Eye:'Eye accessory',Earrings:'Earrings',Face:'Face accessory'};
+  const SLOT_WORDS = {Hat:'Hat',Cap:'Hat',Helmet:'Hat',Top:'Top',Clothes:'Top',Overall:'Top',Bottom:'Bottom',Pants:'Bottom',Gloves:'Gloves',Glove:'Gloves',Shoes:'Shoes',Cape:'Cape',Belt:'Belt',Shoulder:'Shoulder',Pauldron:'Shoulder',Ring:'Ring 1',Necklace:'Necklace',Pendant:'Necklace',Eye:'Eye accessory',Earrings:'Earrings',Face:'Face accessory'};
   const PLAIN = ['atk','main','sub','acc','hp','mp','def','eva','tol','tolIgn','targets','cdSec','sl1','sl2','sl3','sl4','slAll','cp','str','dex','int','luk','mainLv','mpRec'];
   const UNIT = {k:1e3,m:1e6,b:1e9,t:1e12,aa:1e15,ab:1e18,ac:1e21,ad:1e24};
   const norm = s => s.toLowerCase().replace(/\b([1-4])(st|nd|rd|th)\b/g,(m,d)=>['','first','second','third','fourth'][d]).replace(/[^a-z]/g,'');
@@ -28,7 +28,8 @@ const Scan = (() => {
     for(let j=i+1;last&&j<ws.length;j++){const u=UNIT[(ws[j].t.match(/[a-z]+$/i)||[''])[0].toLowerCase()];if(!isNum(ws[j].t)||!u||u>=last||ws[j].x0-x1>w.h*1.6)break;a.v+=number(ws[j].t).v;c=Math.min(c,ws[j].c);x1=ws[j].x1;last=u}
     return {...a,c,x1}}
   // Tesseract sometimes joins or splits the two parts, so tidy the words first.
-  const tidy=words=>words.flatMap(w=>{const m=w.text.trim().match(/^([\d.,]+(?:a[a-d]|[kmbt]))(\d[\d.,]*[kmbt])$/i);if(!m)return [w];const {x0,x1,y0,y1}=w.bbox,mid=x0+(x1-x0)*m[1].length/(m[1].length+m[2].length);return [{...w,text:m[1],bbox:{x0,x1:mid,y0,y1}},{...w,text:m[2],bbox:{x0:mid,x1,y0,y1}}]});
+  const tidy=words=>words.flatMap(w=>{const d=w.text.trim().match(/^(\d[\d.,]*%?)([+-]\d[\d.,]*%?)$/);if(d){const {x0,x1,y0,y1}=w.bbox,q=x0+(x1-x0)*d[1].length/(d[1].length+d[2].length);return [{...w,text:d[1],bbox:{x0,x1:q-1,y0,y1}},{...w,text:d[2],bbox:{x0:q+1,x1,y0,y1}}]}
+    const m=w.text.trim().match(/^([\d.,]+(?:a[a-d]|[kmbt]))(\d[\d.,]*[kmbt])$/i);if(!m)return [w];const {x0,x1,y0,y1}=w.bbox,mid=x0+(x1-x0)*m[1].length/(m[1].length+m[2].length);return [{...w,text:m[1],bbox:{x0,x1:mid,y0,y1}},{...w,text:m[2],bbox:{x0:mid,x1,y0,y1}}]});
   // On the Character screen the real stats are the list under the character. The cards on the right are upgrades.
   function panel(R,L){const text=R.map(r=>norm(r.w.map(w=>w.t).join(''))).join('|');if(!/maplerank|specialstat|maxlevel|enhancestat/.test(text))return null;
     const all=R.flatMap(r=>labelsIn(r,L).map(l=>({...l,h:r.h}))),h=all.map(l=>l.h).sort((a,b)=>a-b)[all.length>>1]||20;
@@ -39,7 +40,7 @@ const Scan = (() => {
     const cp=R.flatMap(r=>r.w).find(w=>/cp\)?$/i.test(w.t)&&w.x0<right-h*3&&w.x0>x0-h),top=cp?cp.y0-h:Math.min(...left.map(l=>R.find(r=>r.w.some(w=>w.x0===l.x0&&w.x1<=l.x1)).m))-h*2;return {x0:Math.max(0,x0),x1:right-h*1.5,y0:Math.max(0,top),h}}
   // Join words into rows by height on the page.
   function rows(words){const ws=words.filter(w=>w.text.trim()).map(w=>({t:w.text.trim(),c:w.confidence,x0:w.bbox.x0,x1:w.bbox.x1,y0:w.bbox.y0,y1:w.bbox.y1})).map(w=>({...w,m:(w.y0+w.y1)/2,h:w.y1-w.y0})).sort((a,b)=>a.m-b.m);
-    const R=[];for(const w of ws){const r=R.find(r=>Math.abs(r.m-w.m)<.5*Math.min(r.h,w.h)+2);if(r){r.w.push(w);r.m=r.w.reduce((s,x)=>s+x.m,0)/r.w.length}else R.push({m:w.m,h:w.h,w:[w]})}
+    const hh=ws.map(w=>w.h).sort((a,b)=>a-b)[ws.length>>1]||20,R=[];for(const w of ws){const r=R.find(r=>Math.abs(r.m-w.m)<.4*Math.min(Math.max(r.h,w.h),hh*1.3)+2);if(r){r.w.push(w);r.m=r.w.reduce((s,x)=>s+x.m,0)/r.w.length}else R.push({m:w.m,h:w.h,w:[w]})}
     R.forEach(r=>r.w.sort((a,b)=>a.x0-b.x0));return R.sort((a,b)=>a.m-b.m)}
   function labelsIn(r,L){const out=[];for(let i=0;i<r.w.length;){let hit=null;for(let n=Math.min(5,r.w.length-i);n>0&&!hit;n--){const part=r.w.slice(i,i+n);if(part.some(p=>isNum(p.t)))continue;const s=norm(part.map(p=>p.t).join(''));const k=Object.keys(L).filter(k=>near(s,norm(k))).sort((a,b)=>dist(s,norm(a))-dist(s,norm(b)))[0];if(k)hit={k:L[k],name:k,n,x0:part[0].x0,x1:part[n-1].x1,c:Math.min(...part.map(p=>p.c)),i}}
     if(hit){out.push(hit);i+=hit.n}else i++}return out}
@@ -55,7 +56,7 @@ const Scan = (() => {
       const txt=norm(lines.map(q=>q.sort((a,b)=>a.x0-b.x0).map(w=>w.t).join(' ')).join(' '));if(txt.length<2)continue;
       const best=keys.map(k=>[k,dist(txt,norm(k)),norm(k).length]).sort((a,b)=>a[1]-b[1]||b[2]-a[2])[0];if(best[1]>Math.max(0,Math.floor(best[2]/5)))continue;
       let k=L[best[0]];if(!k)continue;const a=valueAt(line,i);if(k==='cdPct'&&!a.pc)k='cdSec';if(a.pc&&PLAIN.includes(k))continue;
-      const low=a.c<80||(!PLAIN.includes(k)&&!a.pc)||(CAPS[k]&&a.v>CAPS[k]);const o=out.find(x=>x.k===k);if(!o)out.push({k,v:a.v,low:!!low});(out.ys??=[]).push(v.m)}
+      const low=a.c<80||(!PLAIN.includes(k)&&!a.pc)||(CAPS[k]&&a.v>CAPS[k]);const o=out.find(x=>x.k===k);if(!o)out.push({k,v:a.v,low:!!low});(out.ys??=[]).push(v.m);out.left=Math.min(out.left??1e9,...near2.map(w=>w.x0))}
     out.edge=edge;out.h=h;return out}
   // CP is always at the top left of the game window, such as 23AA 178T.
   function cpOf(words){for(let i=0;i<words.length-1;i++){const a=words[i],b=words[i+1];if(/^\d+a[a-d]$/i.test(a.text)&&/^\d+(t|a[a-c])$/i.test(b.text)&&a.confidence>75&&b.confidence>75)return number(a.text).v+number(b.text).v}return 0}
@@ -80,39 +81,97 @@ const Scan = (() => {
   function level(words){const m=words.map(w=>w.text).join(' ').match(/L[vV][.,]?\s*(\d{1,3})/);return m?+m[1]:0}
   // Bigger, grey and dark-on-light reads best.
   function prepare(src,w,h,box){const b=box||{x0:0,y0:0,x1:w,y1:h},bw=b.x1-b.x0,bh=b.y1-b.y0,s=box?Math.min(4,Math.max(1,44/box.h)):Math.min(3,Math.max(1,2400/w)),c=document.createElement('canvas');c.width=Math.round(bw*s);c.height=Math.round(bh*s);const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(src,b.x0,b.y0,bw,bh,0,0,c.width,c.height);c.s=s;
-    const d=g.getImageData(0,0,c.width,c.height),p=d.data;let sum=0;for(let i=0;i<p.length;i+=4){const v=p[i]*.3+p[i+1]*.59+p[i+2]*.11;p[i]=v;sum+=v}const inv=sum/(p.length/4)<115;for(let i=0;i<p.length;i+=4){const v=inv?255-p[i]:p[i];p[i]=p[i+1]=p[i+2]=v}g.putImageData(d,0,0);return c}
+    const d=g.getImageData(0,0,c.width,c.height),p=d.data;let sum=0;// See-through windows: keep only bright text and drop whatever shows through behind it.
+    if(b.dark)for(let i=0;i<p.length;i+=4){const v=Math.max(p[i],p[i+1],p[i+2]);p[i]=p[i+1]=p[i+2]=Math.max(0,Math.min(255,(v-125)*2.6))}
+    for(let i=0;i<p.length;i+=4){const v=p[i]*.3+p[i+1]*.59+p[i+2]*.11;p[i]=v;sum+=v}const inv=sum/(p.length/4)<115;for(let i=0;i<p.length;i+=4){const v=inv?255-p[i]:p[i];p[i]=p[i+1]=p[i+2]=v}g.putImageData(d,0,0);return c}
   let worker;
   const lib=()=>window.Tesseract?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=()=>{s.remove();no(new Error('load'))};document.head.append(s)});
   // Read doubtful or missing values again, one at a time and larger. A thin 1 is easy to lose in a long list.
   async function recheck(k,src,w,h,B,words){const S=Math.min(4,Math.max(1,44/B.h)),W=words.filter(x=>x.text.trim()),mid=x=>(x.bbox.y0+x.bbox.y1)/2,nums=W.filter(x=>isNum(x.text.trim()));if(!nums.length)return;
     const edge=Math.max(...nums.map(x=>x.bbox.x1)),hh=B.h*S,vals=nums.filter(x=>edge-x.bbox.x1<hh*1.6),todo=[];
-    for(const v of vals)if(v.confidence<90&&!nums.some(n=>n!==v&&Math.abs(mid(n)-mid(v))<hh*.5&&n.bbox.x1<=v.bbox.x0+2&&v.bbox.x0-n.bbox.x1<hh*1.6))todo.push({v,x0:v.bbox.x0-hh*.9,y:mid(v)});
+    for(const v of vals)if(v.confidence<(B.dark?70:90)&&!nums.some(n=>n!==v&&Math.abs(mid(n)-mid(v))<hh*.5&&n.bbox.x1<=v.bbox.x0+2&&v.bbox.x0-n.bbox.x1<hh*1.6))todo.push({v,x0:v.bbox.x0-hh*.9,y:mid(v)});
     const left=W.filter(x=>/[a-z]{2}/i.test(x.text)&&x.confidence>60&&x.bbox.x1<edge-hh*2).map(mid).sort((a,b)=>a-b),gaps=[];
     for(const y of left){if(y<hh*2.5||vals.some(v=>Math.abs(mid(v)-y)<hh*1.35))continue;const g=gaps.at(-1);g&&y-g.at(-1)<hh*1.6?g.push(y):gaps.push([y])}
     for(const g of gaps)todo.push({x0:edge-hh*3,y:(g[0]+g.at(-1))/2});
     if(!todo.length)return;await k.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.,%KMBTAsec'});
-    try{for(const t of todo.slice(0,8)){let best=null;for(const z of [30,64]){const box={x0:Math.max(0,B.x0+t.x0/S),x1:Math.min(w,B.x0+(edge+hh*.5)/S),y0:Math.max(0,B.y0+(t.y-hh*.85)/S),y1:Math.min(h,B.y0+(t.y+hh*.85)/S),h:B.h*44/z};
+    try{for(const t of todo.slice(0,B.dark?4:8)){let best=null;for(const z of B.dark?[44]:[30,64]){const box={x0:Math.max(0,B.x0+t.x0/S),x1:Math.min(w,B.x0+(edge+hh*.5)/S),y0:Math.max(0,B.y0+(t.y-hh*.85)/S),y1:Math.min(h,B.y0+(t.y+hh*.85)/S),h:B.h*44/z,dark:B.dark};
         const got=((await k.recognize(prepare(src,w,h,box))).data.words||[]).filter(x=>isNum(x.text.trim()));const g=got.at(-1);if(g&&got.length===1&&(!best||g.confidence>best.confidence))best=g}
       if(!best)continue;const text=best.text.trim();
       if(t.v){const a=t.v.text.trim(),longer=text.endsWith(a)&&text.length>a.length;if(longer){t.v.text=text;t.v.confidence=Math.min(79,best.confidence)}else if(text===a)t.v.confidence=Math.max(best.confidence,t.v.confidence);else t.v.confidence=Math.min(79,t.v.confidence)}
       else words.push({text,confidence:Math.min(79,best.confidence),bbox:{x0:edge-hh*.6*text.length,x1:edge,y0:t.y-hh/2,y1:t.y+hh/2}})}}
     finally{await k.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''})}}
-  async function read(src,w,h,mode){await lib();worker??=Tesseract.createWorker('eng',1).then(async k=>{await k.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1'});return k});
+  // ---- Which game window is open?
+  const joined=ws=>norm(ws.filter(w=>w.confidence>55).map(w=>w.text).join(''));
+  function detect(ws){const t=joined(ws);
+    if(/playerinfo/.test(t))return 'player';
+    if(/equippedartifact|artifactresonance|resonanceamplification/.test(t))return 'art';
+    if(/maincompanion|subcompanion/.test(t))return 'comp';
+    if(/onequipeffect/.test(t))return 'item';
+    if(/maplerank|specialstat/.test(t)&&panel(rows(tidy(ws)),LABELS))return 'char';
+    return ''}
+  const RAR=/^(normal|rare|epic|unique|legendary|mystic|ancient)\+?$/i;
+  const flat=ws=>tidy(ws).map(w=>({t:w.text.trim(),c:w.confidence,x0:w.bbox.x0,x1:w.bbox.x1,y0:w.bbox.y0,y1:w.bbox.y1,h:w.bbox.y1-w.bbox.y0,m:(w.bbox.y0+w.bbox.y1)/2})).filter(w=>w.t);
+  function match(text,L=LABELS){const s=norm(text);if(s.length<2)return null;const b=Object.keys(L).map(k=>[k,dist(s,norm(k)),norm(k).length]).sort((a,b)=>a[1]-b[1]||b[2]-a[2])[0];return b[1]<=Math.floor(b[2]/6)?b[0]:null}
+  const line=(ws,y,h)=>ws.filter(w=>Math.abs(w.m-y)<h*.5).sort((a,b)=>a.x0-b.x0);
+  // Item pop-ups: every "On-Equip Effect" heading is one item. The one marked Equipped is what is worn.
+  function popups(ws,w,h){const F=flat(ws),heads=F.filter(a=>/^on.?equip$/i.test(a.t)&&F.some(b=>/^effect/i.test(b.t)&&Math.abs(a.m-b.m)<a.h&&b.x0>a.x1&&b.x0-a.x1<a.h*3)).sort((a,b)=>a.x0-b.x0);
+    return heads.map((a,i)=>{const H=a.h,n=heads[i+1];return {x0:Math.max(0,a.x0-H),x1:Math.min(w,n?n.x0-H*1.1:i?a.x0+(a.x0-heads[i-1].x0)*.965:a.x0+H*23),y0:Math.max(0,a.m-H*14),y1:Math.min(h,a.m+H*17),h:H*.85}})}
+  function item(ws,labels={}){const F=flat(ws),a=F.find(w=>/^on.?equip$/i.test(w.t));if(!a)return null;const H=a.h,L={...LABELS,...labels},o={kind:'gear',stats:{},low:[],worn:F.some(w=>/^equipped$/i.test(w.t)&&w.m<a.m)};
+    ['1st','2nd','3rd','4th'].forEach((n,i)=>{for(const t of ['Job Skill Level','Job Skill Lv'])L[n+' '+t]='sl'+(i+1)});
+    const r=F.find(w=>RAR.test(w.t)&&w.m<a.m);if(r){o.rarity=r.t.replace('+','');const type=F.filter(w=>w.m>r.m-H*.6&&w.m<r.m+H*1.9&&w.x0>=r.x0-H*.4&&w!==r&&/[a-z]{3}/i.test(w.t)&&!/^equipped$/i.test(w.t)&&w.x0<r.x0+H*11).sort((p,q)=>Math.abs(p.m-q.m)<H*.5?p.x0-q.x0:p.m-q.m).map(w=>w.t).join(' ');o.type=type;
+      for(const k in SLOT_WORDS)if(new RegExp('\\b'+k,'i').test(type)){o.slot=SLOT_WORDS[k];break}
+      const up=F.filter(w=>w.m<r.m-H*1.2&&w.m>r.m-H*5&&w.c>35&&/^[a-z'’\-]{2,}$/i.test(w.t));if(up.length){const y=Math.max(...up.map(w=>w.m));const nm=line(up,y,H);o.name=nm.map(w=>w.t).join(' ');o.nameC=Math.min(...nm.map(w=>w.c))}}
+    const top=F.filter(w=>w.m<a.m);o.tier=+(top.filter(w=>/^T[1-4]$/.test(w.t)&&(!r||w.x0>=r.x0-H*.5)).map(w=>w.t[1])[0]||0);o.lvl=+((top.map(w=>w.t).join(' ').match(/Lv[.,]?\s?(\d{1,3})(?!\S*[\])])/)||[])[1]||0);
+    const end=F.find(w=>/^(dismantle|equip)$/i.test(w.t)&&w.m>a.m+H*2)?.m??1e9,done=new Set();
+    for(const w of F.filter(w=>w.m>a.m+H&&w.m<end-H*.6&&/[a-z]{2}/i.test(w.t)&&!isNum(w.t)).sort((p,q)=>p.m-q.m)){const key=Math.round(w.m/(H*.8));if(done.has(key)||done.has(key-1)&&[...done.values()].length&&line(F,w.m,H).some(x=>x.used))continue;
+      const ln=line(F,w.m,H),i=ln.findIndex(x=>isNum(x.t)&&!/^(1st|2nd|3rd|4th)$/i.test(x.t));ln.forEach(x=>x.used=1);done.add(key);if(i<1)continue;
+      const name=match(ln.slice(0,i).filter(x=>/[a-z]{2}|^\d(st|nd|rd|th)$/i.test(x.t)).map(x=>x.t).join(' '),L);let k=name&&L[name];if(!k)continue;const v=valueAt(ln,i);let val=v.v,low=v.c<80;
+      if(k==='atk'&&v.pc)k='atkPct';if(v.pc&&PLAIN.includes(k))continue;if(!v.pc&&!PLAIN.includes(k))low=true;
+      // "8 8" next to each other can be read as one 88 when the change equals the value.
+      const tw=String(val).match(/^(\d{1,2})\1$/);if(!o.worn&&tw&&/^(sl|acc|eva|tol)/.test(k)&&!ln.slice(i+1).some(x=>isNum(x.t))){val=+tw[1];low=true}
+      o.stats[k]=Math.round(((o.stats[k]||0)+val)*100)/100;if(low&&!o.low.includes(k))o.low.push(k)}
+    return Object.keys(o.stats).length?o:null}
+  // Artifact window: the equipped list on the left, and the one that is open in the middle.
+  function artifacts(ws,all){const F=flat(ws).filter(w=>w.c>45),hs=F.filter(w=>/[a-z]{4}/i.test(w.t)).map(w=>w.h).sort((a,b)=>a-b),H=hs[hs.length>>1]||24,out=[];
+    const find=s=>{s=norm(s);return s.length<5?null:all.map(n=>[n,dist(s,norm(n)),norm(n).length]).sort((a,b)=>a[1]-b[1]).filter(b=>b[1]<=Math.floor(b[2]/5))[0]?.[0]||null};
+    for(const st of F.filter(w=>/^stage$/i.test(w.t))){const ln=line(F,st.m,H*1.2),i=ln.indexOf(st),n=ln.slice(i+1).find(w=>/^\d{1,2}$/.test(w.t)&&w.x0-st.x1<H*5);if(!n)continue;
+      const p=ln.slice(0,i).filter(w=>/^prop/i.test(w.t)).at(-1);if(!p)continue;const left=[];let x=p.x0;for(const w of ln.filter(w=>w.x1<=p.x0+2&&/[a-z]{2}/i.test(w.t)).reverse()){if(x-w.x1>H*7)break;left.unshift(w);x=w.x0}
+      const text=left.map(w=>w.t).join(' '),lvl=+n.t;
+      if(/inventory/i.test(text)){const x0=left[0].x0-H,x1=n.x1+H,col=F.filter(w=>w.x0>x0&&w.x1<x1&&w.c>80&&/[a-z]{2}/i.test(w.t)&&w.m<st.m).sort((a,b)=>Math.abs(a.m-b.m)<H*.5?a.x0-b.x0:a.m-b.m).map(w=>w.t);
+          const t=norm(col.slice(0,9).join(''));const name=[...all].sort((a,b)=>b.length-a.length).find(k=>t.includes(norm(k)));if(!name)continue;const stats={};
+          const pot=F.find(w=>/^potential$/i.test(w.t)&&w.x0>x0&&w.x1<x1&&w.m>st.m);if(pot)for(const r of F.filter(w=>RAR.test(w.t)&&w.c>70&&w.m>pot.m&&w.x0>x0&&w.x1<x1)){const q=line(F,r.m,H*1.2).filter(w=>w.x0>r.x1&&w.x1<x1),j=q.findIndex(w=>isNum(w.t));if(j<1||q[j].c<80)continue;const k=LABELS[match(q.slice(0,j).map(w=>w.t).join(' '))];if(k){const v=valueAt(q,j);stats[k==='atk'&&v.pc?'atkPct':k]=v.v}}
+          out.push({name,lvl,stats,open:true})}
+      else{const name=find(text);if(name)out.push({name,lvl,worn:true})}}
+    return out}
+  const box=(bs)=>({x0:Math.min(...bs.map(b=>b.x0)),x1:Math.max(...bs.map(b=>b.x1)),y0:Math.min(...bs.map(b=>b.y0)),y1:Math.max(...bs.map(b=>b.y1))});
+  // Reads one picture and says which window it was: char, player, item, art, comp or nothing.
+  async function read(src,w,h,arts=[],live=false){await lib();worker??=Tesseract.createWorker('eng',1).then(async k=>{await k.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1'});return k});
     let k;try{k=await worker}catch(e){worker=null;throw e}
-    if(mode==='char'&&known&&known.w===w&&known.h===h){const near=await list(k,src,w,h,known.B);if(near.area){known.area=near.area;return near}known=null}
-    const big=prepare(src,w,h),words=(await k.recognize(big)).data.words||[];if(mode!=='char')return words;
-    const box=panel(rows(tidy(words)),LABELS);if(!box)return words;const f=1/big.s,B={x0:box.x0*f,y0:box.y0*f,x1:Math.min(w,box.x1*f),y1:h,h:box.h*f};
-    const near=await list(k,src,w,h,B);near.cp=cpOf(words);if(near.area)known={w,h,B,area:near.area};return near}
+    if(known?.kind==='char'&&known.w===w&&known.h===h){const near=await list(k,src,w,h,known.B);if(near.area&&Math.abs(near.left-known.left)<known.B.h){known.area=near.area;near.kind='char';return near}}
+    known=null;const big=prepare(src,w,h),f=1/big.s,words=(await k.recognize(big)).data.words||[],kind=detect(words);words.kind=kind;
+    const whole=b=>({x0:b.x0*f,x1:b.x1*f,y0:b.y0*f,y1:b.y1*f});
+    if(kind==='char'){const b=panel(rows(tidy(words)),LABELS),B={x0:b.x0*f,y0:b.y0*f,x1:Math.min(w,b.x1*f),y1:h,h:b.h*f},near=await list(k,src,w,h,B);near.cp=cpOf(words);near.kind='char';if(near.area)known={kind,w,h,B,area:near.area,left:near.left};return near}
+    if(kind==='item'){const P=popups(words,big.width,big.height).map(b=>({...whole(b),h:b.h*f}));words.items=[];for(const b of P){b.dark=true;const near=(await k.recognize(prepare(src,w,h,b))).data.words||[];await recheck(k,src,w,h,b,near);words.near=(words.near||[]).concat(near);const it=item(near);if(!it)continue;
+        // The first, wider look often has the cleaner name, and can fill in a line the close look missed.
+        const g=words.filter(q=>q.bbox.x0*f>=b.x0&&q.bbox.x1*f<=b.x1+2&&q.bbox.y0*f>=b.y0&&q.bbox.y1*f<=b.y1),o=item(g);
+        if(o){if(o.name&&(!it.name||o.nameC>it.nameC))it.name=o.name;for(const q of ['slot','rarity','tier','lvl'])it[q]||=o[q];for(const q in o.stats)if(it.stats[q]==null&&!o.low.includes(q)){it.stats[q]=o.stats[q];it.low.push(q)}}
+        words.items.push(it)}
+      if(P.length)known={kind,w,h,area:box(P.map(b=>({...b,y0:b.y0+(b.y1-b.y0)*.3})))}}
+    else if(kind==='art'){words.arts=artifacts(words,arts);known={kind,w,h,area:{x0:0,x1:w*.7,y0:h*.12,y1:h*.95}}}
+    else if(kind==='comp')known={kind,w,h,area:{x0:0,x1:w*.7,y0:h*.12,y1:h*.95}};
+    else if(kind==='player')known={kind,w,h,area:{x0:w*.25,x1:w*.8,y0:h*.2,y1:h*.8}};
+    else{known={kind:'',w,h,area:{x0:0,x1:w,y0:0,y1:h}};if(!live){const s=stats(words,{});if(s.length>4)words.kind='char'}}
+    return words}
   let known=null;
   async function list(k,src,w,h,B){const near=(await k.recognize(prepare(src,w,h,B))).data.words||[];near.panel=true;await recheck(k,src,w,h,B,near);
     const S=Math.min(4,Math.max(1,44/B.h)),o=sheet(tidy(near),LABELS),ys=o.ys||[];
     // Only the rows that were read, so the moving game behind the window never counts as scrolling.
-    near.area=ys.length>1?{x0:B.x0+B.h*1.7,x1:B.x0+o.edge/S,y0:B.y0+(Math.min(...ys)-o.h*.6)/S,y1:B.y0+(Math.max(...ys)+o.h*.6)/S}:null;return near}
+    near.area=ys.length>1?{x0:B.x0+B.h*1.7,x1:B.x0+o.edge/S,y0:B.y0+(Math.min(...ys)-o.h*.6)/S,y1:B.y0+(Math.max(...ys)+o.h*.6)/S}:null;near.left=B.x0+(o.left||0)/S;return near}
   // A small grey copy of the list, to notice when it scrolls. The moving game around it is left out.
   let tiny;function look(src,w,h){if(!known?.area||known.w!==w||known.h!==h)return null;const a=known.area;tiny??=Object.assign(document.createElement('canvas'),{width:96,height:128});const g=tiny.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(src,a.x0,a.y0,a.x1-a.x0,a.y1-a.y0,0,0,96,128);const d=g.getImageData(0,0,96,128).data,o=new Uint8Array(96*128);for(let i=0;i<o.length;i++)o[i]=(d[i*4]*3+d[i*4+1]*6+d[i*4+2])/10;return o}
   const moved=(a,b)=>{if(!a||!b)return 255;let t=0;for(let i=0;i<a.length;i++)t+=Math.abs(a[i]-b[i]);return t/a.length};
     // Several readings of one stat: drop ones that only lost their first digits (70,128 for 170,128), then settle on a value.
   function settle(seen,battle){let v=Object.keys(seen);const d=x=>String(x).replace(/\D/g,'');v=v.filter(a=>!v.some(b=>a!==b&&+b>+a&&d(b).endsWith(d(a))));
     const n=v.map(Number).sort((a,b)=>a-b);return {v:battle?Math.round((n[0]+n.at(-1))*50)/100:+v.sort((a,b)=>seen[b]-seen[a]||b-a)[0],lo:n[0],hi:n.at(-1)}}
-  return {look,moved,settle,player,stats,slot,names,level,read,number,rows};
+  return {close:(a,b)=>!!a&&!!b&&dist(norm(a),norm(b))<=Math.ceil(norm(b).length/4),detect,item,artifacts,look,moved,settle,player,stats,slot,names,level,read,number,rows};
 })();

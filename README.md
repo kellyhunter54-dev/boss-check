@@ -9,7 +9,7 @@ Open `index.html` in a browser. There is nothing to install or build.
 | `data.js` | Bosses, weapons, artifacts, companions, abilities, potential, Star Force |
 | `skills.js` | Skill lists by class |
 | `engine.js` | Damage formula and the set finder |
-| `scan.js` | Reads stats from screenshots with Tesseract.js, in the browser |
+| `scan.js` | Works out which game window is open and reads stats, equipment and artifacts with Tesseract.js, in the browser |
 | `app.js`, `style.css` | The pages |
 
 Your data is saved in your browser only. Use **Data and backup** to copy it elsewhere.
