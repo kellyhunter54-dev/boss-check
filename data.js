@@ -137,8 +137,11 @@ const RANK_BASE={24:{main:11300,def:14710,hp:517500}};
 const COMP_INV={0:{1:25,30:238,50:475,80:1064,94:1484,100:1703},1:{1:50,10:157,20:301,29:457,30:476,38:644,40:690,45:814,46:841,47:867,50:951},
   2:{1:70,5:126,10:204,13:254,15:289,18:344.6,19:363,20:383,21:403,22:423.5,23:444,24:465,25:486,26:508.9,30:601},3:{1:5,2:5.9,3:6.9,4:7.8,5:8.8,6:9.9,7:10.9,8:11.9,9:13,10:14},
   4:{1:10,2:12,3:14,4:16,5:18.1,6:20.3,7:22.4,8:24.6,9:26.8,10:29.1,11:31.4,12:33.7,13:36,14:38.4,15:40.9,18:48.4}};
-// A curve through the three nearest known levels.
-const compOwn=(t,l)=>{const T=COMP_INV[t];if(!T)return 0;if(T[l])return T[l];const K=Object.keys(T).map(Number).sort((a,b)=>Math.abs(a-l)-Math.abs(b-l)||a-b),lo=K.find(k=>k<l),hi=K.find(k=>k>l),P=[lo,hi,K.find(k=>k!==lo&&k!==hi&&Math.abs(k-(lo??hi))>1)].filter(k=>k!=null);return P.reduce((s,a)=>s+T[a]*P.reduce((q,b)=>b===a?q:q*(l-b)/(a-b),1),0)};
-// HP percentages the game rounds differently.
-const COMP_HP={'3|10':28.1,'4|4':24.1,'4|5':27.2,'4|7':33.6};
-const compInv=(t,l)=>{const v=compOwn(t,l);return t<2?{atk:v,hp:v*10}:t===2?{main:v,hp:v*25}:{damage:v,hpPct:COMP_HP[t+'|'+l]||v*(t===3?2:1.5)}};
+// Every level takes the last multiplier, grows it by 2% (3rd and 4th job 1.5%), adds a fixed bit, and rounds to 3 decimals. This rule hits every amount Kelly read in the game.
+const COMP_GROW={0:[220,1.02],1:[220,1.02],3:[190,1.015],4:[200,1.015]},COMP_ONE={0:[25,250],1:[50,500],3:[5,10],4:[10,15]};
+const compMult=(t,l)=>{const [a,r]=COMP_GROW[t];let m=1000;for(let n=1;n<l;n++)m=Math.round(m*r+a-1000*(r-1)+1e-6);return m/1000};
+const compCut=(v,t)=>t<2?Math.floor(v+1e-6):Math.floor(v*10+1e-6)/10;
+// Amounts read in the game win. 2nd job has no rule yet: a curve through the three nearest known levels.
+const compOwn=(t,l)=>{const T=COMP_INV[t];if(!T||!l)return 0;if(T[l])return T[l];if(COMP_GROW[t])return compCut(COMP_ONE[t][0]*compMult(t,l),t);const K=Object.keys(T).map(Number).sort((a,b)=>Math.abs(a-l)-Math.abs(b-l)||a-b),lo=K.find(k=>k<l),hi=K.find(k=>k>l),P=[lo,hi,K.find(k=>k!==lo&&k!==hi&&Math.abs(k-(lo??hi))>1)].filter(k=>k!=null);return P.reduce((s,a)=>s+T[a]*P.reduce((q,b)=>b===a?q:q*(l-b)/(a-b),1),0)};
+// HP uses the same multiplier. 2nd job is 25 HP per main stat.
+const compInv=(t,l)=>{const v=compOwn(t,l),hp=t===2?v*25:compCut(COMP_ONE[t][1]*compMult(t,l),t);return t<2?{atk:v,hp}:t===2?{main:v,hp}:{damage:v,hpPct:hp}};
