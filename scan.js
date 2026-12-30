@@ -103,6 +103,7 @@ const Scan = (() => {
   // ---- Which game window is open?
   const joined=ws=>norm(ws.filter(w=>w.confidence>55).map(w=>w.text).join(''));
   function detect(ws){const t=joined(ws);
+    if(/securityverification/.test(t))return 'halt';
     if(/playerinfo/.test(t))return 'player';
     if(/heropower.*ability|medalinventoryeffect|journeychest|appliedstats/.test(t))return 'more';
     if(/equippedartifact|artifactresonance|resonanceamplification/.test(t))return 'art';
@@ -251,7 +252,9 @@ const Scan = (() => {
   // Maple Rank, on the right of the Character window. Two columns of cards: the name, then the amount below it.
   async function rank(k,src,w,h){const s=w/2000,x0=w*.36,x1=w*.935,y0=h*.578,y1=h*.905,c=prepare(src,w,h,{x0,x1,y0,y1,h:20*s}),F=flat((await k.recognize(c)).data.words||[]).map(q=>({...q,x0:q.x0/c.s+x0,x1:q.x1/c.s+x0,m:q.m/c.s+y0,h:q.h/c.s})).filter(q=>q.c>35),o={},seen=[];
     for(const col of [w*.363,w*.645]){const C=F.filter(q=>q.x0>col-6*s&&q.x1<col+300*s),V=C.filter(q=>/^\d[\d.,]*%?$/.test(q.t)&&q.x0<col+75*s);for(const v of V){const l=match(C.filter(q=>v.m-q.m>32*s&&v.m-q.m<78*s&&/[a-z]{2}/i.test(q.t)&&q.x1<col+285*s).sort((a,b)=>Math.abs(a.m-b.m)<12*s?a.x0-b.x0:a.m-b.m).map(q=>q.t).join(' '));if(!l||!LABELS[l]){seen.push(['?',v.m]);continue}const n=number(v.t);if(!n.v)continue;const key=LABELS[l]+(n.pc&&PLAIN.includes(LABELS[l])?'Pct':'');o[key]=n.v;seen.push([key,v.m])}}
-    if(!Object.keys(o).length)return null;const top=Math.min(...seen.map(x=>x[1]));return {rank:o,top:!seen.some(x=>x[0]==='?')&&top<y0+130*s&&top>y0+55*s,end:'main' in o}}
+    const cy0=h*.32,cc=prepare(src,w,h,{x0,x1,y0:cy0,y1:h*.44,h:20*s,dark:true}),K=flat((await k.recognize(cc)).data.words||[]).map(q=>({...q,x0:q.x0/cc.s+x0,x1:q.x1/cc.s+x0,m:q.m/cc.s+cy0})),cards={};
+    for(const v of K.filter(q=>/^\+?\d[\d,]*$/.test(q.t))){const mid=(v.x0+v.x1)/2,l=match(K.filter(q=>v.m-q.m>30*s&&v.m-q.m<85*s&&Math.abs((q.x0+q.x1)/2-mid)<110*s&&/[a-z]{2}/i.test(q.t)).sort((a,b)=>a.x0-b.x0).map(q=>q.t).join(' '));if(l&&['main','def','hp'].includes(LABELS[l]))cards[LABELS[l]]=number(v.t).v}
+    if(!Object.keys(o).length)return null;const top=Math.min(...seen.map(x=>x[1]));return {rank:o,cards,top:!seen.some(x=>x[0]==='?')&&top<y0+130*s&&top>y0+55*s,end:'main' in o}}
   // ---- Artifact list: 40 in a fixed order. Colour gives the rarity, the stars under each one its stage.
   function shelf(src,w,h,known,open){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0,w,h);const L0=Math.floor(w*.5),D=g.getImageData(L0,0,w-L0,h),dw=D.width,px=(x,y)=>{const p=(Math.round(y)*dw+Math.round(x)-L0)*4;return [D.data[p]||0,D.data[p+1]||0,D.data[p+2]||0]},lum=(x,y)=>x<L0||x>=w||y<0||y>=h?50:Math.max(...px(x,y));
     let best=null;for(const b of [w/2000,h/1170])for(const z of [.985,.99,.995,1,1.005,1.01,1.015])for(const d of [-4,0,4]){const q=grid(lum,w,h,L0,b*z,d*b,GRID.art);if(q&&(!best||q.t>best.t))best=q}if(!best)return null;const s=best.s,all=ARTIFACTS,want={Epic:2,Unique:3,Legendary:4};
