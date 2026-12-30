@@ -13,6 +13,8 @@ function strip(ch, worn){
 function put(s,stats,dir=1){
   for(const k in stats){const v=+stats[k]||0;if(!v)continue;
     if(k==='atk')s.flat+=dir*v;
+    // A percentage adds to the other percentages first, so what it gives shrinks as they grow.
+    else if(k==='mainPct'){const p=s.mainPct||0,m=s.main*((100+p+dir*v)/(100+p)-1);s.mainPct=p+dir*v;s.main+=m;s.flat+=m;s.statProp+=m/100}
     else if(k==='main'){s.main+=dir*v;s.flat+=dir*v;s.statProp+=dir*v/100}
     else if(k==='sub'){s.sub+=dir*v;s.flat+=dir*v/4;s.statProp+=dir*v/400}
     else if(CAP[k])s[k]=dir>0?addCap(s[k],Math.min(v,CAP[k]),CAP[k]):subCap(s[k],v,CAP[k]);

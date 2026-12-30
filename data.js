@@ -35,19 +35,19 @@ const WEAPONS = {Normal:[15,18,21,25],Rare:[31.3,39.1,48.9,61.1],Epic:[76.4,95.5
 function weaponAtk(r,t,l){const b=WEAPONS[r]?.[4-t];if(!b)return 0;const m=l<=100?.997+.003*l:l<=130?.596+.007*l:l<=155?.466+.008*l:l<=175?.311+.009*l:.136+.01*l;return Math.floor(b*m*10+1e-6)/10}
 // Owning a weapon gives part of its equipped Attack, worn or not.
 const weaponInv=(r,t,l)=>weaponAtk(r,t,l)/(RARITY.indexOf(r)<4?3.5:4);
-// Companion name: [equip stat from 2nd job up, value at level 1 for 2nd, 3rd and 4th job]. No values: not published, so it is learned from one scan.
+// Companion name: [equip stat from 2nd job up, value at level 1 for 2nd, 3rd and 4th job]
 const COMPANIONS = {Hero:['max',5,10,20],Paladin:['basic',2,4,8],'Dark Knight':['acc',6,12,24],'Dawn Warrior':['basic',2,4,8],
   'Ice/Lightning Mage':['normal',5,10,20],'Fire/Poison Mage':['critRate',3,6,12],Bishop:['skill',2,4,8],'Blaze Wizard':['skill',2,4,8],
   Bowmaster:['speed',5,10,20],Marksman:['status',8,16,32],'Wind Archer':['boss',5,10,20],
-  'Night Lord':['boss',5,10,20],Shadower:['min',5,10,20],'Night Walker':['acc',6,12,24],Buccaneer:['mainPct'],Corsair:['critDmg']};
+  'Night Lord':['boss',5,10,20],Shadower:['min',5,10,20],'Night Walker':['acc',6,12,24],Buccaneer:['mainPct',3,6,12],Corsair:['critDmg',3,6,12]};
 const COMP_MAX = [100,50,50,10,18];
-// Each level adds 10% of the level 1 value, or 11% for 3rd job. Checked against ten amounts read in the game.
+// Each level adds 10% of the level 1 value, or 11% for 3rd job, which doubles at its top level. Checked against 14 amounts read in the game.
 // seen: amounts read in the game, as {'Name|tier':{level:amount}}
-function compStat(name,tier,lvl,seen={}){const c=COMPANIONS[name],read=seen[name+'|'+tier]||{},up=l=>1+(tier===3?.11:.1)*(l-1),fit=v=>c[0]==='acc'?Math.floor(v+1e-6):Math.round(v*10)/10;
+function compStat(name,tier,lvl,seen={}){const c=COMPANIONS[name],read=seen[name+'|'+tier]||{},up=l=>tier===3?l>=10?2:1+.11*(l-1):1+.1*(l-1),fit=v=>c[0]==='acc'?Math.floor(v+1e-6):Math.round(v*10)/10;
   if(!c||tier<2)return {k:'atk',v:read[lvl]||0,sure:!!read[lvl]};if(read[lvl])return {k:c[0],v:read[lvl],sure:true};
   const near=Object.keys(read).sort((a,b)=>Math.abs(a-lvl)-Math.abs(b-lvl))[0],one=near?read[near]/up(+near):c[tier-1]||0;return {k:c[0],v:fit(one*up(lvl)),sure:!!one}}
 const COMP_TIERS = ['No job','1st job','2nd job','3rd job','4th job'];
-const COMP_TIP = {Hero:'Good main companion for Arena.','Dark Knight':'Use when targets start evading you.','Ice/Lightning Mage':'Normal monster damage, so no help on a boss.','Fire/Poison Mage':'Great until you reach 100% Critical Rate.',Bowmaster:'Good on single target bosses.',Marksman:'Only counts while the boss is stunned.','Night Lord':'The usual boss pick.',Shadower:'Raises your lowest hits.',Paladin:'For classes that lean on basic attacks.',Bishop:'For classes that lean on skills.','Dawn Warrior':'For classes that lean on basic attacks.','Blaze Wizard':'For classes that lean on skills.','Wind Archer':'Same boss stat as Night Lord.','Night Walker':'Use when targets start evading you.',Buccaneer:'Not counted in damage yet.',Corsair:'Worth more once Critical Rate is high.'};
+const COMP_TIP = {Hero:'Good main companion for Arena.','Dark Knight':'Use when targets start evading you.','Ice/Lightning Mage':'Normal monster damage, so no help on a boss.','Fire/Poison Mage':'Great until you reach 100% Critical Rate.',Bowmaster:'Good on single target bosses.',Marksman:'Only counts while the boss is stunned.','Night Lord':'The usual boss pick.',Shadower:'Raises your lowest hits.',Paladin:'For classes that lean on basic attacks.',Bishop:'For classes that lean on skills.','Dawn Warrior':'For classes that lean on basic attacks.','Blaze Wizard':'For classes that lean on skills.','Wind Archer':'Same boss stat as Night Lord.','Night Walker':'Use when targets start evading you.',Buccaneer:'Raises your whole main stat.',Corsair:'Worth more once Critical Rate is high.'};
 // Artifact: name, rarity, inventory effect, equip effect, modelled effects [stat, base value, uptime rule], note
 // Values rise by 20% of the base per awakening stage.
 const ARTIFACTS = [

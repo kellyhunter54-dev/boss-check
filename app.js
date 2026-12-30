@@ -16,15 +16,16 @@ const SAMPLE=()=>({sample:true,cls:'Night Lord',lv:92,boss:'c14',k:0,kNote:'',
   it('weapon','Weapon','Unique T3',{atkPct:weaponAtk('Unique',3,80)},1,{r:'Unique',t:3,lvl:80}),
   it('comp','Companion','Night Lord',{boss:12},1,{tier:2,lvl:10}),it('comp','Companion','Fire/Poison Mage',{critRate:7},1,{tier:2,lvl:8}),it('comp','Companion','Hero',{max:15},0,{tier:3,lvl:3}),
   it('art','Artifact','The Contract of Darkness',{},1,{lvl:3}),it('art','Artifact','Hexagon Necklace',{},1,{lvl:1}),it('art','Artifact','Rainbow-colored Snail Shell',{},1,{lvl:2}),it('art','Artifact','Star Rock',{},0,{lvl:0})]});
-const BLANK=()=>({...SAMPLE(),v:20,sample:false,cls:'',lv:'',ch:{min:65,max:100,critDmg:30},items:[],boss:'c1'});
+const BLANK=()=>({...SAMPLE(),v:21,sample:false,cls:'',lv:'',ch:{min:65,max:100,critDmg:30},items:[],boss:'c1'});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
 S=valid(S)?fixed(S):SAMPLE();
 function fixed(o){delete o.bat;
   // Before version 19 stars could land one row off, and items with similar names could share a slot. Move or drop those.
   if((o.v||0)<19&&o.slots){for(const n in o.slots)delete o.slots[n].star;const w=o.items.filter(p=>p.kind==='gear'&&p.on);w.forEach((a,i)=>w.slice(i+1).forEach(b=>{const A=o.slots[a.slot],B=o.slots[b.slot]||{};if(A&&!B.pot&&!B.scroll&&Scan.close(b.name,a.name)){o.slots[b.slot]={...B,...A};delete o.slots[a.slot]}}))}
-  if((o.v||0)<20){for(const p of [...o.items])if(p.kind==='gear'){const q=o.items.find(q=>q!==p&&q.kind==='gear'&&q.slot===p.slot&&q.name===p.name&&q.lvl===p.lvl&&q.stats.atk===p.stats.atk&&Object.keys(p.stats).length<=Object.keys(q.stats).length);if(q){q.on||=p.on;o.items.splice(o.items.indexOf(p),1)}}
+  if((o.v||0)<21&&o.compSeen){for(const k in o.compSeen)if(k.startsWith('Buccaneer'))delete o.compSeen[k]}
+  if((o.v||0)<21){for(const p of [...o.items])if(p.kind==='gear'){const q=o.items.find(q=>q!==p&&q.kind==='gear'&&q.slot===p.slot&&q.name===p.name&&q.lvl===p.lvl&&q.stats.atk===p.stats.atk&&Object.keys(p.stats).length<=Object.keys(q.stats).length);if(q){q.on||=p.on;o.items.splice(o.items.indexOf(p),1)}}
     for(const n in o.slots){const x=o.slots[n].scroll;if(x?.some(l=>l.k==='amp'&&!l.pc))delete o.slots[n].scroll;else for(const l of x||[])if(l.k==='amp'&&l.v>=20)l.v/=10}
-    if(o.compSeen)for(const p of o.items)if(p.kind==='comp'&&COMPANIONS[p.name]&&p.tier>1){const q=compStat(p.name,p.tier,p.lvl,o.compSeen);if(q.v)p.stats={[q.k]:q.v}}}o.v=20;
+    if(o.compSeen)for(const p of o.items)if(p.kind==='comp'&&COMPANIONS[p.name]&&p.tier>1){const q=compStat(p.name,p.tier,p.lvl,o.compSeen);if(q.v)p.stats={[q.k]:q.v}}}o.v=21;
   for(const p of o.items)if(p.slot==='Ring 1')p.slot='Ring';o.lock=o.lock.map(x=>x==='Ring 1'?'Ring':x);return o}
 function valid(o){return !!(o&&o.ch&&o.fight&&Array.isArray(o.items)&&Array.isArray(o.presets)&&Array.isArray(o.lock))}
 const ORDER=Object.keys(STATS);
@@ -42,7 +43,9 @@ const K0=14.5; // default: a 4th job basic attack, 290% x 5, once per second
 const boss=()=>BOSSES.find(b=>b.id===S.boss)||BOSSES[0], T=()=>Math.max(1,+S.fight.T||60), K=()=>S.k||K0;
 const worn=()=>S.items.filter(p=>p.on), byId=ids=>ids.map(i=>S.items.find(p=>p.id===i)).filter(Boolean);
 const chosen=()=>S.build?byId(S.build):worn();
-const base=()=>strip(S.ch,worn());
+// Main stat % you already have: from slots, worn companions and artifacts, and every 4 levels.
+const mainPctNow=()=>{const m=CLASSES[S.cls]?.[0];let t=(+S.ch.main4||0)*Math.floor((+S.lv||0)/4);for(const q of Object.values(S.slots||{}))for(const l of [...(q.pot||[]),...(q.bonus||[])])if(l.pc&&l.l===m)t+=l.v;for(const p of worn())t+=+p.stats.mainPct||0;return t};
+const base=()=>strip({...S.ch,mainPct:Math.max(+S.ch.mainPct||0,mainPctNow())},worn());
 const dps=(pieces=chosen(),extra,b=boss(),bs=base())=>K()*power(build(bs,pieces,b,T(),extra),b,S.fight);
 const slotsOf=p=>p.kind==='comp'?+S.fight.compSlots:p.kind==='art'?+S.fight.artSlots:1;
 const same=(a,b)=>a.kind===b.kind&&a.slot===b.slot;
@@ -319,14 +322,13 @@ function sections(){const mine=!S.sample,got=(v)=>v?'ok':'',row=(state,name,righ
   const an=new Map();if(mine)for(const p of S.items.filter(p=>p.kind==='art'))an.set(p.name,{lvl:p.lvl,on:p.on,open:Object.keys(p.stats||{}).length>0||p.seen});for(const a of scan.arts)an.set(a.name,{lvl:a.lvl,on:a.on,open:a.open||an.get(a.name)?.open});
   const arts=[...an].sort((a,b)=>b[1].on-a[1].on).map(([n,a])=>row(a.open||!a.on?'ok':'part',n,'Stage '+a.lvl,a.open||!a.on?'':'Tap it to read its potential'));if(!arts.length)arts.push(row('','Artifacts you wear','','Open the Artifact window'));
   const q=slotsNow(),slots=SLOTS.map(n=>{const x=q[n]||{},part=(a,t)=>!a?t:a.length<3?`${3-a.length} ${t} line${a.length<2?'s':''}`:'',left=[!x.star&&'stars',part(x.pot,'potential'),part(x.bonus,'bonus'),!x.scroll&&'scrolls'].filter(Boolean);return row(!left.length?'ok':left.length<4?'part':'',n,x.star?x.star+' stars':'',left.length&&left.length<4?'Left: '+left.join(', '):'')});
-  const known=n=>[2,3,4].some(t=>compStat(n,t,1,S.compSeen).v)||scan.comps.some(c=>c.name===n&&c.read),spare=(mine?S.items.filter(p=>p.kind==='gear'&&!p.on).length:0)+scan.gear.filter(g=>!g.worn&&g.kind!=='weapon').length,did=misc();
-  const extra=[...['Buccaneer','Corsair'].map(n=>row(got(known(n)),n+' amount','',known(n)?'':'Open one of yours, 2nd job or higher')),
-    row(got(did.spare||spare>=8),'Spare gear',spare?spare+' read':'',did.spare||spare>=8?'':'Tap items in your bag worth comparing, then tick this'),...SHOTS.map(([k,n,t])=>row(got(did[k]),n,'',did[k]?'':t))];
-  extra[2].act='spare';SHOTS.forEach(([k],i)=>extra[3+i].act=k);
+  const spare=(mine?S.items.filter(p=>p.kind==='gear'&&!p.on).length:0)+scan.gear.filter(g=>!g.worn&&g.kind!=='weapon').length,did=misc();
+  const extra=[row(got(did.spare||spare>=8),'Boss gear',spare?spare+' read':'',did.spare||spare>=8?'':'Open your boss equipment preset, tap each item that differs, then tick this'),...SHOTS.map(([k,n,t])=>row(got(did[k]),n,'',did[k]?'':t))];
+  extra[0].act='spare';SHOTS.forEach(([k],i)=>extra[1+i].act=k);
   return [['char','Character',char,'Open Character in the Pet Walkway and scroll the stats'],['gear','Equipment',gear,'Tap each item you wear'],['weapons','Weapons',weapons,'Open Weapon and scroll the list. Levels are T4 to T1'],['comps','Companions',comps,'Open Companion and scroll the list'],['arts','Artifacts',arts,'Tap each one'],['slots','Slot upgrades',slots,'In Enhance Equipment Slot, keep Scroll and Potential Options open and tap each item'],['misc','Misc',extra,'Other things I still need. Tap a circle to take that screenshot or tick it off']]
     .map(([id,name,rows,tip])=>{const n=rows.filter(r=>r.state==='ok').length;return {id,name,rows,tip,n,full:n===rows.length,any:rows.some(r=>r.state)}})}
 // Screenshots worth having in the report, each with its own line in the Misc section.
-const SHOTS=[['chapter','Highest chapter','Open the chapter screen, then tap the circle'],['fight','World Boss result','After a fight, with your damage showing'],['hero','Hero Power','The page with your ability lines']];
+const SHOTS=[['cbstats','Chapter Boss stats','Menu, Preset, Chapter, Chapter Boss, Expected Stats. Use Screenshot for the rest as you scroll'],['cbpre','Chapter Boss preset','The same page without the stats, so I see which gear and companions it uses'],['wbstats','World Boss stats','Menu, Preset, World Boss, Expected Stats'],['chapter','Highest chapter','The chapter screen showing how far you are'],['fight','World Boss result','After a fight, with your damage showing']];
 const MISC='boss-check-misc',misc=()=>{try{return JSON.parse(localStorage.getItem(MISC))||{}}catch{return {}}};
 const TICK='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8.4l2.7 2.7L12 5.6"/></svg>';
 function drawLive(pop){if(!dot.s)return;let d;if(pip){$('dot')?.remove();d=pip.document.querySelector('.live')}else{d=$('dot');if(!d){d=document.createElement('div');d.id='dot';document.body.append(d);if(!$('livecss')){const s=document.createElement('style');s.id='livecss';s.textContent=CSSLIVE;document.head.append(s)}}}
@@ -369,7 +371,7 @@ async function readPic(src,w,h){if(scan.busy)return;const my=scan,t0=performance
     if(kind==='comp'&&ws.mates){const L=ws.mates,fresh=[];my.compSeen??={};my.compNow=Math.max(...L.map(c=>c.i));my.compMiss=L.some(c=>c.own&&!c.lvl);for(const c of L){const old=my.compSeen[c.i];if(c.lvl||!c.own)my.compSeen[c.i]=1;if(!c.own||!c.tier)continue;let o=my.comps.find(x=>x.name===c.name&&x.tier===c.tier);if(!o)my.comps.push(o={name:c.name,tier:c.tier,lvl:0,on:false});o.grid=true;if(c.lvl&&!old)fresh.push(c);if(c.lvl&&!o.edited){o.seen??={};o.seen[c.lvl]=(o.seen[c.lvl]||0)+1;o.lvl=+Object.keys(o.seen).sort((a,b)=>o.seen[b]-o.seen[a])[0]}if(!o.edited)o.on=c.worn}
       got=L.map(c=>`${c.name} ${c.tier} ${c.own?'Lv.'+(c.lvl||'?')+(c.worn?' worn':''):'locked'}`);for(const t of [1,2,3,4]){const f=fresh.filter(c=>c.tier===t);if(f.length)feed(`${COMP_TIERS[t]}: ${f.map(c=>c.name+' '+c.lvl).join(', ')}`)}}
     else if(kind==='comp')my.compNow=0;
-    if(kind==='mate'){my.lastMate='';const c=ws.mate;if(c){let o=my.comps.find(x=>x.name===c.name&&x.tier===c.tier);const want=COMPANIONS[c.name][0],v=c.stats?.[want==='mainPct'?'main':want],read=v&&!c.low.includes(want)?{lvl:c.lvl,v}:null;got.push(`${c.name} (${COMP_TIERS[c.tier]}) Lv.${c.lvl}${c.worn?' worn':''}${read?` ${want}=${v}`:''}`);my.lastMate=`${c.name} Lv. ${c.lvl}`;
+    if(kind==='mate'){my.lastMate='';const c=ws.mate;if(c){let o=my.comps.find(x=>x.name===c.name&&x.tier===c.tier);const want=COMPANIONS[c.name][0],v=c.stats?.[want],read=v&&!c.low.includes(want)?{lvl:c.lvl,v}:null;got.push(`${c.name} (${COMP_TIERS[c.tier]}) Lv.${c.lvl}${c.worn?' worn':''}${read?` ${want}=${v}`:''}`);my.lastMate=`${c.name} Lv. ${c.lvl}`;
         if(!o){my.comps.push(o={name:c.name,tier:c.tier,lvl:c.lvl,on:c.worn});feed(`${c.name}, ${COMP_TIERS[c.tier]}, level ${c.lvl}`)}if(!o.edited)o.lvl=c.lvl;if(c.worn)o.on=true;if(read)o.read=read}}
     if(kind==='art'){my.lastArt='';for(const a of ws.arts){const A=ARTIFACTS.find(x=>x[0]===a.name),max=A[1]==='Legendary'?7:5,lvl=Math.min(max,a.lvl);let o=my.arts.find(x=>x.name===a.name);got.push(`${a.name} ${a.lvl}${a.worn?' worn':''}${a.stats?' '+JSON.stringify(a.stats):''}`);
         if(!o){my.arts.push(o={name:a.name,lvl,max,on:false,stats:{}});feed(`${a.name}, awakening ${lvl}${a.worn?', worn':''}${a.stats&&Object.keys(a.stats).length?': '+statBit(a.stats):''}`)}if(!o.edited)o.lvl=lvl;if(a.worn)o.on=true;if(a.stats)o.stats=a.stats;if(a.open){my.lastArt=a.name;o.open=true}}

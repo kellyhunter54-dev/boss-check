@@ -137,6 +137,7 @@ const Scan = (() => {
       // "8 8" next to each other can be read as one 88 when the change equals the value.
       const tw=String(val).match(/^(\d{1,2})\1$/);if(!o.worn&&tw&&/^(sl|acc|eva|tol)/.test(k)&&!ln.slice(i+1).some(x=>isNum(x.t))){val=+tw[1];low=true}
       if(o.kind==='weapon'&&k in o.stats){if(k==='atkPct')o.inv=val;continue}// the second Attack is the inventory one
+      if(/^sl\d$/.test(k)&&val>99){val=+String(val).slice(0,2);low=true}
       if(k==='atk'&&k in o.stats)o.subAtk=val;
       o.stats[k]=Math.round(((o.stats[k]||0)+val)*100)/100;if(low&&!o.low.includes(k))o.low.push(k)}
     return o}
@@ -175,10 +176,10 @@ const Scan = (() => {
       if(c&&!knows(c)){const b=popups(words,big.width,big.height)[0];if(b){b.x1=big.width*.585;const B={...whole(b),h:b.h*f,dark:true},near=(await k.recognize(prepare(src,w,h,B))).data.words||[];await recheck(k,src,w,h,B,near);const g=words.filter(q=>q.bbox.x0*f>=b.x0*f-2&&q.bbox.x1<=b.x1+2),wide=item(g),it=item(near);c.stats={...it?.stats,...wide?.stats};c.low=[...(wide?.low||it?.low||[])]}}
       known={kind,w,h,area:{x0:w*.6,x1:w*.98,y0:h*.03,y1:h*.21}}}
     else if(kind==='slot'){words.slot=await enhance(k,src,w,h,words,f);known={kind,w,h,area:{x0:w*.21,x1:w*.93,y0:h*.18,y1:h*.94}}}
-    else if(kind==='item'||kind==='weps'){const P=popups(words,big.width,big.height).map(b=>({...whole(b),h:b.h*f}));words.items=[];for(const b of P){b.dark=true;const bag=words.find(q=>/^inventory$/i.test(q.text)&&q.bbox.x0*f>=b.x0-2&&q.bbox.x0*f<b.x0+b.h*4&&q.bbox.y0*f>b.y0+(b.y1-b.y0)*.4),full=b.y1;if(bag)b.y1=bag.bbox.y0*f-b.h*.3;const near=(await k.recognize(prepare(src,w,h,b))).data.words||[];await recheck(k,src,w,h,b,near);words.near=(words.near||[]).concat(near);let it=item(near);
+    else if(kind==='item'||kind==='weps'){const pre=/presetsettings/.test(joined(words));const P=popups(words,big.width,big.height).map(b=>({...whole(b),h:b.h*f}));words.items=[];for(const b of P){b.dark=true;const bag=words.find(q=>/^inventory$/i.test(q.text)&&q.bbox.x0*f>=b.x0-2&&q.bbox.x0*f<b.x0+b.h*4&&q.bbox.y0*f>b.y0+(b.y1-b.y0)*.4),full=b.y1;if(bag)b.y1=bag.bbox.y0*f-b.h*.3;const near=(await k.recognize(prepare(src,w,h,b))).data.words||[];await recheck(k,src,w,h,b,near);words.near=(words.near||[]).concat(near);let it=item(near);
         // The first, wider look often has the cleaner name, and can fill in a line the close look missed.
         const g=words.filter(q=>q.bbox.x0*f>=b.x0&&q.bbox.x1*f<=b.x1+2&&q.bbox.y0*f>=b.y0&&q.bbox.y1*f<=full),o=item(g);if(!it){it=o;if(!it)continue}else if(o){if(o.name&&(!it.name||o.nameC>it.nameC))it.name=o.name;for(const q of ['slot','rarity','tier','lvl','inv'])it[q]||=o[q];if(it.slot)it.kind='gear';for(const q in o.stats)if(it.stats[q]==null&&!o.low.includes(q)){it.stats[q]=o.stats[q];it.low.push(q)}}
-        it.kind=it.slot?'gear':bag||it.kind==='weapon'||o?.kind==='weapon'?'weapon':'gear';if(it.kind==='weapon'){it.inv||=o?.inv;if(o?.name&&o.nameC>70*o.name.length)it.name=o.name}if(Object.keys(it.stats).length)words.items.push(it)}
+        it.kind=it.slot?'gear':bag||it.kind==='weapon'||o?.kind==='weapon'?'weapon':'gear';if(it.kind==='weapon'){it.inv||=o?.inv;if(o?.name&&o.nameC>70*o.name.length)it.name=o.name}if(pre){it.worn=false;it.preset=true}if(Object.keys(it.stats).length)words.items.push(it)}
       if(kind==='weps'||words.items.some(i=>i.kind==='weapon')){kind=words.kind='weps';words.weps=await weapons(k,src,w,h);const q=words.weps?.s||w/2000;known={kind,w,h,pop:P[0]&&box(P),ink:P[0]&&text(src,box(P)),area:{x0:w-640*q,x1:w-105*q,y0:h*.17,y1:h*.83}}}
       else if(P.length)known={kind,w,h,area:box(P.map(b=>({...b,y0:b.y0+(b.y1-b.y0)*.12})))}}
     else if(kind==='art'){words.arts=artifacts(words,arts);const p=words.arts.pot,a=words.arts.find(a=>a.open);if(p&&a){const B={...whole(p),h:p.h*f*.8},near=(await k.recognize(prepare(src,w,h,B))).data.words||[],F=flat(near),H=p.h*f*Math.min(4,Math.max(1,44/B.h)),more=potential(F,H,{},60);words.near=near;for(const q in more)a.stats[q]??=more[q]}
