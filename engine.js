@@ -38,16 +38,8 @@ function finish(s,boss){
     if(k==='ring'){if(s.critRate<100)s.critRate+=v;else s.skill+=40*m}
   }
   s.atk=Math.max(0,s.flat)*mult(s.atkPct)*mult(s.atkMul);
-  if(s.buffs)for(const k in s.buffs){const v=s.buffs[k];
-    if(k==='atk')s.atk*=v;else if(k==='final')s.final=(mult(s.final)*v-1)*100;
-    else if(CAP[k]&&v>0)s[k]=addCap(s[k],v,CAP[k]);else s[k]+=v}
   return s;
 }
-// What battle adds on top of the town stats: passive skills, buffs and artifact effects not already counted.
-function battleBuffs(town,battle){const b={};for(const k in STATS){if(['main','sub','atkPct'].includes(k)||battle[k]==null||battle[k]==='')continue;const v=+battle[k],t=+town[k]||0;
-    if(k==='atk'){if(t&&v)b.atk=v/t}else if(k==='final')b.final=mult(v)/mult(t);
-    else if(CAP[k])b[k]=v>=t?(v-t)/(1-t/CAP[k]||1):v-t;else if(v!==t)b[k]=v-t}
-  return b}
 // Damage per second for each 100% of skill damage thrown per second.
 function power(s,boss,f){
   const def=5000/(boss.def*(1-Math.min(100,s.pen)/100)+6000), cr=Math.max(0,Math.min(100,s.critRate))/100, w=f.basicShare/100;

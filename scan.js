@@ -12,7 +12,7 @@ const Scan = (() => {
     'Main Stat Per Level':'mainLv','Main Stat Per Levels':'main4','MP Recovery Per Sec':'mpRec','EXP Gain':'exp','Meso Drop':'meso','STR':'str','DEX':'dex','INT':'int','LUK':'luk',
     'Damage Taken Increase':null,'HP Recovery Per Sec':null,'HP Recovery':null,'MP Recovery':null,'Speed':null,'Item Drop Rate':null
   };
-  const SLOT_WORDS = {Hat:'Hat',Cap:'Hat',Helmet:'Hat',Top:'Top',Clothes:'Top',Overall:'Top',Bottom:'Bottom',Pants:'Bottom',Gloves:'Gloves',Glove:'Gloves',Shoes:'Shoes',Cape:'Cape',Belt:'Belt',Shoulder:'Shoulder',Pauldron:'Shoulder',Ring:'Ring 1',Necklace:'Necklace',Pendant:'Necklace',Eye:'Eye accessory',Earrings:'Earrings',Face:'Face accessory'};
+  const SLOT_WORDS = {Hat:'Hat',Cap:'Hat',Helmet:'Hat',Top:'Top',Clothes:'Top',Overall:'Top',Bottom:'Bottom',Pants:'Bottom',Gloves:'Gloves',Glove:'Gloves',Shoes:'Shoes',Cape:'Cape',Belt:'Belt',Shoulder:'Shoulder',Pauldron:'Shoulder',Ring:'Ring',Pocket:'Pocket',Necklace:'Necklace',Pendant:'Necklace',Eye:'Eye accessory',Earrings:'Earrings',Face:'Face accessory'};
   const PLAIN = ['atk','main','sub','acc','hp','mp','def','eva','tol','tolIgn','targets','cdSec','sl1','sl2','sl3','sl4','slAll','cp','str','dex','int','luk','mainLv','mpRec'];
   const UNIT = {k:1e3,m:1e6,b:1e9,t:1e12,aa:1e15,ab:1e18,ac:1e21,ad:1e24};
   const norm = s => s.toLowerCase().replace(/\b([1-4])(st|nd|rd|th)\b/g,(m,d)=>['','first','second','third','fourth'][d]).replace(/[^a-z]/g,'');
@@ -105,59 +105,76 @@ const Scan = (() => {
   function detect(ws){const t=joined(ws);
     if(/playerinfo/.test(t))return 'player';
     if(/equippedartifact|artifactresonance|resonanceamplification/.test(t))return 'art';
+    if(/summoningeffect|successionrate/.test(t)&&!/maincompanion/.test(t)&&ws.some(w=>/^\((1st|2nd|3rd|4th)\)$/i.test(w.text.trim())))return 'mate';
     if(/maincompanion|subcompanion/.test(t))return 'comp';
     if(/onequipeffect/.test(t))return 'item';
     if(/maplerank|specialstat/.test(t)&&panel(rows(tidy(ws)),LABELS))return 'char';
     return ''}
-  const RAR=/^(normal|rare|epic|unique|legendary|mystic|ancient)\+?$/i;
+  const RAR=/^(normal|rare|epic|unique|l?egendary|mystic|ancient)\+?$/i;
   const flat=ws=>tidy(ws).map(w=>({t:w.text.trim(),c:w.confidence,x0:w.bbox.x0,x1:w.bbox.x1,y0:w.bbox.y0,y1:w.bbox.y1,h:w.bbox.y1-w.bbox.y0,m:(w.bbox.y0+w.bbox.y1)/2})).filter(w=>w.t);
   function match(text,L=LABELS){const s=norm(text);if(s.length<2)return null;const b=Object.keys(L).map(k=>[k,dist(s,norm(k)),norm(k).length]).sort((a,b)=>a[1]-b[1]||b[2]-a[2])[0];return b[1]<=Math.floor(b[2]/6)?b[0]:null}
   const line=(ws,y,h)=>ws.filter(w=>Math.abs(w.m-y)<h*.5).sort((a,b)=>a.x0-b.x0);
   // Item pop-ups: every "On-Equip Effect" heading is one item. The one marked Equipped is what is worn.
   function popups(ws,w,h){const F=flat(ws),heads=F.filter(a=>/^on.?equip$/i.test(a.t)&&F.some(b=>/^effect/i.test(b.t)&&Math.abs(a.m-b.m)<a.h&&b.x0>a.x1&&b.x0-a.x1<a.h*3)).sort((a,b)=>a.x0-b.x0);
-    return heads.map((a,i)=>{const H=a.h,n=heads[i+1];return {x0:Math.max(0,a.x0-H),x1:Math.min(w,n?n.x0-H*1.1:i?a.x0+(a.x0-heads[i-1].x0)*.965:a.x0+H*23),y0:Math.max(0,a.m-H*14),y1:Math.min(h,a.m+H*17),h:H*.85}})}
+    return heads.map((a,i)=>{const H=a.h,n=heads[i+1],e=F.find(b=>/^effect/i.test(b.t)&&Math.abs(a.m-b.m)<a.h&&b.x0>a.x1&&b.x0-a.x1<a.h*3),wide=Math.max(H*23,(e.x1-a.x0)*2.85);return {x0:Math.max(0,a.x0-H),x1:Math.min(w,n?n.x0-H*1.1:i?a.x0+(a.x0-heads[i-1].x0)*.965:a.x0+wide),y0:Math.max(0,a.m-H*14),y1:Math.min(h,a.m+H*17),h:H*.85}})}
   function item(ws,labels={}){const F=flat(ws),a=F.find(w=>/^on.?equip$/i.test(w.t));if(!a)return null;const H=a.h,L={...LABELS,...labels},o={kind:'gear',stats:{},low:[],worn:F.some(w=>/^equipped$/i.test(w.t)&&w.m<a.m)};
     ['1st','2nd','3rd','4th'].forEach((n,i)=>{for(const t of ['Job Skill Level','Job Skill Lv'])L[n+' '+t]='sl'+(i+1)});
-    const r=F.find(w=>RAR.test(w.t)&&w.m<a.m);if(r){o.rarity=r.t.replace('+','');const type=F.filter(w=>w.m>r.m-H*.6&&w.m<r.m+H*1.9&&w.x0>=r.x0-H*.4&&w!==r&&/[a-z]{3}/i.test(w.t)&&!/^equipped$/i.test(w.t)&&w.x0<r.x0+H*11).sort((p,q)=>Math.abs(p.m-q.m)<H*.5?p.x0-q.x0:p.m-q.m).map(w=>w.t).join(' ');o.type=type;
-      for(const k in SLOT_WORDS)if(new RegExp('\\b'+k,'i').test(type)){o.slot=SLOT_WORDS[k];break}
+    const r=F.find(w=>RAR.test(w.t)&&w.m<a.m);if(r){o.rarity=/egendary/i.test(r.t)?'Legendary':r.t.replace('+','');const type=F.filter(w=>w.m>r.m-H*.6&&w.m<r.m+H*1.9&&w.x0>=r.x0-H*.4&&w!==r&&(/[a-z]{3}/i.test(w.t)||w.t==='2')&&!/^equipped$/i.test(w.t)&&w.x0<r.x0+H*11).sort((p,q)=>Math.abs(p.m-q.m)<H*.5?p.x0-q.x0:p.m-q.m).map(w=>w.t).join(' ');o.type=type;
+      for(const k in SLOT_WORDS){const m=type.match(new RegExp('\\b'+k+'\\b(\\s*2\\b)?','i'));if(m){o.slot=SLOT_WORDS[k]+(m[1]&&/ring|necklace/i.test(k)?' 2':'');break}}
       const up=F.filter(w=>w.m<r.m-H*1.2&&w.m>r.m-H*5&&w.c>35&&/^[a-z'’\-]{2,}$/i.test(w.t));if(up.length){const y=Math.max(...up.map(w=>w.m));const nm=line(up,y,H);o.name=nm.map(w=>w.t.replace(/^vv/i,'W')).map(t=>t[0].toUpperCase()+t.slice(1)).join(' ');o.nameC=nm.reduce((t,w)=>t+w.c*w.t.length,0)}}
-    const top=F.filter(w=>w.m<a.m);o.tier=+(top.filter(w=>/^T[1-4]$/.test(w.t)&&(!r||w.x0>=r.x0-H*.5)).map(w=>w.t[1])[0]||0);o.lvl=+((top.map(w=>w.t).join(' ').match(/Lv[.,]?\s?(\d{1,3})(?!\S*[\])])/)||[])[1]||0);
-    const end=F.find(w=>/^(dismantle|equip)$/i.test(w.t)&&w.m>a.m+H*2)?.m??1e9,done=new Set();
+    const top=F.filter(w=>w.m<a.m);o.tier=+(top.filter(w=>/^T[1-4]$/.test(w.t)&&(!r||w.x0>=r.x0-H*.5)).map(w=>w.t[1])[0]||0);
+    // The level is under the rarity. The copy on the item's picture is too small to trust.
+    const lvs=top.map((w,i)=>{const m=w.t.match(/^L[vy][.,]?(\d{1,3})?(\/\d+)?$/i);if(!m)return null;const n=m[1]||top.find(q=>q!==w&&/^\d{1,3}(\/\d+)?$/.test(q.t)&&Math.abs(q.m-w.m)<H*.5&&q.x0>w.x1-2&&q.x0-w.x1<H)?.t;return n?{v:parseInt(n),x:w.x0,m:w.m}:null}).filter(q=>q&&q.v>0&&q.v<=200&&(!r||q.x>=r.x0-H*1.3&&q.m>r.m));o.lvl=lvs.sort((p,q)=>q.m-p.m)[0]?.v||0;
+    const own=F.find(w=>/^inventory$/i.test(w.t)&&w.m>a.m+H&&Math.abs(w.x0-a.x0)<H*2);if(!o.slot&&(own||F.some(w=>/^awakening$/i.test(w.t)&&w.m<a.m)))o.kind='weapon';
+    const end=own?own.m:F.find(w=>/^(dismantle|equip)$/i.test(w.t)&&w.m>a.m+H*2)?.m??1e9,done=new Set();
+    if(own){const ln=F.filter(w=>w.m>own.m+H&&w.m<own.m+H*5),n=ln.find(w=>/^attack$/i.test(w.t)),v=n&&ln.find(w=>isNum(w.t)&&/%/.test(w.t)&&Math.abs(w.m-n.m)<H*.5);if(v)o.inv=number(v.t).v}
     for(const w of F.filter(w=>w.m>a.m+H&&w.m<end-H*.6&&/[a-z]{2}/i.test(w.t)&&!isNum(w.t)).sort((p,q)=>p.m-q.m)){const key=Math.round(w.m/(H*.8));if(done.has(key)||done.has(key-1)&&[...done.values()].length&&line(F,w.m,H).some(x=>x.used))continue;
       const ln=line(F,w.m,H),i=ln.findIndex(x=>isNum(x.t)&&!/^(1st|2nd|3rd|4th)$/i.test(x.t));ln.forEach(x=>x.used=1);done.add(key);if(i<1)continue;
       const name=match(ln.slice(0,i).filter(x=>/[a-z]{2}|^\d(st|nd|rd|th)$/i.test(x.t)).map(x=>x.t).join(' '),L);let k=name&&L[name];if(!k)continue;const v=valueAt(ln,i);let val=v.v,low=v.c<80;
       if(k==='atk'&&v.pc)k='atkPct';if(v.pc&&PLAIN.includes(k))continue;if(!v.pc&&!PLAIN.includes(k))low=true;
       // "8 8" next to each other can be read as one 88 when the change equals the value.
       const tw=String(val).match(/^(\d{1,2})\1$/);if(!o.worn&&tw&&/^(sl|acc|eva|tol)/.test(k)&&!ln.slice(i+1).some(x=>isNum(x.t))){val=+tw[1];low=true}
+      if(o.kind==='weapon'&&k in o.stats){if(k==='atkPct')o.inv=val;continue}// the second Attack is the inventory one
       o.stats[k]=Math.round(((o.stats[k]||0)+val)*100)/100;if(low&&!o.low.includes(k))o.low.push(k)}
-    return Object.keys(o.stats).length?o:null}
+    return o}
+  // Companion details: only the name, job and level are needed, the rest follows from those.
+  function mate(ws,all){const F=flat(ws),t=F.find(w=>/^[([]?(1st|2nd|3rd|4th)[)\]]?$/i.test(w.t));if(!t)return null;const H=t.h,ln=line(F,t.m,H*1.2).filter(w=>w.x1<=t.x0+2&&/[a-z]{2}/i.test(w.t)&&w.x0>t.x0-H*16).map(w=>w.t),s=norm(ln.join(''));
+    let name=all.map(n=>[n,dist(s.slice(-norm(n).length),norm(n)),norm(n).length]).filter(b=>b[1]<=Math.floor(b[2]/5)).sort((a,b)=>a[1]-b[1]||b[2]-a[2])[0]?.[0];
+    if(!name&&/lightning|icel/.test(s))name=all.find(n=>/^Ice/.test(n));if(!name&&/poison|firep/.test(s))name=all.find(n=>/^Fire/.test(n));
+    const lv=F.filter(w=>/^(L[vy][.,]?)?\d{1,2}\/\d{1,2}$/i.test(w.t)&&w.m>t.m&&w.m-t.m<H*5&&w.x0<t.x1).map(w=>w.t.match(/(\d+)\/(\d+)/)).find(m=>+m[1]&&+m[1]<=+m[2]);if(!name||!lv)return null;
+    return {name,tier:+t.t.match(/\d/)[0],lvl:+lv[1],max:+lv[2],worn:F.some(w=>/^(equipped|unequip)$/i.test(w.t))}}
   // Artifact window: the equipped list on the left, and the one that is open in the middle.
   function artifacts(ws,all){const F=flat(ws).filter(w=>w.c>45),hs=F.filter(w=>/[a-z]{4}/i.test(w.t)).map(w=>w.h).sort((a,b)=>a-b),H=hs[hs.length>>1]||24,out=[];
     const find=s=>{s=norm(s);return s.length<5?null:all.map(n=>[n,dist(s,norm(n)),norm(n).length]).sort((a,b)=>a[1]-b[1]).filter(b=>b[1]<=Math.floor(b[2]/5))[0]?.[0]||null};
     for(const st of F.filter(w=>/^stage$/i.test(w.t))){const ln=line(F,st.m,H*1.2),i=ln.indexOf(st),n=ln.slice(i+1).find(w=>/^\d{1,2}$/.test(w.t)&&w.x0-st.x1<H*5);if(!n)continue;
       const p=ln.slice(0,i).filter(w=>/^prop/i.test(w.t)).at(-1);if(!p)continue;const left=[];let x=p.x0;for(const w of ln.filter(w=>w.x1<=p.x0+2&&/[a-z]{2}/i.test(w.t)).reverse()){if(x-w.x1>H*7)break;left.unshift(w);x=w.x0}
       const text=left.map(w=>w.t).join(' '),lvl=+n.t;
-      if(/inventory/i.test(text)){const x0=left[0].x0-H,x1=n.x1+H,col=F.filter(w=>w.x0>x0&&w.x1<x1&&w.c>80&&/[a-z]{2}/i.test(w.t)&&w.m<st.m).sort((a,b)=>Math.abs(a.m-b.m)<H*.5?a.x0-b.x0:a.m-b.m).map(w=>w.t);
+      if(/inventory/i.test(text)){const x0=left.find(w=>/inventory/i.test(w.t)).x0-H*1.3,x1=n.x1+H,col=F.filter(w=>w.x0>x0&&w.x1<x1&&w.c>80&&/[a-z]{2}/i.test(w.t)&&w.m<st.m).sort((a,b)=>Math.abs(a.m-b.m)<H*.5?a.x0-b.x0:a.m-b.m).map(w=>w.t);
           const t=norm(col.slice(0,9).join(''));const name=[...all].sort((a,b)=>b.length-a.length).find(k=>t.includes(norm(k)));if(!name)continue;const stats={};
-          const pot=F.find(w=>/^potential$/i.test(w.t)&&w.x0>x0&&w.x1<x1&&w.m>st.m);if(pot)for(const r of F.filter(w=>RAR.test(w.t)&&w.c>70&&w.m>pot.m&&w.x0>x0&&w.x1<x1)){const q=line(F,r.m,H*1.2).filter(w=>w.x0>r.x1&&w.x1<x1),j=q.findIndex(w=>isNum(w.t));if(j<1||q[j].c<80)continue;const k=LABELS[match(q.slice(0,j).map(w=>w.t).join(' '))];if(k){const v=valueAt(q,j);stats[k==='atk'&&v.pc?'atkPct':k]=v.v}}
+          const pot=F.find(w=>/^potential$/i.test(w.t)&&w.x0>x0&&w.x1<x1&&w.m>st.m);if(pot){potential(F.filter(w=>w.x0>x0&&w.x1<x1&&w.m>pot.m+H&&w.m<pot.m+H*11),H,stats);out.pot={x0,x1,y0:pot.m+H,y1:pot.m+H*11,h:H}}
           out.push({name,lvl,stats,open:true})}
       else{const name=find(text);if(name)out.push({name,lvl,worn:true})}}
     return out}
+  function potential(F,H,stats,min=80){const seen=[];for(const n of F.filter(w=>isNum(w.t)&&w.c>=min)){if(seen.some(y=>Math.abs(y-n.m)<H*.6))continue;const q=line(F,n.m,H*1.2),j=q.indexOf(n);if(q.slice(0,j).some(w=>isNum(w.t)))continue;// a star with a number means that line is still locked
+    const t=match(q.slice(0,j).filter(w=>!RAR.test(w.t)&&/[a-z]{2}/i.test(w.t)&&w.c>60).map(w=>w.t).join(' ')),k=t&&LABELS[t];if(!k)continue;seen.push(n.m);const v=valueAt(q,j);if(v.v)stats[v.pc&&k==='atk'?'atkPct':v.pc&&k==='main'?'mainPct':k]=v.v}return stats}
   const box=(bs)=>({x0:Math.min(...bs.map(b=>b.x0)),x1:Math.max(...bs.map(b=>b.x1)),y0:Math.min(...bs.map(b=>b.y0)),y1:Math.max(...bs.map(b=>b.y1))});
-  // Reads one picture and says which window it was: char, player, item, art, comp or nothing.
-  async function read(src,w,h,arts=[],live=false){await lib();worker??=Tesseract.createWorker('eng',1).then(async k=>{await k.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1'});return k});
+  // Reads one picture and says which window it was: char, player, item, mate, art, comp or nothing.
+  async function read(src,w,h,arts=[],live=false,mates=[],knows=()=>true){await lib();worker??=Tesseract.createWorker('eng',1).then(async k=>{await k.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1'});return k});
     let k;try{k=await worker}catch(e){worker=null;throw e}
     if(known?.kind==='char'&&known.w===w&&known.h===h){const near=await list(k,src,w,h,known.B);if(near.area&&Math.abs(near.left-known.left)<known.B.h){known.area=near.area;near.kind='char';return near}}
     known=null;const big=prepare(src,w,h),f=1/big.s,words=(await k.recognize(big)).data.words||[],kind=detect(words);words.kind=kind;
     const whole=b=>({x0:b.x0*f,x1:b.x1*f,y0:b.y0*f,y1:b.y1*f});
     if(kind==='char'){const b=panel(rows(tidy(words)),LABELS),B={x0:b.x0*f,y0:b.y0*f,x1:Math.min(w,b.x1*f),y1:h,h:b.h*f},near=await list(k,src,w,h,B);near.cp=cpOf(words);near.kind='char';if(near.area)known={kind,w,h,B,area:near.area,left:near.left};return near}
-    if(kind==='item'){const P=popups(words,big.width,big.height).map(b=>({...whole(b),h:b.h*f}));words.items=[];for(const b of P){b.dark=true;const near=(await k.recognize(prepare(src,w,h,b))).data.words||[];await recheck(k,src,w,h,b,near);words.near=(words.near||[]).concat(near);const it=item(near);if(!it)continue;
+    if(kind==='mate'){const c=words.mate=mate(words,mates);
+      if(c&&!knows(c)){const b=popups(words,big.width,big.height)[0];if(b){b.x1=big.width*.585;const B={...whole(b),h:b.h*f,dark:true},near=(await k.recognize(prepare(src,w,h,B))).data.words||[];await recheck(k,src,w,h,B,near);const g=words.filter(q=>q.bbox.x0*f>=b.x0*f-2&&q.bbox.x1<=b.x1+2),wide=item(g),it=item(near);c.stats={...it?.stats,...wide?.stats};c.low=[...(wide?.low||it?.low||[])]}}
+      known={kind,w,h,area:{x0:w*.6,x1:w*.98,y0:h*.03,y1:h*.21}}}
+    else if(kind==='item'){const P=popups(words,big.width,big.height).map(b=>({...whole(b),h:b.h*f}));words.items=[];for(const b of P){b.dark=true;const bag=words.find(q=>/^inventory$/i.test(q.text)&&q.bbox.x0*f>=b.x0-2&&q.bbox.x0*f<b.x0+b.h*4&&q.bbox.y0*f>b.y0+(b.y1-b.y0)*.4),full=b.y1;if(bag)b.y1=bag.bbox.y0*f-b.h*.3;const near=(await k.recognize(prepare(src,w,h,b))).data.words||[];await recheck(k,src,w,h,b,near);words.near=(words.near||[]).concat(near);let it=item(near);
         // The first, wider look often has the cleaner name, and can fill in a line the close look missed.
-        const g=words.filter(q=>q.bbox.x0*f>=b.x0&&q.bbox.x1*f<=b.x1+2&&q.bbox.y0*f>=b.y0&&q.bbox.y1*f<=b.y1),o=item(g);
-        if(o){if(o.name&&(!it.name||o.nameC>it.nameC))it.name=o.name;for(const q of ['slot','rarity','tier','lvl'])it[q]||=o[q];for(const q in o.stats)if(it.stats[q]==null&&!o.low.includes(q)){it.stats[q]=o.stats[q];it.low.push(q)}}
-        words.items.push(it)}
-      if(P.length)known={kind,w,h,area:box(P.map(b=>({...b,y0:b.y0+(b.y1-b.y0)*.3})))}}
-    else if(kind==='art'){words.arts=artifacts(words,arts);known={kind,w,h,area:{x0:0,x1:w*.7,y0:h*.12,y1:h*.95}}}
+        const g=words.filter(q=>q.bbox.x0*f>=b.x0&&q.bbox.x1*f<=b.x1+2&&q.bbox.y0*f>=b.y0&&q.bbox.y1*f<=full),o=item(g);if(!it){it=o;if(!it)continue}else if(o){if(o.name&&(!it.name||o.nameC>it.nameC))it.name=o.name;for(const q of ['slot','rarity','tier','lvl','inv'])it[q]||=o[q];if(it.slot)it.kind='gear';for(const q in o.stats)if(it.stats[q]==null&&!o.low.includes(q)){it.stats[q]=o.stats[q];it.low.push(q)}}
+        it.kind=it.slot?'gear':bag||it.kind==='weapon'||o?.kind==='weapon'?'weapon':'gear';if(it.kind==='weapon'){it.inv||=o?.inv;if(o?.name&&o.nameC>70*o.name.length)it.name=o.name}if(Object.keys(it.stats).length)words.items.push(it)}
+      if(P.length)known={kind,w,h,area:box(P.map(b=>({...b,y0:b.y0+(b.y1-b.y0)*.12})))}}
+    else if(kind==='art'){words.arts=artifacts(words,arts);const p=words.arts.pot,a=words.arts.find(a=>a.open);if(p&&a){const B={...whole(p),h:p.h*f*.8},near=(await k.recognize(prepare(src,w,h,B))).data.words||[],F=flat(near),H=p.h*f*Math.min(4,Math.max(1,44/B.h)),more=potential(F,H,{},60);words.near=near;for(const q in more)a.stats[q]??=more[q]}
+      known={kind,w,h,area:{x0:0,x1:w*.7,y0:h*.12,y1:h*.95}}}
     else if(kind==='comp')known={kind,w,h,area:{x0:0,x1:w*.7,y0:h*.12,y1:h*.95}};
     else if(kind==='player')known={kind,w,h,area:{x0:w*.25,x1:w*.8,y0:h*.2,y1:h*.8}};
     else{known={kind:'',w,h,area:{x0:0,x1:w,y0:0,y1:h}};if(!live){const s=stats(words,{});if(s.length>4)words.kind='char'}}
@@ -168,10 +185,13 @@ const Scan = (() => {
     // Only the rows that were read, so the moving game behind the window never counts as scrolling.
     near.area=ys.length>1?{x0:B.x0+B.h*1.7,x1:B.x0+o.edge/S,y0:B.y0+(Math.min(...ys)-o.h*.6)/S,y1:B.y0+(Math.max(...ys)+o.h*.6)/S}:null;near.left=B.x0+(o.left||0)/S;return near}
   // A small grey copy of the list, to notice when it scrolls. The moving game around it is left out.
-  let tiny;function look(src,w,h){if(!known?.area||known.w!==w||known.h!==h)return null;const a=known.area;tiny??=Object.assign(document.createElement('canvas'),{width:96,height:128});const g=tiny.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(src,a.x0,a.y0,a.x1-a.x0,a.y1-a.y0,0,0,96,128);const d=g.getImageData(0,0,96,128).data,o=new Uint8Array(96*128);for(let i=0;i<o.length;i++)o[i]=(d[i*4]*3+d[i*4+1]*6+d[i*4+2])/10;return o}
-  const moved=(a,b)=>{if(!a||!b)return 255;let t=0;for(let i=0;i<a.length;i++)t+=Math.abs(a[i]-b[i]);return t/a.length};
+  let tiny;function look(src,w,h){if(!known?.area||known.w!==w||known.h!==h)return null;const a=known.area;if(known.kind==='item'||known.kind==='mate')return text(src,a);tiny??=Object.assign(document.createElement('canvas'),{width:96,height:128});const g=tiny.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(src,a.x0,a.y0,a.x1-a.x0,a.y1-a.y0,0,0,96,128);const d=g.getImageData(0,0,96,128).data,o=new Uint8Array(96*128);for(let i=0;i<o.length;i++)o[i]=(d[i*4]*3+d[i*4+1]*6+d[i*4+2])/10;return o}
+  // Item pop-ups all look alike and the game shows through them, so compare only the bright text.
+  let ink;function text(src,a){const W=384,H=512;ink??=Object.assign(document.createElement('canvas'),{width:W,height:H});const g=ink.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(src,a.x0,a.y0,a.x1-a.x0,a.y1-a.y0,0,0,W,H);const d=g.getImageData(0,0,W,H).data,o=new Float32Array(48*64);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,v=Math.min(d[i],d[i+1],d[i+2])-110;if(v>0)o[(y>>3)*48+(x>>3)]+=v}o.ink=1;return o}
+  const moved=(a,b)=>{if(!a||!b||a.length!==b.length)return 255;if(a.ink){let t=0,n=1;for(let i=0;i<a.length;i++){t+=Math.abs(a[i]-b[i]);n+=Math.max(a[i],b[i])}return t/n*100}let t=0;for(let i=0;i<a.length;i++)t+=Math.abs(a[i]-b[i]);return t/a.length};
     // Several readings of one stat: drop ones that only lost their first digits (70,128 for 170,128), then settle on a value.
-  function settle(seen,battle){let v=Object.keys(seen);const d=x=>String(x).replace(/\D/g,'');v=v.filter(a=>!v.some(b=>a!==b&&+b>+a&&d(b).endsWith(d(a))));
-    const n=v.map(Number).sort((a,b)=>a-b);return {v:battle?Math.round((n[0]+n.at(-1))*50)/100:+v.sort((a,b)=>seen[b]-seen[a]||b-a)[0],lo:n[0],hi:n.at(-1)}}
-  return {close:(a,b)=>!!a&&!!b&&dist(norm(a),norm(b))<=Math.ceil(norm(b).length/4),detect,item,artifacts,look,moved,settle,player,stats,slot,names,level,read,number,rows};
+  function settle(seen){let v=Object.keys(seen);const d=x=>String(x).replace(/\D/g,'');v=v.filter(a=>!v.some(b=>a!==b&&+b>+a&&d(b).endsWith(d(a))));
+    const n=v.map(Number).sort((a,b)=>a-b);return {v:+v.sort((a,b)=>seen[b]-seen[a]||b-a)[0],lo:n[0],hi:n.at(-1)}}
+  return {close:(a,b)=>!!a&&!!b&&dist(norm(a),norm(b))<=Math.ceil(norm(b).length/4),detect,item,mate,artifacts,look,moved,settle,player,stats,slot,names,level,read,number,rows};
 })();
