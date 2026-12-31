@@ -347,3 +347,7 @@ section>.head+.hab{margin-top:14px}
 @media(max-width:1100px){.eq.mesh{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:1101px) and (max-width:1300px),(max-width:980px){.eq .msh{grid-template-columns:minmax(0,1fr)}.eq .msh .hps{border-right:0;border-bottom:1px solid var(--line)}}
 .mesh .habc>header h3{height:56px}
+.mc{position:relative}.mc .clv{position:absolute;top:4px;left:4px;right:auto;height:22px;padding:0 5px;gap:4px;font-size:12.5px;line-height:20px;align-items:baseline}.mc .clv .wlv,.mc .clv .wlv:hover,.mc .clv .wlv:focus{width:calc(var(--n)*1ch + 3px);min-width:10px;height:20px;margin:0;text-align:left;font-size:13.5px;line-height:20px}.mc .clv.mx:not(:focus-within) span{display:none}.mc .clv.mx:not(:focus-within) .wlv{width:32px;color:color-mix(in srgb,var(--c) 70%,var(--ink));font-weight:700}
+.mc:not(.tall){min-height:64px;padding:28px 6px 9px;justify-content:flex-start}.mc.tall{min-height:98px;padding:30px 10px 12px;justify-content:center;gap:3px}.mc .mv,.mc.tall .mv{font-size:13px}.mc.tall b{max-width:100%}
+@media(max-width:760px){.mc:not(.tall){min-height:62px;padding:28px 2px 8px}.mc:not(.tall) .mv{font-size:11px}.mc:not(.tall) i{position:absolute;top:7px;right:8px;font-size:11.5px}.mc:not(.tall) .clv{left:1px;gap:3px;font-size:11.5px}}
+.mc.tall{padding:14px 10px}@media(max-width:600px){.mc:not(.tall) .mv{font-size:10px}}
