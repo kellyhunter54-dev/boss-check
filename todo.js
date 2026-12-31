@@ -11,6 +11,7 @@ const TODO=[
  ['Next',[
   ['DPS page','The first version is in: every buff on a timeline, hold or auto for each skill, and a button that finds the best timing. Click a skill to see its damage, the buffs behind it and what other moments would give. Next: test one of its plans in a real fight.'],
   ['Bahamut','Counted as hitting with the buffs you have at that moment, not the ones from its cast. To see it: cast it with every buff on and watch if its hits drop after they run out. Also count its hits: 7 is used now, one every 4 seconds, the first one 4 seconds after the cast.'],
+  ['How long each cast takes','Only the basic attack is known, about 1 a second. Every other skill is counted as taking just as long. Needs a video of each one cast by hand between Big Bangs.'],
   ['Genesis','Worth it only if the cast takes less than about 1.3 seconds. Needs its cast time from a video. It also never went off in the 31 seconds its page was showing in the first boss video, even though it was ready.'],
   ['All companion skills','Read them from one video that goes through each companion.'],
   ['World Boss test run','Prediction in Chapter Boss gear with the Night Lord: 142Qa in 60 seconds, 195Qa in 90, 268Qa in 120. Needs the real damage and how long a run lasts.'],
