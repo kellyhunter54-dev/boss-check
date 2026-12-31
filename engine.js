@@ -90,7 +90,7 @@ function bishopKit(s,f,opt={}){
   const skill=mult(s.skill),each={};
   if(c=use('Angel Ray',103,17))each['Angel Ray']=at('',4,680,.005)*(6*steps([[108,50]])+(lv>=122?6:0));
   if(c=use('Genesis',105,lv>=126?16.1:23))each.Genesis=at('',4,700,.005)*6*steps([[118,50]]);
-  if(c=use('Bahamut',115,lv>=138?56:80))each.Bahamut=at('',4,3500,.005)*steps([[130,50]])*30/4*(up(30,c)*T/30/used.Bahamut);
+  if(c=use('Bahamut',115,lv>=138?56:80))each.Bahamut=at('',4,3500,.005)*steps([[130,50]])*Array.from({length:used.Bahamut},(_,k)=>Math.min(BAH_HITS,Math.floor((T-k*c)/4))).reduce((t,x)=>t+x,0)/used.Bahamut;
   for(const n in each)parts[n]=each[n]/100*used[n]/T*skill;
   const all=Object.values(used).reduce((t,v)=>t+v,0),spent=all-(opt.free?used[opt.free]||0:0),basics=Math.max(0,speed*T-spent*KIT_CAST-(opt.lose||0))/T;
   const name=lv>=100?'Big Bang':'Shining Ray',one=lv>=100?at('',4,290,.004)*steps([[102,10],[106,11],[116,12],[120,13],[128,14],[132,15]])*(lv>=136?6:5):at('',3,80,.004)*steps([[62,10],[66,11],[76,12],[80,13],[88,14],[92,15]])*(lv>=96?6:5),plus=(lv>=100?[111,124]:[71,84]).filter(x=>lv>=x).length*10;

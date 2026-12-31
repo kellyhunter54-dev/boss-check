@@ -48,7 +48,7 @@ function fightSim(s,boss,f,plan={},T=60,detail=true){
     else add(bangName,u*mult(B+bangBoss)*bang*mult(e.basic));
     if(struck){add('Triumph Feather',u*mult(B)*feather*mult(e.skill)*(1-asleep)*dt/(1+(1/fp-.5)/sp));proc()}
     // Bahamut hits with the buffs you have at that moment. It does not keep the ones from its cast, unlike the companion.
-    const b=by.Bahamut;if(b&&b.tick&&b.tick<=t&&b.tick<=b.from+28.01){add('Bahamut',u*mult(B)*bah*mult(e.skill));b.tick+=4}
+    const b=by.Bahamut;if(b&&b.tick&&b.tick<=t&&b.tick<=b.from+4*BAH_HITS+.01){add('Bahamut',u*mult(B)*bah*mult(e.skill));b.tick+=4}
     if(detail){if(!e.full||mp<s.mp*MP_LOW[0]/100){if(s.mp&&mp<s.mp*MP_LOW[0]/100){const l=low.at(-1);l&&t-l[1]<1.2?l[1]=t+dt:low.push([t,t+dt])}}mpLine.push([t,s.mp?mp/s.mp:1])}
     mp=Math.max(0,mp-MP_USE.Bishop+(s.mpRec||0)*dt);t+=dt;mateTo(t);n++}
   return {total,kill,parts,line,casts,spans,low,mpLine,drinks,left:Math.max(0,1-total/boss.hp)}}

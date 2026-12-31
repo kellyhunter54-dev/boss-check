@@ -295,6 +295,8 @@ const SKILL_NODES=[[12, "Energy Bolt - Damage", "Energy Bolt damage +15%"],
 [138, "Bahamut - Reuse", "Decreases the Bahamut cooldown by 30% (80s → 56s)"]];
 
 // A summoned companion: seconds into a boss fight before the button works, seconds it stays, seconds until the next summon, and from which levels a 4th job one gains 25% Final Damage each. Read in Kelly's game.
+// Bahamut: hits in its 30 seconds, one every 4 seconds. From Kelly, she will test it.
+const BAH_HITS=7;
 const COMP_READY=7,COMP_OUT=[30,90],COMP_FINAL=[[5,25],[8,25],[10,25]];
 // Attack Succession Rate: the share of your Attack a 4th job companion fights with, by its level. Only level 4 has been read.
 const COMP_RATE={4:72};
