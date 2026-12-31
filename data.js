@@ -150,6 +150,11 @@ const SPECIAL={speed:7,critRate:10,min:11,max:11,acc:23,critDmg:20,normal:20,bos
 // Every Hero Power promotion gives 10% Max HP and some main stat: the promotion screen shows 0 to 100 main stat and 0% to 10% Max HP at stage 1.
 // Going to stage 5 shows 300 to 500 main stat and 30% to 40%. Stage 3 sits between 100 and 300. Stage 8 is what a full sheet leaves. HERO_GUESS lists the stages nobody has seen yet.
 const heroHp=n=>10*Math.max(0,n-1),HERO_MAIN={1:0,2:100,3:200,4:300,5:500,6:800,7:1100,8:1500,9:2000},HERO_GUESS=[3,6,7,9];
+// What each Hero Power stage lets you raise: [start, one level adds, levels]. A stage starts where the last one topped out. Stage 2 and stage 8 were seen in the game, the rest is from maplestoryidle.info and joins up with both.
+// Stage 9 starts where 8 ends. How far it goes is not known yet, so it has no top.
+const HERO_LV=[0,10,15,20,30,40,60,80,100],HERO_ACC=[0,0,0,0,10,15,20,25,30],HERO_STEP=[0,10,15,20,30,40,50,60,70];
+const heroCap=(k,st)=>{const from={atk:1,hp:1,def:1,main:2,damage:3,acc:4}[k];if(!from||!(st>=from))return null;const step=s=>k==='atk'||k==='def'?HERO_STEP[s]:k==='hp'?HERO_STEP[s]*20:k==='main'?10:k==='damage'?.3:1,lv=k==='acc'?HERO_ACC:HERO_LV,r=v=>Math.round(v*10)/10;let lo=0;for(let s=from;s<Math.min(st,9);s++)lo+=step(s)*lv[s];return {lo:r(lo),step:lv[st]?step(st):0,hi:lv[st]?r(lo+step(st)*lv[st]):Infinity}};
+const heroFit=(k,v,st)=>{const c=heroCap(k,st);if(!c)return 0;v=Math.min(c.hi,Math.max(c.lo,+v||0));return c.step?Math.round((c.lo+Math.round((v-c.lo)/c.step+1e-9)*c.step)*10)/10:v};
 // Maple Rank follows from the level: 5 points a level from level 2, stage 1 takes 20 of them and every later stage 25.
 // Each stage has 10 levels of main stat, 5 of Defense and 10 of HP (stage 1: 5 of HP). From stage 11 on a level gives 5 x stage - 25 main stat,
 // 3 times that in Defense and 50 times that in HP, seen in the game at stages 11, 15, 16, 18, 19, 21, 23 and 24. Stages 1 and 6 were seen too.
