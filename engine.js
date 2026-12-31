@@ -68,14 +68,18 @@ function bishopKit(s,f,opt={}){
   const lv=f.lv,T=Math.max(1,f.T||60),L=j=>skillLv(j,lv,s),at=(n,j,b,m)=>Math.floor(skillAt(n,b,m,L(j))*10+1e-6)/10,long=mult(s.buffDur||0);
   const cool=c=>Math.max(1,c*(1-Math.min(100,s.cdPct||0)/100)-(s.cdSec||0)),casts=c=>Math.floor((T-1e-9)/c)+1,up=(d,c)=>{const n=casts(c);return ((n-1)*Math.min(d,c)+Math.min(d,c,T-(n-1)*c))/T};
   const used={},use=(name,from,cd)=>{if(lv<from||opt.skip===name||f.off&&f.off.includes(name))return 0;const c=cool(cd);used[name]=casts(c);return c};
+  // How much of the time MP is under a limit: it empties evenly until the next potion.
+  const spent12=MP_USE.Bishop*mult(Math.min(CAP.speed,s.speed))*MP_POTION,under=p=>s.mp>0?Math.max(0,1-s.mp*(1-p/100)/spent12):0,low=under(MP_LOW[0]),half=under(MP_LOW[1]);
   let atk=0,dmg=0,bossUp=0,fin=1,haste=0,c;
-  if(c=use('Nimble Feet',1,60))haste=15*up(15*long,c);
+  if(lv>=75){const e=at('',3,15,.003);fin*=1-low*(1-1/mult(e))}
+  if(lv>=49)haste-=7*half;
+  if(c=use('Nimble Feet',1,60))haste+=15*up(15*long,c);
   if(c=use('Magic Guard',15,lv>=21?21:30))atk+=at('',1,12,.004)*up(15*long,c);
   if(c=use('Heal',38,18))atk+=at('',2,10,.004)*up(10*(lv>=39?1.5:1),c);
   if(c=use('Bless',40,24))atk+=at('',2,16,.004)*up(15*(1+(lv>=44?.3:0)+(s.buffDur||0)/100),c);
   if(c=use('Holy Fountain',66,30))bossUp+=lv>=68?10*up(40,c):0;
   if(c=use('Holy Magic Shell',69,27))atk+=at('',3,15,.004)*up(22*long,c);
-  if(c=use('Advanced Blessing',107,26))fin*=1+(at('',4,7,.004)+(lv>=113?4:0))/100*up(20*long,c);
+  if(c=use('Advanced Blessing',107,26))fin*=1+(at('',4,7,.004)+(lv>=113?4*(1-half):0))/100*up(20*long,c);
   if(c=use('Infinity',110,30)){const d=Math.min(15*long,c),ramp=d<10?d/2:10-50/d;fin*=1+(at('',4,15,.004)+ramp)/100*up(d,c)}
   if(lv>=90)dmg+=25*up(14*(lv>=98?1.5:1),28);
   if(lv>=120)fin*=1+5*at('',4,3,.003)/100;
@@ -95,7 +99,9 @@ function bishopKit(s,f,opt={}){
   // Triumph Feather: a chance on every attack, once a second at most on the same target. After that second it waits for the next attack, half an attack away on average.
   const hits=basics+all/T,p=.35+(lv>=78?.1:0);if(hits>0)parts['Triumph Feather']=at('',3,150,.004)*steps([[73,50]])*(lv>=104?3:2)/100*mult(lv>=100?at('Maple Warrior',4,50,.05):0)*skill/(1+(1/p-.5)/hits)*awake(T,hits);
   let total=0;for(const n in parts){parts[n]*=buffs;total+=parts[n]}
-  return {total,parts,used,speed,basics,buffs}}
+  // The companion keeps the buffs you have at the moment it is summoned, seen in a video where yours ran out and its hits did not drop. Counted as summoned with every Attack and Final Damage buff on, Infinity halfway up.
+  const on=(n,v)=>used[n]?v:0,peak=mult(s.atkMul+on('Magic Guard',at('',1,12,.004))+on('Heal',at('',2,10,.004))+on('Bless',at('',2,16,.004))+on('Holy Magic Shell',at('',3,15,.004)))/mult(s.atkMul)*mult(on('Advanced Blessing',at('',4,7,.004)+(lv>=113?4:0)))*mult(on('Infinity',at('',4,15,.004)+5))*mult(s.boss+bossUp)/mult(s.boss);
+  return {total,parts,used,speed,basics,buffs,peak}}
 // How many seconds one cast may take before a plain basic attack would have done more.
 function kitWorth(s,f){const full=bishopKit(s,f),T=Math.max(1,f.T||60),o={};for(const n in full.used){const a=bishopKit(s,f,{free:n}).total,b=bishopKit(s,f,{skip:n}).total,one=(a-bishopKit(s,f,{free:n,lose:1}).total);if(one>0)o[n]=(a-b)/full.used[n]/one/full.speed}return o}
 // The summoned companion. It fights with a share of your Attack and all your other stats, attacks as often as you do, and every other skill takes it one attack.
@@ -109,9 +115,9 @@ function mateKit(s,boss,f,k){
   const auto=K.auto[0]*K.auto[1]*Math.max(0,hits-casts),[g,top]=K.grow,grow=w<=top?g*w/2:g*(top-top*top/2/w),fin=mult(grow)*COMP_FINAL.reduce((t,[l,v])=>M.lvl>=l?t*mult(v):t,1);
   const d=x=>5000/(boss.def*x*(1-Math.min(100,s.pen)/100)+6000),weak=(1+share(K.area[1],K.area[2])*(mult(s.taken+K.area[0])/mult(s.taken)-1))*(1+share(K.defCut[1],K.defCut[2])*(d(1-K.defCut[0]/100)/d(1)-1));
   const more=weak*mult(s.boss+K.boss)/mult(s.boss);
-  return {name:M.name,total:(auto*mult(s.basic)+skill*mult(s.skill))/100*M.rate/100*fin*k.buffs*more/T,help:1+out/T*(more-1),out}}
+  return {name:M.name,total:(auto*mult(s.basic)+skill*mult(s.skill))/100*M.rate/100*fin*k.peak*more/T,help:1+out/T*(more-1),out}}
 // Everything thrown at the boss: your part and the companion's.
-function thrownOf(s,boss,f){const w=f.basicShare/100,k=f.kit?bishopKit(s,f):{speed:mult(Math.min(CAP.speed,s.speed)),buffs:1,parts:null,total:(w*mult(s.basic)+(1-w)*mult(s.skill))*mult(Math.min(CAP.speed,s.speed))},m=mateKit(s,boss,f,k);
+function thrownOf(s,boss,f){const w=f.basicShare/100,k=f.kit?bishopKit(s,f):{speed:mult(Math.min(CAP.speed,s.speed)),buffs:1,peak:1,parts:null,total:(w*mult(s.basic)+(1-w)*mult(s.skill))*mult(Math.min(CAP.speed,s.speed))},m=mateKit(s,boss,f,k);
   // Other classes still count one attack as 1 here and get their skill amount later, so the companion is put on the same scale.
   if(!m)return {...k,mate:null};const c=f.kit?1:1/f.one,parts=k.parts&&{...Object.fromEntries(Object.entries(k.parts).map(([n,v])=>[n,v*m.help])),[m.name+' companion']:m.total};
   return {...k,parts,mate:m,total:k.total*m.help+m.total*c}}

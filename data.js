@@ -105,6 +105,8 @@ const ARTIFACTS = [
 ['Shiny Watch','Legendary','Final Damage 2%','Attack +10%, and your companion gains Final Damage over time',[['atkMul',10]],'The companion part is not counted.'],
 ["Mummydog's Bandages",'Legendary','Defense 10%','Attack +12% until you drop below 50% HP',[['atkMul',12]]]
 ];
+// MP in a boss fight, read from Kelly's videos: a Bishop spends about 490 for every attack or cast, and a potion fills it up every 12 seconds. Below 35% Element Amplification stops, below 50% Advanced Blessing loses 4% and MP Eater its 7% Attack Speed.
+const MP_USE={Bishop:490},MP_POTION=12,MP_LOW=[35,50];
 // Seconds you get for a boss, read in the game. Any boss not here uses the time you type.
 const LIMIT={c35:69};
 // Chapter bosses: name, HP, Evasion. Defense is 1,000 for chapters 1 to 3, then 2,000 rising 50 per chapter.
