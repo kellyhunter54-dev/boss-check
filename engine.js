@@ -50,11 +50,49 @@ function finish(s,boss){
   return s;
 }
 // Damage per second for each 100% of skill damage thrown per second.
+// Bishop's own skills in a fight, on one target. Everything is per second, with 1 for each 100% of damage thrown.
+// One basic attack a second without Attack Speed, and every other skill takes as long as one basic attack. Both are placeholders until they are timed in the game.
+// opt.skip leaves a skill out, opt.free casts it without losing any time: together they give how long a cast may take before it costs damage.
+const KIT_CAST=1;
+function bishopKit(s,f,opt={}){
+  const lv=f.lv,T=Math.max(1,f.T||60),L=j=>skillLv(j,lv,s),at=(n,j,b,m)=>Math.floor(skillAt(n,b,m,L(j))*10+1e-6)/10,long=mult(s.buffDur||0);
+  const cool=c=>Math.max(1,c*(1-Math.min(100,s.cdPct||0)/100)-(s.cdSec||0)),casts=c=>Math.floor((T-1e-9)/c)+1,up=(d,c)=>{const n=casts(c);return ((n-1)*Math.min(d,c)+Math.min(d,c,T-(n-1)*c))/T};
+  const used={},use=(name,from,cd)=>{if(lv<from||opt.skip===name)return 0;const c=cool(cd);used[name]=casts(c);return c};
+  let atk=0,dmg=0,bossUp=0,fin=1,haste=0,c;
+  if(c=use('Nimble Feet',1,60))haste=15*up(15*long,c);
+  if(c=use('Magic Guard',15,lv>=21?21:30))atk+=at('',1,12,.004)*up(15*long,c);
+  if(c=use('Heal',38,18))atk+=at('',2,10,.004)*up(10*(lv>=39?1.5:1),c);
+  if(c=use('Bless',40,24))atk+=at('',2,16,.004)*up(15*(1+(lv>=44?.3:0)+(s.buffDur||0)/100),c);
+  if(c=use('Holy Fountain',66,30))bossUp+=lv>=68?10*up(40,c):0;
+  if(c=use('Holy Magic Shell',69,27))atk+=at('',3,15,.004)*up(22*long,c);
+  if(c=use('Advanced Blessing',107,26))fin*=1+(at('',4,7,.004)+(lv>=113?4:0))/100*up(20*long,c);
+  if(c=use('Infinity',110,30)){const d=Math.min(15*long,c),ramp=d<10?d/2:10-50/d;fin*=1+(at('',4,15,.004)+ramp)/100*up(d,c)}
+  if(lv>=90)dmg+=25*up(14*(lv>=98?1.5:1),28);
+  if(lv>=120)fin*=1+5*at('',4,3,.003)/100;
+  if(lv>=125)fin*=1+at('',4,5,.003)/100;
+  const speed=mult(addCap(Math.min(CAP.speed,s.speed),haste,CAP.speed)),parts={},steps=(L,b)=>1+L.filter(x=>lv>=x[0]).reduce((t,x)=>t+x[1],0)/100;
+  // The buffs together, measured against the sheet they start from.
+  const buffs=mult(s.atkMul+atk)/mult(s.atkMul)*mult(s.damage+dmg)/mult(s.damage)*fin*mult(s.boss+bossUp)/mult(s.boss);
+  const skill=mult(s.skill),each={};
+  if(c=use('Angel Ray',103,17))each['Angel Ray']=at('',4,680,.005)*(6*steps([[108,50]])+(lv>=122?6:0));
+  if(c=use('Genesis',105,lv>=126?16.1:23))each.Genesis=at('',4,700,.005)*6*steps([[118,50]]);
+  if(c=use('Bahamut',115,lv>=138?56:80))each.Bahamut=at('',4,3500,.005)*steps([[130,50]])*30/4*(up(30,c)*T/30/used.Bahamut);
+  for(const n in each)parts[n]=each[n]/100*used[n]/T*skill;
+  const all=Object.values(used).reduce((t,v)=>t+v,0),spent=all-(opt.free?used[opt.free]||0:0),basics=Math.max(0,speed*T-spent*KIT_CAST-(opt.lose||0))/T;
+  const name=lv>=100?'Big Bang':'Shining Ray',one=lv>=100?at('',4,290,.004)*steps([[102,10],[106,11],[116,12],[120,13],[128,14],[132,15]])*(lv>=136?6:5):at('',3,80,.004)*steps([[62,10],[66,11],[76,12],[80,13],[88,14],[92,15]])*(lv>=96?6:5),plus=(lv>=100?[111,124]:[71,84]).filter(x=>lv>=x).length*10;
+  parts[name]=one/100*basics*mult(s.basic)*mult(s.boss+bossUp+plus)/mult(s.boss+bossUp);
+  // Triumph Feather: a chance on every attack, once a second at most on the same target. After that second it waits for the next attack, half an attack away on average.
+  const hits=basics+all/T,p=.35+(lv>=78?.1:0);if(hits>0)parts['Triumph Feather']=at('',3,150,.004)*steps([[73,50]])*(lv>=104?3:2)/100*mult(lv>=100?at('Maple Warrior',4,50,.05):0)*skill/(1+(1/p-.5)/hits);
+  let total=0;for(const n in parts){parts[n]*=buffs;total+=parts[n]}
+  return {total,parts,used,speed,basics}}
+// How many seconds one cast may take before a plain basic attack would have done more.
+function kitWorth(s,f){const full=bishopKit(s,f),T=Math.max(1,f.T||60),o={};for(const n in full.used){const a=bishopKit(s,f,{free:n}).total,b=bishopKit(s,f,{skip:n}).total,one=(a-bishopKit(s,f,{free:n,lose:1}).total);if(one>0)o[n]=(a-b)/full.used[n]/one/full.speed}return o}
 function power(s,boss,f){
   const def=5000/(boss.def*(1-Math.min(100,s.pen)/100)+6000), cr=Math.max(0,Math.min(100,s.critRate))/100, w=f.basicShare/100;
   const hit=1-Math.min(.7,Math.max(0,boss.eva-s.acc)*.007);
-  return s.atk*def*mult(s.taken)*mult(s.damage)*mult(s.amp)*mult(s.boss)*(w*mult(s.basic)+(1-w)*mult(s.skill))*mult(s.statProp)
-    *(1+cr*s.critDmg/100)*((Math.min(s.min,s.max)+s.max)/200)*(1+f.stun/100*s.status/100)*mult(s.final)*mult(Math.min(150,s.speed))*hit;
+  const thrown=f.kit?bishopKit(s,f).total:(w*mult(s.basic)+(1-w)*mult(s.skill))*mult(Math.min(150,s.speed));
+  return s.atk*def*mult(s.taken)*mult(s.damage)*mult(s.amp)*mult(s.boss)*thrown*mult(s.statProp)
+    *(1+cr*s.critDmg/100)*((Math.min(s.min,s.max)+s.max)/200)*(1+f.stun/100*s.status/100)*mult(s.final)*hit;
 }
 const copy=s=>({...s,fx:[...s.fx]});
 function build(base,pieces,boss,T,extra){
