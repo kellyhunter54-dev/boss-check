@@ -249,3 +249,6 @@ select option{background:none;color:var(--ink);border-radius:8px;padding:8px 12p
 section:has(>.row>.jset){position:relative;z-index:3}.jset>summary{padding:0!important;gap:0;margin:0}.jset>summary svg,.jset[open]>summary svg{transform:none!important;rotate:none!important;margin:0!important}
 .jt .lf.lfg{opacity:.9}
 #st-none{grid-column:1/-1;height:40px}#st-none i{display:none}
+main:has(.jw)>*{max-width:980px}
+@media(min-width:761px){.jw{grid-template-columns:minmax(0,1fr) 330px}.jg{grid-template-columns:repeat(3,minmax(0,1fr))}.jr{max-width:none}}
+@media(min-width:761px) and (max-width:1180px){.jw{grid-template-columns:minmax(0,1fr) 284px}}
