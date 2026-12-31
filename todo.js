@@ -2,8 +2,8 @@
 // Each one: what, then what is known or still needed. When something is finished, move it to the last group with the date.
 const TODO=[
  ['Working on now',[
-  ['Night Lord companion','Add its damage and buffs to the boss math. After it was summoned on Elite Scarlet Phoenix, the boss lost HP about twice as fast. It may hit at 60% of your strength. Needs its skills, and the video where only the companion attacks.'],
-  ['Attacks a second','Looks like exactly 1 a second without Attack Speed. Bishop gave 1.00 and Blaze Wizard about 0.98. Needs the level 30 and the other accounts to prove it.'],
+  ['Night Lord companion','Add its damage and buffs to the boss math. Measured alone on Elite Scarlet Phoenix, with Chapter Boss gear and your buffs on: one attack every 0.51 seconds (the same as yours), 5 hits each, about 280T a hit at first and 335T after 13 seconds, because its Final Damage keeps going up. About 4.6Qa a second in total, and two thirds of that is basic attacks. Its attacks do not add Silver Pendant stacks. The 60% rule needs its skill amounts.'],
+  ['Attacks a second','Looks like exactly 1 a second without Attack Speed. Bishop gave 1.00, the Night Lord companion 1.00 with your Attack Speed, and Blaze Wizard about 0.98. Needs the level 30 and the other accounts to prove it.'],
   ['The extra 1.5 in Gemby’s sheet','Something multiplies the damage by 1.5, but it is not your attack rate. Needs the DPS number the sheet was worked back from.']]],
  ['Next',[
   ['When to cast Angel Ray and Bahamut','Work out if casting right away beats holding them for the companion or a buff, and if holding loses a cast.'],
