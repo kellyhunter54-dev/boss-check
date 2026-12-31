@@ -351,3 +351,6 @@ section>.head+.hab{margin-top:14px}
 .mc:not(.tall){min-height:64px;padding:28px 6px 9px;justify-content:flex-start}.mc.tall{min-height:98px;padding:30px 10px 12px;justify-content:center;gap:3px}.mc .mv,.mc.tall .mv{font-size:13px}.mc.tall b{max-width:100%}
 @media(max-width:760px){.mc:not(.tall){min-height:62px;padding:28px 2px 8px}.mc:not(.tall) .mv{font-size:11px}.mc:not(.tall) i{position:absolute;top:7px;right:8px;font-size:11.5px}.mc:not(.tall) .clv{left:1px;gap:3px;font-size:11.5px}}
 .mc.tall{padding:14px 10px}@media(max-width:600px){.mc:not(.tall) .mv{font-size:10px}}
+.mc .clv,.mc:not(.tall) .clv{left:auto;right:4px}.mc .clv .wlv,.mc .clv .wlv:hover,.mc .clv .wlv:focus{text-align:right}
+@media(max-width:760px){.mc:not(.tall) .clv{right:1px}.mc:not(.tall) i{right:auto;left:7px}}
+@media(max-width:760px){.mc:not(.tall) .clv{gap:1px;font-size:11px}.mc:not(.tall) .clv .wlv{width:calc(var(--n)*1ch + 1px)!important;min-width:8px;font-size:13px}.mc:not(.tall) .clv.mx:not(:focus-within) .wlv{width:30px!important}.mc:not(.tall) i{left:6px;font-size:11px}}
