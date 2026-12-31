@@ -9,7 +9,7 @@ const TODO=[
   ['Attacks a second','Looks like exactly 1 a second without Attack Speed. Bishop gave 1.00, the Night Lord companion 1.00 with your Attack Speed, and Blaze Wizard about 0.98. Needs the level 30 and the other accounts to prove it.'],
   ['The extra 1.5 in Gemby’s sheet','Something multiplies the damage by 1.5, but it is not your attack rate. Needs the DPS number the sheet was worked back from.']]],
  ['Next',[
-  ['DPS page','The first version is in: every buff on a timeline, hold or auto for each skill, and a button that finds the best timing. Next: test one of its plans in a real fight.'],
+  ['DPS page','The first version is in: every buff on a timeline, hold or auto for each skill, and a button that finds the best timing. Click a skill to see its damage, the buffs behind it and what other moments would give. Next: test one of its plans in a real fight.'],
   ['Bahamut','Counted as hitting with the buffs you have at that moment, not the ones from its cast. To see it: cast it with every buff on and watch if its hits drop after they run out. Also count its hits: 7 is used now, one every 4 seconds, the first one 4 seconds after the cast.'],
   ['Genesis','Worth it only if the cast takes less than about 1.3 seconds. Needs its cast time from a video. It also never went off in the 31 seconds its page was showing in the first boss video, even though it was ready.'],
   ['All companion skills','Read them from one video that goes through each companion.'],

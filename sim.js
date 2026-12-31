@@ -17,14 +17,19 @@ function fightSim(s,boss,f,plan={},T=60,detail=true){
   const def=cut=>5000/(boss.def*(1-cut/100)*(1-Math.min(100,s.pen)/100)+6000);
   let t=0,mp=s.mp||0,potion=0,total=0,kill=null,P=[1,0,0,0,0,0],asleep=1,woken=[],n=0;const M=s.mate&&plan.Companion?.mode!=='off'&&COMP_KIT[s.mate.name],mate=M?{next:Math.max(COMP_READY,plan.Companion?.mode==='hold'?+plan.Companion.at||0:0),end:-1}:null;
   const drinkAt=f.potion?.at??POTION_AT,drinks=[],parts={},line=detail?Array(Math.ceil(T)).fill(0):null,casts={},spans={},low=[],mpLine=[];
-  const add=(name,v,x=t)=>{if(kill!=null)return;if(x>=T)return;total+=v;parts[name]=(parts[name]||0)+v;if(line)line[Math.floor(x)]+=v;if(total>=boss.hp)kill=x};
+  // give: how much of each damage would be gone without one buff. hits: every hit of the skills you time, with the buffs behind it.
+  const give={},hits=[],credit=(name,v,x,e,B,aura)=>{const put=(n,k)=>{if(k>1)(give[n]=give[n]||{})[name]=(give[n][name]||0)+v*(1-1/k)};for(const [n,k] of e.by)put(n,k||mult(B)/mult(B-10));if(aura>1)put('Companion',aura);if(['Bahamut','Angel Ray','Genesis'].includes(name))hits.push({n:name,t:x,v,by:e.by})};
+  const add=(name,v,x=t,e,B,aura)=>{if(kill!=null)return;if(x>=T)return;if(detail&&e)credit(name,v,x,e,B,aura);total+=v;parts[name]=(parts[name]||0)+v;if(line)line[Math.floor(x)]+=v;if(total>=boss.hp)kill=x};
   // What your buffs do at time x. taken and Defense sit on the boss, so the companion gets those live too.
   const self=x=>{const full=!s.mp||mp>=s.mp*MP_LOW[1]/100,ampOn=!s.mp||mp>=s.mp*MP_LOW[0]/100;let a=0,fi=ampOn?1:1/mult(V.amp);
     if(on('Magic Guard',x))a+=V.mg;if(on('Heal',x))a+=V.heal;if(on('Bless',x))a+=V.bless;if(on('Holy Magic Shell',x))a+=V.shell;
     if(on('Advanced Blessing',x))fi*=mult(V.adv+(lv>=113&&full?4:0));if(on('Infinity',x))fi*=mult(V.inf+Math.min(10,Math.floor(x-by.Infinity.from)));
     if(lv>=120)fi*=1+5*at('',4,3,.003)/100;if(lv>=125)fi*=1+at('',4,5,.003)/100;
     const sym=lv>=90&&x%28<14*(lv>=98?1.5:1)?25:0,r=x>=5;
-    return {m:mult(s.atkMul+a)*fi*mult(s.damage+sym),boss:s.boss+(lv>=68&&by['Holy Fountain']&&by['Holy Fountain'].from>=0&&on('Holy Fountain',x)?10:0),basic:s.basic-(r?0:ringBasic),skill:s.skill-(r?0:ringSkill),full}};
+    const got=[];if(detail){const A=mult(s.atkMul+a),atk=(n,v)=>on(n,x)&&got.push([n,A/mult(s.atkMul+a-v),v,'Attack']),fd=(n,v,y)=>y&&got.push([n,mult(v),v,'Final Damage']);
+      fd('Infinity',by.Infinity?V.inf+Math.min(10,Math.floor(x-by.Infinity.from)):0,on('Infinity',x));fd('Advanced Blessing',V.adv+(lv>=113&&full?4:0),on('Advanced Blessing',x));atk('Holy Magic Shell',V.shell);atk('Bless',V.bless);atk('Magic Guard',V.mg);atk('Heal',V.heal);
+      if(lv>=68&&by['Holy Fountain']&&on('Holy Fountain',x))got.push(['Holy Fountain',0,10,'Boss Damage']);if(sym)got.push(['Holy Symbol',mult(s.damage+sym)/mult(s.damage),sym,'Damage']);if(V.amp&&s.mp)fd('Element Amplification',V.amp,ampOn)}
+    return {by:got,m:mult(s.atkMul+a)*fi*mult(s.damage+sym),boss:s.boss+(lv>=68&&by['Holy Fountain']&&by['Holy Fountain'].from>=0&&on('Holy Fountain',x)?10:0),basic:s.basic-(r?0:ringBasic),skill:s.skill-(r?0:ringSkill),full}};
   const foe=x=>{const st=pend?P.reduce((q,p,k)=>q+p*k,0)*pend[1]:0;return mult(taken0+st+(mate&&x<mate.area?M.area[0]:0))*def(mate&&x<mate.cut?M.defCut[0]:0)};
   const proc=()=>{if(pend)P=P.map((x,k)=>x*(k<PEND_MAX?1-PEND_P:1)+(k?P[k-1]*PEND_P:0));const w=asleep*.15;asleep-=w;woken.push([t,w])};
   const bang=lv>=100?at('',4,290,.004)*steps([[102,10],[106,11],[116,12],[120,13],[128,14],[132,15]])*(lv>=136?6:5):at('',3,80,.004)*steps([[62,10],[66,11],[76,12],[80,13],[88,14],[92,15]])*(lv>=96?6:5),bangBoss=(lv>=100?[111,124]:[71,84]).filter(x=>lv>=x).length*10,bangName=lv>=100?'Big Bang':'Shining Ray';
@@ -32,26 +37,26 @@ function fightSim(s,boss,f,plan={},T=60,detail=true){
   const angel=at('',4,680,.005)*(6*steps([[108,50]])+(lv>=122?6:0)),gen=at('',4,700,.005)*6*steps([[118,50]]),bah=at('',4,3500,.005)*steps([[130,50]]);
   // Everything the companion does between two of your attacks.
   const mateTo=x=>{if(!mate||mate.end<0)return;while(mate.t<x&&mate.t<mate.end&&mate.t<T){const m=mate,z=m.t,c=m.casts.find(c=>c.next<=z),grow=mult(M.grow[0]*Math.min(M.grow[1],Math.floor(z-m.from)))*m.fin,q=unit*m.snap.m*mult(m.snap.boss)*s.mate.rate/100*grow*foe(z);
-      while(m.dot<=z&&m.dot<m.dotEnd){add(m.name,q*M.casts[0].dot[0]*mult(m.snap.skill),z);m.dot++}
-      if(c){c.next=z+c.every;if(c.hits)add(m.name,q*c.hits[0]*c.hits[1]*mult(m.snap.skill),z);if(c.dot){m.dot=z+1;m.dotEnd=z+1+c.dot[1];m.cut=z+M.defCut[1]}if(!c.hits)m.area=z+M.area[1]}
-      else add(m.name,q*M.auto[0]*M.auto[1]*mult(m.snap.basic),z);
-      if(!c||c.hits)add(m.name,q*M.proc[0]/100*M.proc[1]*mult(m.snap.skill),z);m.t+=1/m.speed}};
-  let guard=0;while(t<T&&kill==null&&guard++<5000){
+      while(m.dot<=z&&m.dot<m.dotEnd){add(m.name,q*M.casts[0].dot[0]*mult(m.snap.skill),z,m.snap,m.snap.boss);m.dot++}
+      if(c){c.next=z+c.every;if(c.hits)add(m.name,q*c.hits[0]*c.hits[1]*mult(m.snap.skill),z,m.snap,m.snap.boss);if(c.dot){m.dot=z+1;m.dotEnd=z+1+c.dot[1];m.cut=z+M.defCut[1]}if(!c.hits)m.area=z+M.area[1]}
+      else add(m.name,q*M.auto[0]*M.auto[1]*mult(m.snap.basic),z,m.snap,m.snap.boss);
+      if(!c||c.hits)add(m.name,q*M.proc[0]/100*M.proc[1]*mult(m.snap.skill),z,m.snap,m.snap.boss);m.t+=1/m.speed}};
+  const snaps=[],bare=()=>mult(taken0+(pend?P.reduce((q,p,k)=>q+p*k,0)*pend[1]:0))*def(0);let guard=0;while(t<T&&kill==null&&guard++<5000){
     if(s.mp&&t>=potion&&mp<=s.mp*drinkAt/100){mp=Math.min(s.mp,mp+(f.potStage?mpPotion(f.potStage,f.potLvl):s.mp));potion=t+MP_POTION;if(detail)drinks.push(t)}
     if(mate&&t>=mate.next&&t>mate.end){const e=self(t);Object.assign(mate,{name:s.mate.name+' companion',from:t,t:t+1,end:t+COMP_OUT[0]*mult(s.compDur||0),next:t+COMP_OUT[1],snap:e,speed:mult(addCap(Math.min(CAP.speed,s.speed),(on('Nimble Feet',t)?15:0)-(e.full?0:7),CAP.speed)),fin:COMP_FINAL.reduce((q,[l,v])=>s.mate.lvl>=l?q*mult(v):q,1),casts:M.casts.map(c=>({...c,next:t+1})),dot:Infinity,dotEnd:-1,cut:-1,area:-1});
-      (casts.Companion=casts.Companion||[]).push(t);(spans.Companion=spans.Companion||[]).push([t,Math.min(T,mate.end)]);const q=unit*e.m*mult(e.boss)*s.mate.rate/100*mate.fin*foe(t);add(mate.name,q*M.summon[0]*M.summon[1]*mult(e.skill),t+.6)}
-    const e=self(t),out=mate&&t<mate.end,u=unit*e.m*foe(t),B=e.boss+(out?M.boss:0),sp=mult(addCap(Math.min(CAP.speed,s.speed),(on('Nimble Feet',t)?15:0)-(lv>=49&&!e.full?7:0),CAP.speed)),dt=1/sp;
+      (casts.Companion=casts.Companion||[]).push(t);(spans.Companion=spans.Companion||[]).push([t,Math.min(T,mate.end)]);const q=unit*e.m*mult(e.boss)*s.mate.rate/100*mate.fin*foe(t);snaps.push({n:'Companion',t,by:e.by});add(mate.name,q*M.summon[0]*M.summon[1]*mult(e.skill),t+.6,e,e.boss)}
+    const e=self(t),out=mate&&t<mate.end,u=unit*e.m*foe(t),B=e.boss+(out?M.boss:0),sp=mult(addCap(Math.min(CAP.speed,s.speed),(on('Nimble Feet',t)?15:0)-(lv>=49&&!e.full?7:0),CAP.speed)),dt=1/sp,aura=q=>detail&&out?foe(t)/bare()*mult(q)/mult(q-M.boss):1;
     woken=woken.filter(w=>{if(w[0]+10<=t){asleep+=w[1];return false}return true});
     const c=S.find(x=>x.next<=t);let struck=true;
     if(c){c.next=t+c.cd;c.from=t;c.end=t+c.dur;(casts[c.n]=casts[c.n]||[]).push(t);if(c.dur&&!(spans[c.n]?.length&&spans[c.n].at(-1)[1]>=t&&(spans[c.n].at(-1)[1]=Math.min(T,c.end))))(spans[c.n]=spans[c.n]||[]).push([t,Math.min(T,c.end)]);
-      if(c.n==='Angel Ray')add(c.n,u*mult(B)*angel*mult(e.skill));else if(c.n==='Genesis')add(c.n,u*mult(B)*gen*mult(e.skill));else struck=false;if(c.n==='Bahamut')c.tick=t+4}
-    else add(bangName,u*mult(B+bangBoss)*bang*mult(e.basic));
-    if(struck){add('Triumph Feather',u*mult(B)*feather*mult(e.skill)*(1-asleep)*dt/(1+(1/fp-.5)/sp));proc()}
+      if(c.n==='Angel Ray')add(c.n,u*mult(B)*angel*mult(e.skill),t,e,B,aura(B));else if(c.n==='Genesis')add(c.n,u*mult(B)*gen*mult(e.skill),t,e,B,aura(B));else struck=false;if(c.n==='Bahamut')c.tick=t+4}
+    else add(bangName,u*mult(B+bangBoss)*bang*mult(e.basic),t,e,B+bangBoss,aura(B+bangBoss));
+    if(struck){add('Triumph Feather',u*mult(B)*feather*mult(e.skill)*(1-asleep)*dt/(1+(1/fp-.5)/sp),t,e,B,aura(B));proc()}
     // Bahamut hits with the buffs you have at that moment. It does not keep the ones from its cast, unlike the companion.
-    const b=by.Bahamut;if(b&&b.tick&&b.tick<=t&&b.tick<=b.from+4*BAH_HITS+.01){add('Bahamut',u*mult(B)*bah*mult(e.skill));b.tick+=4}
+    const b=by.Bahamut;if(b&&b.tick&&b.tick<=t&&b.tick<=b.from+4*BAH_HITS+.01){add('Bahamut',u*mult(B)*bah*mult(e.skill),t,e,B,aura(B));b.tick+=4}
     if(detail){if(!e.full||mp<s.mp*MP_LOW[0]/100){if(s.mp&&mp<s.mp*MP_LOW[0]/100){const l=low.at(-1);l&&t-l[1]<1.2?l[1]=t+dt:low.push([t,t+dt])}}mpLine.push([t,s.mp?mp/s.mp:1])}
     mp=Math.max(0,mp-MP_USE.Bishop+(s.mpRec||0)*dt);t+=dt;mateTo(t);n++}
-  return {total,kill,parts,line,casts,spans,low,mpLine,drinks,left:Math.max(0,1-total/boss.hp)}}
+  return {total,kill,parts,line,casts,spans,low,mpLine,drinks,give,hits,snaps,left:Math.max(0,1-total/boss.hp)}}
 // The MP setting that gives the most damage with a plan, trying every 5%. The lowest of the ones that are as good as it gets.
 function bestPotion(s,boss,f,plan,T){const L=[];for(let a=10;a<=90;a+=5){const r=fightSim(s,{...boss,hp:Infinity},{...f,potion:{...f.potion,at:a}},plan,T,false);L.push([a,r.total])}const top=Math.max(...L.map(x=>x[1]));return {best:L.find(x=>x[1]>=top*.999)[0],list:L}}
 // The best plan it can find: one skill at a time, every second it could start, until nothing gets better.
