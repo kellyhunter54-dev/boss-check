@@ -216,3 +216,4 @@ select option{background:none;color:var(--ink);border-radius:8px;padding:8px 12p
 .wmas>div{display:flex;flex-wrap:wrap;justify-content:center;gap:18px 12px}.wmas>div>div{flex:1 1 112px;max-width:240px;align-content:start}@media(max-width:560px){.wmas>div>div{flex:0 1 calc(50% - 6px)}}
 .wlb{align-items:baseline;line-height:22px}.wlb .wlv,.wlb .wlv:hover,.wlb .wlv:focus{line-height:22px}@media(max-width:560px){.wlb,.wlb .wlv,.wlb .wlv:hover,.wlb .wlv:focus{line-height:30px}}
 .wlb{top:-6px}
+.wt.on{background:var(--card);box-shadow:0 0 0 1px var(--c)}.wt .th>b,.wt .tier{background:color-mix(in srgb,var(--c) 8%,var(--card))}.wt .tier:hover{background:color-mix(in srgb,var(--c) 26%,var(--card))}.wt.soon .th>b{background:none}
