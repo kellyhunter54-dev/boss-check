@@ -360,3 +360,5 @@ section>.head+.hab{margin-top:14px}
 .three .gr{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}.three .gr b{font-weight:600}.five .mv2{color:var(--ink)}.five .mv2 small{color:var(--soft)}
 .gt{color:var(--soft)}
 [data-a=typing]{white-space:nowrap;width:auto;flex:none}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:16px}.setrow small{display:block;margin-top:4px}
+#golive{width:auto;white-space:nowrap}
