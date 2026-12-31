@@ -2,17 +2,17 @@
 // Each one: what, then what is known or still needed. When something is finished, move it to the last group with the date.
 const TODO=[
  ['Working on now',[
-  ['Night Lord companion','Add its damage and buffs to the boss math. Measured alone on Elite Scarlet Phoenix, with Chapter Boss gear and your buffs on: one attack every 0.51 seconds (the same as yours), 5 hits each, about 280T a hit at first and 335T after 13 seconds, because its Final Damage keeps going up. About 4.6Qa a second in total, and two thirds of that is basic attacks. Its attacks do not add Silver Pendant stacks. A summon lasts 30 seconds, plus Companion Duration from shoes and 20% from Arwen’s Glass Shoes, and the button then takes 90 seconds. It fights with 72% of your Attack at level 4, read in the game, and its skill hits in the video land within about 10% of that. Still needed: its 7th skill, which may be the growing Final Damage, and the rate at other levels.'],
+  ['Second half of the boss fight','The Night Lord is in the damage now. Before it is summoned the math matches the Elite Scarlet Phoenix video (8.2Qa a second against about 8.3Qa). After it is summoned the math is still too high: the whole fight replays as 59 seconds, and the real one took 65. Not counted yet: boss debuffs on you (your damage dropped by about a third for 2 seconds after the skull bombs), and holding Angel Ray and Bahamut back.'],
+  ['Companion attack rate','72% at level 4 is read. Levels 1, 2, 3 and 5 and up are still needed, for every job.'],
   ['Attacks a second','Looks like exactly 1 a second without Attack Speed. Bishop gave 1.00, the Night Lord companion 1.00 with your Attack Speed, and Blaze Wizard about 0.98. Needs the level 30 and the other accounts to prove it.'],
-  ['Basic attacks hit harder than the math','Big Bang and the companion’s basic attacks both hit about 1.2 times harder than expected in the boss videos, while Triumph Feather and the companion’s skills do not. Adding 48% Basic Attack Damage from Ring of Cycles would explain it, since that text pops up in the fight. Needs a picture of the ring’s effect.'],
   ['The extra 1.5 in Gemby’s sheet','Something multiplies the damage by 1.5, but it is not your attack rate. Needs the DPS number the sheet was worked back from.']]],
  ['Next',[
   ['When to cast Angel Ray and Bahamut','Work out if casting right away beats holding them for the companion or a buff, and if holding loses a cast.'],
-  ['Genesis','Worth it only if the cast takes less than about 1.7 seconds. Needs its cast time from a video.'],
+  ['Genesis','Worth it only if the cast takes less than about 1.3 seconds. Needs its cast time from a video.'],
   ['All companion skills','Read them from one video that goes through each companion.'],
-  ['World Boss test run','Prediction in Chapter Boss gear, without the companion: 99Qa in 60 seconds, 150Qa in 90, 207Qa in 120. Needs the real damage and how long a run lasts.'],
+  ['World Boss test run','Prediction in Chapter Boss gear with the Night Lord: 147Qa in 60 seconds, 203Qa in 90, 281Qa in 120. Needs the real damage and how long a run lasts.'],
   ['Time limit of each boss','Only Elite Scarlet Phoenix is known, at 69 seconds. The rest use 60 until you type them.'],
-  ['Triumph Feather','It is a third of your damage. The 45% chance, and it counting as Skill Damage, are still guesses.']]],
+  ['Triumph Feather','Its 45% chance while awake fits the video, but only 8 of them were counted.']]],
  ['Small numbers that are off',[
   ['Attack Speed in the Chapter Boss preset','The game shows 89.3%, the site 89.4%. Everything else on that screen matches. It costs one attack in about 1,900, so it can wait. The town number with that preset on would help.'],
   ['Invincible','The game always gives 1 INT less than the math says. The site takes 1 off, but why is not known.']]],
@@ -28,5 +28,5 @@ const TODO=[
   ['Wind Archer','Fix what is off, and add its skills.'],
   ['Skills of the other classes','Their damage still uses half basic attacks, half skills.'],
   ['Skills page','Heal and Divine Protection still show old text.']]],
- ['Done',[]]
+ ['Done',[['Ring of Cycles','Dec 31: it also gives Basic Attack Damage, 72% with your Critical Rate.'],['Silver Pendant','Dec 31: counts up to 5 stacks from the 15% chance.'],['Night Lord skills','Dec 31: read from the game and in the damage.']]]
 ];

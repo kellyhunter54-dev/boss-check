@@ -100,7 +100,7 @@ const ARTIFACTS = [
 ['Cursed Doll','Legendary','Accuracy 10','Accuracy +15 and Final Damage +7%',[['acc',15],['final',7]]],
 ["Reindeer's Spear",'Legendary','Damage 30%','Attack +5% and Defense Penetration +5%, tripled against a single boss',[['atkMul',15],['pen',15]]],
 ['Secret Map','Legendary','Final Damage 2%','Attack +5%, more with 10 or more enemies',[['atkMul',5]]],
-['Ring of Cycles','Legendary','Critical Damage 10%','Critical Rate +30% below 100% Critical Rate, or Skill Damage +40% at 100%',[['ring',30]],'The wiki values for this one are irregular.'],
+['Ring of Cycles','Legendary','Critical Damage 10%','Every 5 sec, by your Critical Rate. Below 100%: Critical Rate +30%. From 100%: Skill Damage +40%, and Basic Attack Damage +6% for every 10% above it, up to 10 times',[['ring',30]]],
 ['Sealed Bottle','Legendary','Normal Monster Damage 15%','Final Damage +6%, more after kills',[['final',6]]],
 ['Shiny Watch','Legendary','Final Damage 2%','Attack +10%, and your companion gains Final Damage over time',[['atkMul',10]],'The companion part is not counted.'],
 ["Mummydog's Bandages",'Legendary','Defense 10%','Attack +12% until you drop below 50% HP',[['atkMul',12]]]
@@ -295,4 +295,6 @@ const COMP_OUT=[30,90],COMP_FINAL=[[5,25],[8,25],[10,25]];
 // Attack Succession Rate: the share of your Attack a 4th job companion fights with, by its level. Only level 4 has been read.
 const COMP_RATE={4:72};
 // Companion skills: name of the kind, cooldown in seconds (0 is none), what it does. They never level up.
-const COMP_SKILLS={'Night Lord':[['Summon',90,'800% damage × 8 targets × 4 hits, 3 times the damage on a boss'],['Basic attack',0,'290% damage × 6 targets × 5 hits'],['Skill 2',11,'1,100% damage × 10 targets × 3 hits, then 100% every second for 10 sec. A boss loses 15% Defense for 10 sec'],['Skill 3',10,'1,300% damage × 4 hits'],['Skill 4',30,'Area for 20 sec: targets take 10% more damage, doubled to 20% on a boss'],['Passive 1',0,'Accuracy +10 for the companion and you'],['Passive 2',0,'Boss Monster Damage +15% for you'],['Passive 3',0,'Not read yet'],['Passive 4',0,'35% chance when attacking a boss to deal 1,000% damage']]};
+// The same skills as numbers for the damage: % on one boss. auto and summon and hits are [amount, hits], every is the cooldown, dot is % a second for how long.
+const COMP_KIT={'Night Lord':{summon:[2400,4],auto:[290,5],casts:[{hits:[1100,3],dot:[100,10],every:11},{hits:[1300,4],every:10},{every:30}],proc:[35,1000],grow:[1.5,15],area:[20,20,30],defCut:[15,10,11],boss:15}};
+const COMP_SKILLS={'Night Lord':[['Summon',90,'800% damage × 8 targets × 4 hits, 3 times the damage on a boss'],['Basic attack',0,'290% damage × 6 targets × 5 hits'],['Skill 2',11,'1,100% damage × 10 targets × 3 hits, then 100% every second for 10 sec. A boss loses 15% Defense for 10 sec'],['Skill 3',10,'1,300% damage × 4 hits'],['Skill 4',30,'Area for 20 sec: targets take 10% more damage, doubled to 20% on a boss'],['Passive 1',0,'Accuracy +10 for the companion and you'],['Passive 2',0,'Boss Monster Damage +15% for you'],['Passive 3',0,'Its own Final Damage +1.5% every second, up to 15 times'],['Passive 4',0,'35% chance when attacking a boss to deal 1,000% damage']]};

@@ -50,7 +50,7 @@ function finish(s,boss){
     if(k==='athena')s.max+=s.speed*v/100;
     if(k==='book')s.critDmg+=s.critRate*v/100; // all of it counts, also above 100%: 231.3% gives 383.1% in game
     if(k==='bottle')put(s,{final:Math.min(10*m,Math.max(0,s.speed-60)/3*v)});
-    if(k==='ring'){if(s.critRate<100)s.critRate+=v;else s.skill+=40*m}
+    if(k==='ring'){if(s.critRate<100)s.critRate+=v;else{s.skill+=40*m;s.basic+=6*m*Math.min(10,Math.floor((s.critRate-100)/10+1e-9))}}
   }
   // Hexagon Necklace grows the whole Damage stat, so it goes last.
   for(const [k,v] of s.fx)if(k==='hexDmg')s.damage*=mult(v);
@@ -62,6 +62,8 @@ function finish(s,boss){
 // One basic attack a second without Attack Speed, and every other skill takes as long as one basic attack. Both are placeholders until they are timed in the game.
 // opt.skip leaves a skill out, opt.free casts it without losing any time: together they give how long a cast may take before it costs damage.
 const KIT_CAST=1;
+// Average share of T seconds that something is on when every attack has a 15% chance to start it for 10 seconds, starting asleep.
+const awake=(T,rate)=>{const off=1/.15/rate,on=10,up=on/(on+off),start=off*up*(1-Math.exp(-T/off));return Math.max(0,up-start/T)};
 function bishopKit(s,f,opt={}){
   const lv=f.lv,T=Math.max(1,f.T||60),L=j=>skillLv(j,lv,s),at=(n,j,b,m)=>Math.floor(skillAt(n,b,m,L(j))*10+1e-6)/10,long=mult(s.buffDur||0);
   const cool=c=>Math.max(1,c*(1-Math.min(100,s.cdPct||0)/100)-(s.cdSec||0)),casts=c=>Math.floor((T-1e-9)/c)+1,up=(d,c)=>{const n=casts(c);return ((n-1)*Math.min(d,c)+Math.min(d,c,T-(n-1)*c))/T};
@@ -89,22 +91,43 @@ function bishopKit(s,f,opt={}){
   const all=Object.values(used).reduce((t,v)=>t+v,0),spent=all-(opt.free?used[opt.free]||0:0),basics=Math.max(0,speed*T-spent*KIT_CAST-(opt.lose||0))/T;
   const name=lv>=100?'Big Bang':'Shining Ray',one=lv>=100?at('',4,290,.004)*steps([[102,10],[106,11],[116,12],[120,13],[128,14],[132,15]])*(lv>=136?6:5):at('',3,80,.004)*steps([[62,10],[66,11],[76,12],[80,13],[88,14],[92,15]])*(lv>=96?6:5),plus=(lv>=100?[111,124]:[71,84]).filter(x=>lv>=x).length*10;
   parts[name]=one/100*basics*mult(s.basic)*mult(s.boss+bossUp+plus)/mult(s.boss+bossUp);
+  // Triumph Feather only works while it is awake: 15% on an attack wakes it for 10 seconds, then it has to be woken again. Seen in a recorded fight, where it slept for 11 seconds.
   // Triumph Feather: a chance on every attack, once a second at most on the same target. After that second it waits for the next attack, half an attack away on average.
-  const hits=basics+all/T,p=.35+(lv>=78?.1:0);if(hits>0)parts['Triumph Feather']=at('',3,150,.004)*steps([[73,50]])*(lv>=104?3:2)/100*mult(lv>=100?at('Maple Warrior',4,50,.05):0)*skill/(1+(1/p-.5)/hits);
+  const hits=basics+all/T,p=.35+(lv>=78?.1:0);if(hits>0)parts['Triumph Feather']=at('',3,150,.004)*steps([[73,50]])*(lv>=104?3:2)/100*mult(lv>=100?at('Maple Warrior',4,50,.05):0)*skill/(1+(1/p-.5)/hits)*awake(T,hits);
   let total=0;for(const n in parts){parts[n]*=buffs;total+=parts[n]}
-  return {total,parts,used,speed,basics}}
+  return {total,parts,used,speed,basics,buffs}}
 // How many seconds one cast may take before a plain basic attack would have done more.
 function kitWorth(s,f){const full=bishopKit(s,f),T=Math.max(1,f.T||60),o={};for(const n in full.used){const a=bishopKit(s,f,{free:n}).total,b=bishopKit(s,f,{skip:n}).total,one=(a-bishopKit(s,f,{free:n,lose:1}).total);if(one>0)o[n]=(a-b)/full.used[n]/one/full.speed}return o}
+// The summoned companion. It fights with a share of your Attack and all your other stats, attacks as often as you do, and every other skill takes it one attack.
+// It is out for 30 seconds, again after 90. Returns what it throws, and how much harder you hit because of it, both averaged over the fight.
+function mateKit(s,boss,f,k){
+  const M=s.mate,K=M&&COMP_KIT[M.name];if(!K)return null;const T=Math.max(1,f.T||60),stay=COMP_OUT[0]*mult(s.compDur||0);
+  let out=0,runs=0;for(let t=0;t<T;t+=COMP_OUT[1]){out+=Math.min(stay,T-t);runs++}
+  const w=out/runs,share=(d,c)=>{let a=0;for(let t=0;t<w;t+=c)a+=Math.min(d,w-t);return a/w},n=c=>Math.ceil(w/c-1e-9),hits=k.speed*w;
+  let casts=0,skill=K.summon[0]*K.summon[1];for(const c of K.casts){const x=n(c.every);casts+=x;if(c.hits)skill+=c.hits[0]*c.hits[1]*x;if(c.dot)skill+=c.dot[0]*w*share(c.dot[1],c.every)}
+  skill+=hits*K.proc[0]/100*K.proc[1];
+  const auto=K.auto[0]*K.auto[1]*Math.max(0,hits-casts),[g,top]=K.grow,grow=w<=top?g*w/2:g*(top-top*top/2/w),fin=mult(grow)*COMP_FINAL.reduce((t,[l,v])=>M.lvl>=l?t*mult(v):t,1);
+  const d=x=>5000/(boss.def*x*(1-Math.min(100,s.pen)/100)+6000),weak=(1+share(K.area[1],K.area[2])*(mult(s.taken+K.area[0])/mult(s.taken)-1))*(1+share(K.defCut[1],K.defCut[2])*(d(1-K.defCut[0]/100)/d(1)-1));
+  const more=weak*mult(s.boss+K.boss)/mult(s.boss);
+  return {name:M.name,total:(auto*mult(s.basic)+skill*mult(s.skill))/100*M.rate/100*fin*k.buffs*more/T,help:1+out/T*(more-1),out}}
+// Everything thrown at the boss: your part and the companion's.
+function thrownOf(s,boss,f){const w=f.basicShare/100,k=f.kit?bishopKit(s,f):{speed:mult(Math.min(CAP.speed,s.speed)),buffs:1,parts:null,total:(w*mult(s.basic)+(1-w)*mult(s.skill))*mult(Math.min(CAP.speed,s.speed))},m=mateKit(s,boss,f,k);
+  // Other classes still count one attack as 1 here and get their skill amount later, so the companion is put on the same scale.
+  if(!m)return {...k,mate:null};const c=f.kit?1:1/f.one,parts=k.parts&&{...Object.fromEntries(Object.entries(k.parts).map(([n,v])=>[n,v*m.help])),[m.name+' companion']:m.total};
+  return {...k,parts,mate:m,total:k.total*m.help+m.total*c}}
 function power(s,boss,f){
   const def=5000/(boss.def*(1-Math.min(100,s.pen)/100)+6000), cr=Math.max(0,Math.min(100,s.critRate))/100, w=f.basicShare/100;
   const hit=1-Math.min(.7,Math.max(0,boss.eva-s.acc)*.007);
-  const thrown=f.kit?bishopKit(s,f).total:(w*mult(s.basic)+(1-w)*mult(s.skill))*mult(Math.min(150,s.speed));
+  const thrown=thrownOf(s,boss,f).total;
   return s.atk*def*mult(s.taken)*mult(s.damage)*mult(s.amp)*mult(s.boss)*thrown*mult(s.statProp)
     *(1+cr*s.critDmg/100)*((Math.min(s.min,s.max)+s.max)/200)*(1+f.stun/100*s.status/100)*mult(s.final)*hit;
 }
+// Its share of your Attack. Levels that were not read yet use the nearest one that was.
+const compRate=l=>COMP_RATE[Object.keys(COMP_RATE).sort((a,b)=>Math.abs(a-l)-Math.abs(b-l))[0]];
 const copy=s=>({...s,fx:[...s.fx]});
 function build(base,pieces,boss,T,extra){
   const s=copy(base);
+  const m=pieces.filter(p=>p?.kind==='comp'&&p.tier===4&&COMP_KIT[p.name]).sort((a,b)=>b.lvl-a.lvl)[0];if(m)s.mate={name:m.name,lvl:+m.lvl||1,rate:compRate(+m.lvl||1)};
   for(const p of pieces)if(p)p.kind==='art'?putArtifact(s,p,boss,T):put(s,p.stats);
   if(extra)put(s,extra);
   return finish(s,boss);
