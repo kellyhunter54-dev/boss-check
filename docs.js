@@ -9,6 +9,8 @@ const docBank=({n,tag,row,box,table,ART_AT})=>{
   return {
   classes:()=>box('Main and sub stat','What each class uses. Only the sub stat and main stat add Attack.',table(['Class','Main','Sub'],Object.entries(CLASSES).map(([c,[a,b]])=>`<tr><td>${c}</td><td>${a}</td><td>${b}</td></tr>`))),
   basics:()=>box('What everyone gets by level','',table(['#Level','Gives','#Amount','#'],BASICS.map(([l,k,v])=>`<tr>${num(l)}<td>${name(k)}</td>${num(n(v)+u(k))}${num(tag('Seen'))}</tr>`))),
+  skillUse:()=>box('Bishop, active skills','At skill level 1. No cooldown means it is a basic attack. Levels never change a cooldown, only its mastery does.',table(['Skill','#From level','#Cooldown','#With mastery','At level 1','#'],SKILL_ACT.map(([a,l,c,m,at,t])=>`<tr><td>${a}</td>${num(l)}${num(c?c+' sec':'None')}${num(m?`${n(m)} sec<br><small>from level ${at}</small>`:'')}<td class="s">${t}</td>${num(tag('Your sheet'))}</tr>`)))
+    +box('Bishop, Skill Mastery','Every step and the level it opens at.',table(['#Level','Step','Gives','#'],SKILL_NODES.map(([l,a,t])=>`<tr>${num(l)}<td>${a}</td><td class="s">${t}</td>${num(tag('Your sheet'))}</tr>`))),
   skillStart:()=>box('When each job starts','A job’s skills start growing at this level.',table(['Job','#From level','#Top skill level'],JOB_START.map((v,i)=>`<tr><td>${['1st','2nd','3rd','4th'][i]}</td>${num(v)}${num(JOB_MAX[i])}</tr>`))),
   ability:()=>box('Hero Power ability lines','You get one line per Hero Power stage after the first, 8 at stage 9. The amount tells the rarity, since the ranges never overlap. Your lines all fit.',
     table(['Stat',...RARITY.slice(0,6).map(r=>'#'+r),'#'],Object.entries(ABIL_RANGE).map(([k,v])=>`<tr><td>${name(k)}</td>${v.map(x=>num(x?span(x)+u(k):'')).join('')}${num(tag('Wiki'))}</tr>`)))
