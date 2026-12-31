@@ -10,6 +10,7 @@ const TODO=[
   ['The extra 1.5 in Gemby’s sheet','Something multiplies the damage by 1.5, but it is not your attack rate. Needs the DPS number the sheet was worked back from.']]],
  ['Next',[
   ['DPS page','The first version is in: every buff on a timeline, hold or auto for each skill, and a button that finds the best timing. Click a skill to see its damage, the buffs behind it and what other moments would give. Next: test one of its plans in a real fight.'],
+  ['Gear sim','Working. It gets better with every artifact line and companion skill you add. Hexagon Necklace is worth a test: the site gives it a stack at 20, 40 and 60 seconds, from the Korean wiki, not from your game.'],
   ['Bahamut','Counted as hitting with the buffs you have at that moment, not the ones from its cast. To see it: cast it with every buff on and watch if its hits drop after they run out. Also count its hits: 7 is used now, one every 4 seconds, the first one 4 seconds after the cast.'],
   ['How long each cast takes','Only the basic attack is known, about 1 a second. Every other skill is counted as taking just as long. Needs a video of each one cast by hand between Big Bangs.'],
   ['Genesis','Worth it only if the cast takes less than about 1.3 seconds. Needs its cast time from a video. It also never went off in the 31 seconds its page was showing in the first boss video, even though it was ready.'],

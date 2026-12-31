@@ -31,13 +31,16 @@ function pendStacks(T,rate){const n=Math.max(1,Math.floor(T*rate)),key=n;if(PEND
   return PEND_MEMO[key]=sum/n}
 const UP={half:()=>.5,
   most:()=>.8,first15:T=>Math.min(15,T)/T,first40:T=>Math.min(40,T)/T,mid20:T=>Math.max(0,Math.min(40,T)-20)/T,
-  hexagon:T=>(Math.min(T,20)+2*Math.max(0,Math.min(T,40)-20)+3*Math.max(0,T-40))/T,
+  hexagon:T=>(Math.max(0,Math.min(T,40)-20)+2*Math.max(0,Math.min(T,60)-40)+3*Math.max(0,T-60))/T, // a stack at 20, 40 and 60 sec
   world:(T,b)=>b.kind==='world'?1:0,flute:(T,b)=>(Math.floor(T/90)*30+Math.min(T%90,30))/T*(b.kind==='chapter'?2:1)};
+// The same effects at one moment of a fight instead of their average. x is the second, out is whether the companion is there.
+const UP_AT={half:x=>x%10<5?1:0,first15:x=>x<15?1:0,first40:x=>x<40?1:0,mid20:x=>x>=20&&x<40?1:0,hexagon:x=>Math.min(3,Math.floor(x/20)),flute:(x,b,out)=>out?b.kind==='chapter'?2:1:0};
+let upNow=null;
 function putArtifact(s,p,boss,T){
   const a=ARTIFACTS.find(a=>a[0]===p.name);if(!a)return put(s,p.stats||{});
   put(s,p.stats||{});                 // potential lines count like gear; the equip effect only happens in battle
   const m=1+.2*(+p.lvl||0);
-  for(const [k,b,u] of a[4]){if(k==='pendant'){s.fx.push([k,b*m,T]);continue}const v=b*m*(u?UP[u](T,boss):1);if(k in STATS||k==='atkMul'||k==='taken')put(s,{[k]:v});else s.fx.push([k,v,m])}
+  for(const [k,b,u] of a[4]){if(k==='pendant'){s.fx.push([k,b*m,T]);continue}const v=b*m*(u?upNow&&UP_AT[u]?upNow[u]:UP[u](T,boss):1);if(k in STATS||k==='atkMul'||k==='taken')put(s,{[k]:v});else s.fx.push([k,v,m])}
 }
 function finish(s,boss){
   if(s.grow)s.grow(s); // passives follow the skill levels on the gear
@@ -136,7 +139,11 @@ function build(base,pieces,boss,T,extra){
   const m=pieces.filter(p=>p?.kind==='comp'&&p.tier===4&&COMP_KIT[p.name]).sort((a,b)=>b.lvl-a.lvl)[0];if(m)s.mate={name:m.name,lvl:+m.lvl||1,rate:compRate(+m.lvl||1)};
   for(const p of pieces)if(p)p.kind==='art'?putArtifact(s,p,boss,T):put(s,p.stats);
   if(extra)put(s,extra);
-  return finish(s,boss);
+  // Artifacts that switch on and off: how much harder everything hits at one moment, against the average the sheet has, and against not having them.
+  const L=pieces.filter(p=>p?.kind==='art'&&ARTIFACTS.find(a=>a[0]===p.name)?.[4].some(e=>UP_AT[e[2]]));
+  if(L.length&&!upNow){const memo={},us=[...new Set(L.flatMap(p=>ARTIFACTS.find(a=>a[0]===p.name)[4].map(e=>e[2]).filter(u=>UP_AT[u])))],at=(v,f)=>memo[v.join()]??=(upNow=Object.fromEntries(us.map((u,i)=>[u,v[i]])),(()=>{try{return power(build(base,pieces,boss,T,extra),boss,f)}finally{upNow=null}})());
+    let avg=0;s.timed={name:L.length>1?'Timed artifacts':L[0].name,at:(x,out,f)=>{avg||=power(done,boss,f);const now=at(us.map(u=>UP_AT[u](x,boss,out)),f);return [now/avg,now/at(us.map(()=>0),f)]}}}
+  const done=finish(s,boss);return done;
 }
 // Search for the best set: improve one slot at a time, then pairs, from several starting points.
 function optimise(slots,score,start){
