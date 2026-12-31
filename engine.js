@@ -23,14 +23,21 @@ function put(s,stats,dir=1){
     else if(k in s)s[k]+=dir*v;
   }
 }
-const UP={half:()=>.5,most:()=>.8,first15:T=>Math.min(15,T)/T,first40:T=>Math.min(40,T)/T,mid20:T=>Math.max(0,Math.min(40,T)-20)/T,
+// Silver Pendant: 15% on every attack, up to 5 stacks, and it is refreshed too often to fall off.
+// The average number of stacks over T seconds, and the average second the fifth one arrives, from the odds alone.
+const PEND_P=.15,PEND_MAX=5,pendFull=rate=>PEND_MAX/PEND_P/rate,PEND_MEMO={};
+function pendStacks(T,rate){const n=Math.max(1,Math.floor(T*rate)),key=n;if(PEND_MEMO[key]!=null)return PEND_MEMO[key];
+  let p=[1,0,0,0,0,0],sum=0;for(let i=0;i<n;i++){sum+=p.reduce((t,x,k)=>t+x*k,0);p=p.map((x,k)=>x*(k<PEND_MAX?1-PEND_P:1)+(k?p[k-1]*PEND_P:0))}
+  return PEND_MEMO[key]=sum/n}
+const UP={half:()=>.5,
+  most:()=>.8,first15:T=>Math.min(15,T)/T,first40:T=>Math.min(40,T)/T,mid20:T=>Math.max(0,Math.min(40,T)-20)/T,
   hexagon:T=>(Math.min(T,20)+2*Math.max(0,Math.min(T,40)-20)+3*Math.max(0,T-40))/T,
   world:(T,b)=>b.kind==='world'?1:0,flute:(T,b)=>(Math.floor(T/90)*30+Math.min(T%90,30))/T*(b.kind==='chapter'?2:1)};
 function putArtifact(s,p,boss,T){
   const a=ARTIFACTS.find(a=>a[0]===p.name);if(!a)return put(s,p.stats||{});
   put(s,p.stats||{});                 // potential lines count like gear; the equip effect only happens in battle
   const m=1+.2*(+p.lvl||0);
-  for(const [k,b,u] of a[4]){const v=b*m*(u?UP[u](T,boss):1);if(k in STATS||k==='atkMul'||k==='taken')put(s,{[k]:v});else s.fx.push([k,v,m])}
+  for(const [k,b,u] of a[4]){if(k==='pendant'){s.fx.push([k,b*m,T]);continue}const v=b*m*(u?UP[u](T,boss):1);if(k in STATS||k==='atkMul'||k==='taken')put(s,{[k]:v});else s.fx.push([k,v,m])}
 }
 function finish(s,boss){
   if(s.grow)s.grow(s); // passives follow the skill levels on the gear
@@ -39,6 +46,7 @@ function finish(s,boss){
     if(k==='plainMain')put(s,{plainMain:v});
     if(k==='fromDef')put(s,{plainMain:v-(s.main-Math.floor(s.main+1e-6))}); // main stat loses its decimals first
     if(k==='mushmom')s.damage+=Math.min(20*m,Math.max(0,s.acc-boss.eva)*v);
+    if(k==='pendant')s.taken+=v*pendStacks(m,1+Math.min(CAP.speed,s.speed)/100);
     if(k==='athena')s.max+=s.speed*v/100;
     if(k==='book')s.critDmg+=s.critRate*v/100; // all of it counts, also above 100%: 231.3% gives 383.1% in game
     if(k==='bottle')put(s,{final:Math.min(10*m,Math.max(0,s.speed-60)/3*v)});
@@ -57,7 +65,7 @@ const KIT_CAST=1;
 function bishopKit(s,f,opt={}){
   const lv=f.lv,T=Math.max(1,f.T||60),L=j=>skillLv(j,lv,s),at=(n,j,b,m)=>Math.floor(skillAt(n,b,m,L(j))*10+1e-6)/10,long=mult(s.buffDur||0);
   const cool=c=>Math.max(1,c*(1-Math.min(100,s.cdPct||0)/100)-(s.cdSec||0)),casts=c=>Math.floor((T-1e-9)/c)+1,up=(d,c)=>{const n=casts(c);return ((n-1)*Math.min(d,c)+Math.min(d,c,T-(n-1)*c))/T};
-  const used={},use=(name,from,cd)=>{if(lv<from||opt.skip===name)return 0;const c=cool(cd);used[name]=casts(c);return c};
+  const used={},use=(name,from,cd)=>{if(lv<from||opt.skip===name||f.off&&f.off.includes(name))return 0;const c=cool(cd);used[name]=casts(c);return c};
   let atk=0,dmg=0,bossUp=0,fin=1,haste=0,c;
   if(c=use('Nimble Feet',1,60))haste=15*up(15*long,c);
   if(c=use('Magic Guard',15,lv>=21?21:30))atk+=at('',1,12,.004)*up(15*long,c);

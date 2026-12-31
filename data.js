@@ -80,7 +80,7 @@ const ARTIFACTS = [
 ['Arkarium Statue','Unique','Final Damage 1%','Final Damage +20% in the Arkarium raid',[]],
 ['Chalice','Legendary','Damage 30%','Final Damage +15% for 30 sec after a kill',[],'Needs a kill, so it does nothing on a lone boss.'],
 ['Old Music Box','Legendary','Debuff Tolerance 10','When debuffed, clears it and gives Attack +25% for 25 sec',[],'Not counted: it depends on how often the boss debuffs you.'],
-['Silver Pendant','Legendary','Defense Penetration 5%','15% chance to raise target damage taken by 10%, up to 5 stacks',[['taken',10]],'Counted as one stack, so this may be low.'],
+['Silver Pendant','Legendary','Defense Penetration 5%','15% chance to raise target damage taken by 10%, up to 5 stacks',[['pendant',10]],'Stacks are averaged from the 15% chance and your Attack Speed.'],
 ['Star Rock','Legendary','Defense 10%','Boss Monster Damage +50%, but you take 20% more damage',[['boss',50]],'You also take more damage.'],
 ['The Book of Ancient','Legendary','Critical Rate 5%','Critical Rate +10%. Critical Damage rises by 30% of Critical Rate',[['critRate',10],['book',30]]],
 ['Lunar Dew','Legendary','Damage Taken Decrease 5%','Chance when hit to heal and become immune briefly',[]],
@@ -105,6 +105,8 @@ const ARTIFACTS = [
 ['Shiny Watch','Legendary','Final Damage 2%','Attack +10%, and your companion gains Final Damage over time',[['atkMul',10]],'The companion part is not counted.'],
 ["Mummydog's Bandages",'Legendary','Defense 10%','Attack +12% until you drop below 50% HP',[['atkMul',12]]]
 ];
+// Seconds you get for a boss, read in the game. Any boss not here uses the time you type.
+const LIMIT={c35:69};
 // Chapter bosses: name, HP, Evasion. Defense is 1,000 for chapters 1 to 3, then 2,000 rising 50 per chapter.
 const CH_BOSS = [['Mano',3400,3],['Blue Mushmom',26350,11],['Faust',419068,20],['Stumpy',3333447,29],['Dyle',11554456,38],['King Clang',33276834,47],['Zombie Mushmom',89514684,56],['Lord Skeleton',261802165,65],['Jr. Balrog',691157717,74],['Eliza',1.69e9,83],['Pixiemom',4.03e9,92],['Snowman',9.59e9,101],['Lich',22.8e9,110],['Seruf',54.5e9,119],['Rombot',117e9,128],['Timer',242e9,137],['Thanatos',468e9,146],['Zeno',904e9,155],['Pianus',1.74e12,164],['Moni',3.36e12,173],['Scholar Ghost',6.5e12,182],['Deo',17.3e12,191],['Rurumo',42.2e12,200],['Security Camera',93.8e12,209],['Griffey',208e12,218],['Leviathan',462e12,227],['Tae Roon',1.02e15,236],['Giant Bellflower',2.28e15,245],['King Sage Cat',5.19e15,254],['White Alpha Monkey',11.8e15,263],['Ravana',27e15,272],['Dodo',61.6e15,283],['Lilynouch',140e15,294],['Lyka',320e15,305],['Elite Scarlet Phoenix',730e15,320],['Master Red Nirg',1.66e18,335],['Rock Spirit',3.79e18,350],['Angry Rock Spirit',8.65e18,365],['Dark Flora',22e18,384],['General Hornet',56.2e18,403],['Tarantulus',143e18,422],['Scarred Bear',366e18,441],['Thief Crow',933e18,460],['Demolishizer',2.38e21,479],['Violet Clam Slime',6.06e21,498],['Seagull Slime',15.4e21,517],['Captain Darkgoo',39.4e21,536],['Mutant Orange Mushroom',100e21,555],['Mutant Ribbon Pig',256e21,574],['Mutant Tiguru',654e21,593]];
 const WB = [[2e5,1500],[866600,3000],[7.8e6,4500],[31.2e6,7800],[118.56e6,13200],[414.96e6,23200],[1.24e9,35700],[3.73e9,54500],[11.2e9,82500],[33.6e9,62100],[168e9,62100],[840e9,62100],[4.2e12,62100],[21e12,62100],[105e12,62100],[525e12,62100],[2.62e15,62100],[13.1e15,62100],[65.6e15,62100],[Infinity,62100]];
