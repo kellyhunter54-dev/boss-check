@@ -292,8 +292,8 @@ const SKILL_NODES=[[12, "Energy Bolt - Damage", "Energy Bolt damage +15%"],
 [136, "Big Bang - Strike", "Big Bang target strike count +1"],
 [138, "Bahamut - Reuse", "Decreases the Bahamut cooldown by 30% (80s → 56s)"]];
 
-// A summoned companion: seconds it stays, seconds until the next summon, and from which levels a 4th job one gains 25% Final Damage each. Read in Kelly's game.
-const COMP_OUT=[30,90],COMP_FINAL=[[5,25],[8,25],[10,25]];
+// A summoned companion: seconds into a boss fight before the button works, seconds it stays, seconds until the next summon, and from which levels a 4th job one gains 25% Final Damage each. Read in Kelly's game.
+const COMP_READY=7,COMP_OUT=[30,90],COMP_FINAL=[[5,25],[8,25],[10,25]];
 // Attack Succession Rate: the share of your Attack a 4th job companion fights with, by its level. Only level 4 has been read.
 const COMP_RATE={4:72};
 // Companion skills: name of the kind, cooldown in seconds (0 is none), what it does. They never level up.

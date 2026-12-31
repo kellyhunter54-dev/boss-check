@@ -1,0 +1,64 @@
+// A fight, one attack at a time. The same rules as the damage number in engine.js, but with every buff at the moment it is on.
+// Chances are averaged, so the same plan always gives the same answer. A plan says for every skill: auto, hold it until a second, or off.
+// [name, from level, seconds it lasts, attack skill]. Cooldowns are the ones on the Math page.
+const SIM_SKILLS=[['Infinity',110,15],['Advanced Blessing',107,20],['Holy Magic Shell',69,22],['Bless',40,15],['Magic Guard',15,15],['Heal',38,10],['Holy Fountain',66,40],['Nimble Feet',1,15],['Bahamut',115,30,1],['Genesis',105,0,1],['Angel Ray',103,0,1]];
+const simCd=(n,lv)=>{const a=SKILL_ACT.find(x=>x[0]===n);return a[3]&&lv>=a[4]?a[3]:a[2]};
+const simList=lv=>SIM_SKILLS.filter(x=>lv>=x[1]).map(x=>x[0]);
+function fightSim(s,boss,f,plan={},T=60,detail=true){
+  const lv=f.lv,L=j=>skillLv(j,lv,s),at=(n,j,b,m)=>Math.floor(skillAt(n,b,m,L(j))*10+1e-6)/10,long=mult(s.buffDur||0),steps=L=>1+L.filter(x=>lv>=x[0]).reduce((t,x)=>t+x[1],0)/100;
+  const S=SIM_SKILLS.filter(x=>lv>=x[1]&&plan[x[0]]?.mode!=='off').map(([n,,d,hit])=>({n,hit,cd:Math.max(1,simCd(n,lv)*(1-Math.min(100,s.cdPct||0)/100)-(s.cdSec||0)),
+    dur:n==='Heal'?d*(lv>=39?1.5:1):n==='Holy Fountain'||n==='Bahamut'?d:n==='Bless'?d*(1+(lv>=44?.3:0)+(s.buffDur||0)/100):d*long,next:plan[n]?.mode==='hold'?+plan[n].at||0:0,end:-1,from:-1}));
+  const by=Object.fromEntries(S.map(x=>[x.n,x])),on=(n,t)=>by[n]&&t<by[n].end;
+  const pend=s.fx.find(x=>x[0]==='pendant'),ring=s.fx.find(x=>x[0]==='ring'),rate0=mult(Math.min(CAP.speed,s.speed));
+  const taken0=s.taken-(pend?pend[1]*pendStacks(pend[2],rate0):0),ringOn=ring&&s.critRate>=100,ringSkill=ringOn?40*ring[2]:0,ringBasic=ringOn?6*ring[2]*Math.min(10,Math.floor((s.critRate-100)/10+1e-9)):0;
+  const V={mg:at('',1,12,.004),heal:at('',2,10,.004),bless:at('',2,16,.004),shell:at('',3,15,.004),adv:at('',4,7,.004),inf:at('',4,15,.004),amp:lv>=75?at('',3,15,.003):0};
+  const cr=Math.max(0,Math.min(100,s.critRate))/100,hit=1-Math.min(.7,Math.max(0,boss.eva-s.acc)*.007),K=f.k||1;
+  const unit=K*s.atk/mult(s.atkMul)*mult(s.amp)*mult(s.statProp)*(1+cr*s.critDmg/100)*((Math.min(s.min,s.max)+s.max)/200)*mult(s.final)*hit/100;
+  const def=cut=>5000/(boss.def*(1-cut/100)*(1-Math.min(100,s.pen)/100)+6000);
+  let t=0,mp=s.mp||0,potion=0,total=0,kill=null,P=[1,0,0,0,0,0],asleep=1,woken=[],n=0;const M=s.mate&&plan.Companion?.mode!=='off'&&COMP_KIT[s.mate.name],mate=M?{next:Math.max(COMP_READY,plan.Companion?.mode==='hold'?+plan.Companion.at||0:0),end:-1}:null;
+  const parts={},line=detail?Array(Math.ceil(T)).fill(0):null,casts={},spans={},low=[],mpLine=[];
+  const add=(name,v,x=t)=>{if(kill!=null)return;if(x>=T)return;total+=v;parts[name]=(parts[name]||0)+v;if(line)line[Math.floor(x)]+=v;if(total>=boss.hp)kill=x};
+  // What your buffs do at time x. taken and Defense sit on the boss, so the companion gets those live too.
+  const self=x=>{const full=!s.mp||mp>=s.mp*MP_LOW[1]/100,ampOn=!s.mp||mp>=s.mp*MP_LOW[0]/100;let a=0,fi=ampOn?1:1/mult(V.amp);
+    if(on('Magic Guard',x))a+=V.mg;if(on('Heal',x))a+=V.heal;if(on('Bless',x))a+=V.bless;if(on('Holy Magic Shell',x))a+=V.shell;
+    if(on('Advanced Blessing',x))fi*=mult(V.adv+(lv>=113&&full?4:0));if(on('Infinity',x))fi*=mult(V.inf+Math.min(10,Math.floor(x-by.Infinity.from)));
+    if(lv>=120)fi*=1+5*at('',4,3,.003)/100;if(lv>=125)fi*=1+at('',4,5,.003)/100;
+    const sym=lv>=90&&x%28<14*(lv>=98?1.5:1)?25:0,r=x>=5;
+    return {m:mult(s.atkMul+a)*fi*mult(s.damage+sym),boss:s.boss+(lv>=68&&by['Holy Fountain']&&by['Holy Fountain'].from>=0&&on('Holy Fountain',x)?10:0),basic:s.basic-(r?0:ringBasic),skill:s.skill-(r?0:ringSkill),full}};
+  const foe=x=>{const st=pend?P.reduce((q,p,k)=>q+p*k,0)*pend[1]:0;return mult(taken0+st+(mate&&x<mate.area?M.area[0]:0))*def(mate&&x<mate.cut?M.defCut[0]:0)};
+  const proc=()=>{if(pend)P=P.map((x,k)=>x*(k<PEND_MAX?1-PEND_P:1)+(k?P[k-1]*PEND_P:0));const w=asleep*.15;asleep-=w;woken.push([t,w])};
+  const bang=lv>=100?at('',4,290,.004)*steps([[102,10],[106,11],[116,12],[120,13],[128,14],[132,15]])*(lv>=136?6:5):at('',3,80,.004)*steps([[62,10],[66,11],[76,12],[80,13],[88,14],[92,15]])*(lv>=96?6:5),bangBoss=(lv>=100?[111,124]:[71,84]).filter(x=>lv>=x).length*10,bangName=lv>=100?'Big Bang':'Shining Ray';
+  const feather=lv>=63?at('',3,150,.004)*steps([[73,50]])*(lv>=104?3:2)*mult(lv>=100?at('Maple Warrior',4,50,.05):0):0,fp=.35+(lv>=78?.1:0);
+  const angel=at('',4,680,.005)*(6*steps([[108,50]])+(lv>=122?6:0)),gen=at('',4,700,.005)*6*steps([[118,50]]),bah=at('',4,3500,.005)*steps([[130,50]]);
+  // Everything the companion does between two of your attacks.
+  const mateTo=x=>{if(!mate||mate.end<0)return;while(mate.t<x&&mate.t<mate.end&&mate.t<T){const m=mate,z=m.t,c=m.casts.find(c=>c.next<=z),grow=mult(M.grow[0]*Math.min(M.grow[1],Math.floor(z-m.from)))*m.fin,q=unit*m.snap.m*mult(m.snap.boss)*s.mate.rate/100*grow*foe(z);
+      while(m.dot<=z&&m.dot<m.dotEnd){add(m.name,q*M.casts[0].dot[0]*mult(m.snap.skill),z);m.dot++}
+      if(c){c.next=z+c.every;if(c.hits)add(m.name,q*c.hits[0]*c.hits[1]*mult(m.snap.skill),z);if(c.dot){m.dot=z+1;m.dotEnd=z+1+c.dot[1];m.cut=z+M.defCut[1]}if(!c.hits)m.area=z+M.area[1]}
+      else add(m.name,q*M.auto[0]*M.auto[1]*mult(m.snap.basic),z);
+      if(!c||c.hits)add(m.name,q*M.proc[0]/100*M.proc[1]*mult(m.snap.skill),z);m.t+=1/m.speed}};
+  let guard=0;while(t<T&&kill==null&&guard++<5000){
+    if(s.mp&&t>=potion&&mp<s.mp*MP_LOW[0]/100){mp=s.mp;potion=t+MP_POTION}
+    if(mate&&t>=mate.next&&t>mate.end){const e=self(t);Object.assign(mate,{name:s.mate.name+' companion',from:t,t:t+1,end:t+COMP_OUT[0]*mult(s.compDur||0),next:t+COMP_OUT[1],snap:e,speed:mult(addCap(Math.min(CAP.speed,s.speed),(on('Nimble Feet',t)?15:0)-(e.full?0:7),CAP.speed)),fin:COMP_FINAL.reduce((q,[l,v])=>s.mate.lvl>=l?q*mult(v):q,1),casts:M.casts.map(c=>({...c,next:t+1})),dot:Infinity,dotEnd:-1,cut:-1,area:-1});
+      (casts.Companion=casts.Companion||[]).push(t);(spans.Companion=spans.Companion||[]).push([t,Math.min(T,mate.end)]);const q=unit*e.m*mult(e.boss)*s.mate.rate/100*mate.fin*foe(t);add(mate.name,q*M.summon[0]*M.summon[1]*mult(e.skill),t+.6)}
+    const e=self(t),out=mate&&t<mate.end,u=unit*e.m*foe(t),B=e.boss+(out?M.boss:0),sp=mult(addCap(Math.min(CAP.speed,s.speed),(on('Nimble Feet',t)?15:0)-(lv>=49&&!e.full?7:0),CAP.speed)),dt=1/sp;
+    woken=woken.filter(w=>{if(w[0]+10<=t){asleep+=w[1];return false}return true});
+    const c=S.find(x=>x.next<=t);let struck=true;
+    if(c){c.next=t+c.cd;c.from=t;c.end=t+c.dur;(casts[c.n]=casts[c.n]||[]).push(t);if(c.dur&&!(spans[c.n]?.length&&spans[c.n].at(-1)[1]>=t&&(spans[c.n].at(-1)[1]=Math.min(T,c.end))))(spans[c.n]=spans[c.n]||[]).push([t,Math.min(T,c.end)]);
+      if(c.n==='Angel Ray')add(c.n,u*mult(B)*angel*mult(e.skill));else if(c.n==='Genesis')add(c.n,u*mult(B)*gen*mult(e.skill));else struck=false;if(c.n==='Bahamut')c.tick=t+4}
+    else add(bangName,u*mult(B+bangBoss)*bang*mult(e.basic));
+    if(struck){add('Triumph Feather',u*mult(B)*feather*mult(e.skill)*(1-asleep)*dt/(1+(1/fp-.5)/sp));proc()}
+    const b=by.Bahamut;if(b&&b.tick&&b.tick<=t&&b.tick<=b.from+28.01){add('Bahamut',u*mult(B)*bah*mult(e.skill));b.tick+=4}
+    if(detail){if(!e.full||mp<s.mp*MP_LOW[0]/100){if(s.mp&&mp<s.mp*MP_LOW[0]/100){const l=low.at(-1);l&&t-l[1]<1.2?l[1]=t+dt:low.push([t,t+dt])}}mpLine.push([t,s.mp?mp/s.mp:1])}
+    mp=Math.max(0,mp-MP_USE.Bishop+(s.mpRec||0)*dt);t+=dt;mateTo(t);n++}
+  return {total,kill,parts,line,casts,spans,low,mpLine,left:Math.max(0,1-total/boss.hp)}}
+// The best plan it can find: one skill at a time, every second it could start, until nothing gets better.
+function bestPlan(s,boss,f,T,start,fixed=[]){
+  const names=[...simList(f.lv),...(s.mate?['Companion']:[])].filter(n=>!fixed.includes(n)),score=p=>{const r=fightSim(s,boss,f,p,T,false);return r.kill!=null?1e6-r.kill*1e3+0:r.total/boss.hp};
+  const go=p0=>{let p={...p0},best=score(p),more=true,k=0;while(more&&k++<6){more=false;for(const n of names){let pick=null;const tries=[{mode:'auto'},{mode:'off'}];for(let a=2;a<T-1;a+=a<20?1:2)tries.push({mode:'hold',at:a});for(const o of tries){if(n==='Companion'&&o.mode==='off')continue;const v=score({...p,[n]:o});if(v>best*(1+2e-4)||(best<0&&v>best)){best=v;pick=o}}if(pick){p={...p,[n]:pick};more=true}}}return [best,p]};
+  const all=[go(start||{})];if(s.mate)for(const a of [12,20,Math.max(8,T-32)])all.push(go({...Object.fromEntries(['Angel Ray','Bahamut','Genesis'].map(n=>[n,{mode:'hold',at:a}])),Companion:{mode:'hold',at:a}}));
+  // Keep it simple: anything that hardly matters goes back to auto, and things that can happen together do.
+  let [best,p]=all.sort((a,b)=>b[0]-a[0])[0];const near=v=>best>1e5?best-v<350:v>best*.9965,top=best;let give=0;
+  for(const n of names){if(!p[n]||p[n].mode==='auto')continue;const q={...p,[n]:{mode:'auto'}},v=score(q);if(near(v)&&(best>1e5?top-v<1000:v>top*.99))p=q,best=Math.min(best,v)}
+  for(const n of names){if(p[n]?.mode!=='hold')continue;for(const m of names){if(m===n||p[m]?.mode!=='hold'||p[m].at===p[n].at||Math.abs(p[m].at-p[n].at)>3)continue;const q={...p,[n]:{mode:'hold',at:p[m].at}},v=score(q);if(near(v)&&(best>1e5?top-v<1000:v>top*.99)){p=q;best=Math.min(best,v);break}}}
+  for(const n of names){if(!p[n]||p[n].mode==='auto')continue;const q={...p,[n]:{mode:'auto'}},v=score(q);if(near(v)&&(best>1e5?top-v<1000:v>top*.99))p=q,best=Math.min(best,v)}
+  return p}

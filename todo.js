@@ -8,9 +8,8 @@ const TODO=[
   ['Attacks a second','Looks like exactly 1 a second without Attack Speed. Bishop gave 1.00, the Night Lord companion 1.00 with your Attack Speed, and Blaze Wizard about 0.98. Needs the level 30 and the other accounts to prove it.'],
   ['The extra 1.5 in Gemby’s sheet','Something multiplies the damage by 1.5, but it is not your attack rate. Needs the DPS number the sheet was worked back from.']]],
  ['Next',[
-  ['When to cast Angel Ray and Bahamut','Work out if casting right away beats holding them for the companion or a buff, and if holding loses a cast.'],
-  ['DPS page','A page where you can change things and see your damage move: which skills you hold back, when you summon, how long casts take. Later also the best order to cast everything in. To talk about first.'],
-  ['Genesis','Worth it only if the cast takes less than about 1.3 seconds. Needs its cast time from a video.'],
+  ['DPS page','The first version is in: every buff on a timeline, hold or auto for each skill, and a button that finds the best timing. Next: test one of its plans in a real fight, and add the buffs that reach the companion after it is summoned.'],
+  ['Genesis','Worth it only if the cast takes less than about 1.3 seconds. Needs its cast time from a video. It also never went off in the 31 seconds its page was showing in the first boss video, even though it was ready.'],
   ['All companion skills','Read them from one video that goes through each companion.'],
   ['World Boss test run','Prediction in Chapter Boss gear with the Night Lord: 142Qa in 60 seconds, 195Qa in 90, 268Qa in 120. Needs the real damage and how long a run lasts.'],
   ['Time limit of each boss','Only Elite Scarlet Phoenix is known, at 69 seconds. The rest use 60 until you type them.'],
