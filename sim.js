@@ -44,10 +44,11 @@ function fightSim(s,boss,f,plan={},T=60,detail=true){
     woken=woken.filter(w=>{if(w[0]+10<=t){asleep+=w[1];return false}return true});
     const c=S.find(x=>x.next<=t);let struck=true;
     if(c){c.next=t+c.cd;c.from=t;c.end=t+c.dur;(casts[c.n]=casts[c.n]||[]).push(t);if(c.dur&&!(spans[c.n]?.length&&spans[c.n].at(-1)[1]>=t&&(spans[c.n].at(-1)[1]=Math.min(T,c.end))))(spans[c.n]=spans[c.n]||[]).push([t,Math.min(T,c.end)]);
-      if(c.n==='Angel Ray')add(c.n,u*mult(B)*angel*mult(e.skill));else if(c.n==='Genesis')add(c.n,u*mult(B)*gen*mult(e.skill));else struck=false;if(c.n==='Bahamut')c.tick=t+4}
+      if(c.n==='Angel Ray')add(c.n,u*mult(B)*angel*mult(e.skill));else if(c.n==='Genesis')add(c.n,u*mult(B)*gen*mult(e.skill));else struck=false;if(c.n==='Bahamut'){c.tick=t+4;c.snap={m:e.m,boss:B,skill:e.skill}}}
     else add(bangName,u*mult(B+bangBoss)*bang*mult(e.basic));
     if(struck){add('Triumph Feather',u*mult(B)*feather*mult(e.skill)*(1-asleep)*dt/(1+(1/fp-.5)/sp));proc()}
-    const b=by.Bahamut;if(b&&b.tick&&b.tick<=t&&b.tick<=b.from+28.01){add('Bahamut',u*mult(B)*bah*mult(e.skill));b.tick+=4}
+    // Bahamut keeps the buffs you had when you cast it, like the companion. What is on the boss still counts live.
+    const b=by.Bahamut;if(b&&b.tick&&b.tick<=t&&b.tick<=b.from+28.01){add('Bahamut',unit*b.snap.m*foe(t)*mult(b.snap.boss)*bah*mult(b.snap.skill));b.tick+=4}
     if(detail){if(!e.full||mp<s.mp*MP_LOW[0]/100){if(s.mp&&mp<s.mp*MP_LOW[0]/100){const l=low.at(-1);l&&t-l[1]<1.2?l[1]=t+dt:low.push([t,t+dt])}}mpLine.push([t,s.mp?mp/s.mp:1])}
     mp=Math.max(0,mp-MP_USE.Bishop+(s.mpRec||0)*dt);t+=dt;mateTo(t);n++}
   return {total,kill,parts,line,casts,spans,low,mpLine,drinks,left:Math.max(0,1-total/boss.hp)}}
