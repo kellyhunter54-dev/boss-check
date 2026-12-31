@@ -98,9 +98,9 @@ function bishopKit(s,f,opt={}){
   // Triumph Feather only works while it is awake: 15% on an attack wakes it for 10 seconds, then it has to be woken again. Seen in a recorded fight, where it slept for 11 seconds.
   // Triumph Feather: a chance on every attack, once a second at most on the same target. After that second it waits for the next attack, half an attack away on average.
   const hits=basics+all/T,p=.35+(lv>=78?.1:0);if(hits>0)parts['Triumph Feather']=at('',3,150,.004)*steps([[73,50]])*(lv>=104?3:2)/100*mult(lv>=100?at('Maple Warrior',4,50,.05):0)*skill/(1+(1/p-.5)/hits)*awake(T,hits);
-  // The companion keeps the buffs you have at the moment it is summoned, seen in a video where yours ran out and its hits did not drop. Bahamut does the same, from Kelly. Counted as summoned with every Attack and Final Damage buff on, Infinity halfway up.
+  // The companion keeps the buffs you have at the moment it is summoned, seen in a video where yours ran out and its hits did not drop. Counted as summoned with every Attack and Final Damage buff on, Infinity halfway up.
   const on=(n,v)=>used[n]?v:0,peak=mult(s.atkMul+on('Magic Guard',at('',1,12,.004))+on('Heal',at('',2,10,.004))+on('Bless',at('',2,16,.004))+on('Holy Magic Shell',at('',3,15,.004)))/mult(s.atkMul)*mult(on('Advanced Blessing',at('',4,7,.004)+(lv>=113?4:0)))*mult(on('Infinity',at('',4,15,.004)+5))*mult(s.damage+dmg)/mult(s.damage)*(lv>=120?1+5*at('',4,3,.003)/100:1)*(lv>=125?1+at('',4,5,.003)/100:1)*mult(s.boss+bossUp)/mult(s.boss);
-  let total=0;for(const n in parts){parts[n]*=n==='Bahamut'?peak:buffs;total+=parts[n]}
+  let total=0;for(const n in parts){parts[n]*=buffs;total+=parts[n]}
   return {total,parts,used,speed,basics,buffs,peak}}
 // How many seconds one cast may take before a plain basic attack would have done more.
 function kitWorth(s,f){const full=bishopKit(s,f),T=Math.max(1,f.T||60),o={};for(const n in full.used){const a=bishopKit(s,f,{free:n}).total,b=bishopKit(s,f,{skip:n}).total,one=(a-bishopKit(s,f,{free:n,lose:1}).total);if(one>0)o[n]=(a-b)/full.used[n]/one/full.speed}return o}

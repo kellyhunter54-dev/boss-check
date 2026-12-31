@@ -2,7 +2,7 @@
 // Each one: what, then what is known or still needed. When something is finished, move it to the last group with the date.
 const TODO=[
  ['Working on now',[
-  ['The last 4 seconds','The whole Elite Scarlet Phoenix fight comes out at 60 seconds in the math, played the way you played it, and the real one took 65. Running out of MP was a big part of the gap and is counted now.'],
+  ['The last 4 seconds','The whole Elite Scarlet Phoenix fight comes out at 61 seconds in the math, played the way you played it, and the real one took 65. Running out of MP was a big part of the gap and is counted now.'],
   ['Your MP potion','How it grows is solved, see the Math page. In the boss video yours filled you up completely every time, so it gives at least about 11,600, which is stage 16 or higher. Still needed from your main: its stage, its level and what you have the auto setting on.'],
   ['What the companion copies','It keeps the stats and buffs from the moment you summon it, debuffs too. Seen in the video: yours ran out and its hits did not drop, and casting Bless again did not make them go up. Counted: nothing you cast after the summon reaches it, unless the skill says companions. Not tested: if allied players (Bless, Holy Magic Shell, Advanced Blessing, Heal) includes it. One short video would show it: summon with no buffs, then cast Bless.'],
   ['Companion attack rate','72% at level 4 is read. Levels 1, 2, 3 and 5 and up are still needed, for every job.'],
@@ -10,7 +10,7 @@ const TODO=[
   ['The extra 1.5 in Gemby’s sheet','Something multiplies the damage by 1.5, but it is not your attack rate. Needs the DPS number the sheet was worked back from.']]],
  ['Next',[
   ['DPS page','The first version is in: every buff on a timeline, hold or auto for each skill, and a button that finds the best timing. Next: test one of its plans in a real fight.'],
-  ['Bahamut','Counted as keeping the buffs from the moment you cast it. To see it: cast it with every buff on and watch if its hits stay the same after they run out.'],
+  ['Bahamut','Counted as hitting with the buffs you have at that moment, not the ones from its cast. To see it: cast it with every buff on and watch if its hits drop after they run out.'],
   ['Genesis','Worth it only if the cast takes less than about 1.3 seconds. Needs its cast time from a video. It also never went off in the 31 seconds its page was showing in the first boss video, even though it was ready.'],
   ['All companion skills','Read them from one video that goes through each companion.'],
   ['World Boss test run','Prediction in Chapter Boss gear with the Night Lord: 142Qa in 60 seconds, 195Qa in 90, 268Qa in 120. Needs the real damage and how long a run lasts.'],
