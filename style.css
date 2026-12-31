@@ -198,3 +198,12 @@ select option{background:none;color:var(--ink);border-radius:8px;padding:8px 12p
 .wlv{width:40px;height:24px;padding:0 6px;text-align:right;font-size:14px;font-weight:600;background:none;border:1px solid transparent;border-radius:7px;cursor:pointer;transition:border-color .15s}.wlv:hover{background:none;border-color:color-mix(in srgb,var(--ink) 28%,transparent)}.wlv:focus{background:none;outline:0;cursor:text;border-color:color-mix(in srgb,var(--ink) 60%,transparent)}
 @media(max-width:560px){.wt .th{height:32px}.wt .tier,.wlv{height:32px}.wt .tier{line-height:30px}.wlv{width:48px;font-size:16px}}
 .wt.soon{align-content:start;gap:5px}.wt.soon .th{justify-content:space-between!important}.wt.soon small{text-align:center;padding-top:4px}
+/* the tier sits in a badge in the corner and fills with the rarity colour when the weapon is done */
+.wt{position:relative}.wt .th{justify-content:flex-end!important}
+.wt .th>b,.wt .tier{position:absolute;top:-1px;left:-1px;height:25px;min-width:36px;padding:0 9px;margin:0;display:grid;place-items:center;font:800 13.5px/1 Thicccboi,Geist,sans-serif;border:1px solid color-mix(in srgb,var(--c) 70%,transparent);border-radius:12px 0 10px 0;background:color-mix(in srgb,var(--c) 16%,var(--card));color:var(--ink);transition:background .2s,color .2s}
+.wt .tier:hover{background:color-mix(in srgb,var(--c) 38%,var(--card));border-color:var(--c)}.wt .tier:active{transform:none}.wt .tier[aria-pressed=true],.wt .tier[aria-pressed=true]:hover{background:var(--c);border-color:var(--c);color:#fff}.wt.on .th>b,.wt.on .tier{border-color:var(--c)}
+.wt.soon .th>b{border-color:var(--line);border-style:dashed;background:none}
+.wlb{display:flex;align-items:center;height:24px;padding:0 6px;border:1px solid transparent;border-radius:7px;font-size:13px;color:var(--soft);cursor:pointer;transition:border-color .15s}.wlb:hover{border-color:color-mix(in srgb,var(--ink) 28%,transparent)}.wlb:focus-within{border-color:color-mix(in srgb,var(--ink) 60%,transparent)}
+.wlb .wlv,.wlb .wlv:hover,.wlb .wlv:focus{width:29px;height:22px;padding:0;border:0;color:var(--ink)}@supports(field-sizing:content){.wlb .wlv,.wlb .wlv:hover,.wlb .wlv:focus{field-sizing:content;width:auto;min-width:9px;margin-left:4px}}
+@media(max-width:560px){.wt .th>b,.wt .tier{height:32px;min-width:44px}.wlb{height:32px}.wlb .wlv,.wlb .wlv:hover,.wlb .wlv:focus{height:30px}}
+.wlb{position:relative;top:-5px;right:-4px}
