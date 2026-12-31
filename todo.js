@@ -2,7 +2,7 @@
 // Each one: what, then what is known or still needed. When something is finished, move it to the last group with the date.
 const TODO=[
  ['Working on now',[
-  ['Night Lord companion','Add its damage and buffs to the boss math. Measured alone on Elite Scarlet Phoenix, with Chapter Boss gear and your buffs on: one attack every 0.51 seconds (the same as yours), 5 hits each, about 280T a hit at first and 335T after 13 seconds, because its Final Damage keeps going up. About 4.6Qa a second in total, and two thirds of that is basic attacks. Its attacks do not add Silver Pendant stacks. The 60% rule needs its skill amounts.'],
+  ['Night Lord companion','Add its damage and buffs to the boss math. Measured alone on Elite Scarlet Phoenix, with Chapter Boss gear and your buffs on: one attack every 0.51 seconds (the same as yours), 5 hits each, about 280T a hit at first and 335T after 13 seconds, because its Final Damage keeps going up. About 4.6Qa a second in total, and two thirds of that is basic attacks. Its attacks do not add Silver Pendant stacks. A summon lasts 30 seconds, plus Companion Duration from shoes and 20% from Arwen’s Glass Shoes, and the button then takes 90 seconds. The 60% rule needs its skill amounts.'],
   ['Attacks a second','Looks like exactly 1 a second without Attack Speed. Bishop gave 1.00, the Night Lord companion 1.00 with your Attack Speed, and Blaze Wizard about 0.98. Needs the level 30 and the other accounts to prove it.'],
   ['The extra 1.5 in Gemby’s sheet','Something multiplies the damage by 1.5, but it is not your attack rate. Needs the DPS number the sheet was worked back from.']]],
  ['Next',[
