@@ -233,3 +233,6 @@ select option{background:none;color:var(--ink);border-radius:8px;padding:8px 12p
 .jt{min-height:74px;padding:8px 6px;border-radius:12px}.jt b{font-size:13.5px}.jt{position:relative}.jt .jx{position:absolute;top:7px;right:8px;width:13px;height:13px;fill:var(--mystic);stroke:none}.jt.none b,.jt.none small{opacity:.45}.jt.none .jd i{opacity:.8}.jr p{margin:22px 0 26px;text-align:center;color:var(--soft)}.jt small{font-size:12px;line-height:1.4}.jd{gap:5px;margin-top:4px}.jd i,.jd svg{width:13px;height:13px}.jg{gap:8px}
 @media(max-width:1180px){.jt b{font-size:12.5px}}
 .jp{min-height:260px}.jr p{margin:46px 0}@media(max-width:1180px){.jp{min-height:252px}}@media(max-width:760px){.jp{min-height:193px}.jr p{margin:34px 0}.jt .jx{top:5px;right:5px;width:11px;height:11px}}
+@media(min-width:761px){.jw{grid-template-columns:auto minmax(0,1fr)}.jg{grid-template-columns:repeat(3,158px)}.jr{width:100%;max-width:400px;margin-inline:auto}}
+@media(min-width:761px) and (max-width:1180px){.jg{grid-template-columns:repeat(3,136px)}}
+.jt .jx{top:5px;right:5px;width:11px;height:11px}.jt{padding-top:11px}
