@@ -38,7 +38,7 @@ let scan=EMPTY(),cap=null,timer=0;
 const DRAFT='boss-check-draft',keep=()=>{try{localStorage.setItem(DRAFT,JSON.stringify({...scan,snap:'',busy:false,v:19}))}catch{}};
 try{const d=JSON.parse(localStorage.getItem(DRAFT));if(d?.v===19)scan={...EMPTY(),...d,msg:'This is from your last visit and not saved yet.'}}catch{}
 let form={},filter={gear:'All',skill:SKILLS[S.cls]?S.cls:'Hero',set:'chapter'},trial={},last=null;
-const save=()=>{if(inBuilt)return void setTimeout(save);try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const save=()=>{if(inBuilt||swapped)return void setTimeout(save);try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 // Several characters: the one in use lives in KEY, the others wait here.
 const CHARS='boss-check-chars',chars=()=>{let C;try{C=JSON.parse(localStorage.getItem(CHARS))}catch{}if(!C?.list?.[C?.cur])C={cur:'a',list:{a:{name:''}}};return C},putChars=C=>{try{localStorage.setItem(CHARS,JSON.stringify(C));return true}catch{return false}};
 const whoIs=(C,id)=>{const c=C.list[id],d=id===C.cur?S:c.data||{};return c.name||[d.cls,d.lv&&!d.sample?'level '+d.lv:''].filter(Boolean).join(', ')||'New character'};
@@ -76,6 +76,10 @@ function prove(){if(S.sample||inBuilt)return;const t={},c={},typed=k=>S.ch[k]!=n
   for(const k of GAME){const v=S.chF?.[k];if(v!=null&&v!==''&&F[k]!=null&&Math.abs(shown(k,+F[k],+v)-v)<1e-6)c[k]=v}
   S.okAt={t:{...S.okAt?.t,...t},c:{...S.okAt?.c,...c}}}
 const chosen=()=>S.build?byId(S.build):worn();
+// The gear the boss pages count: what you picked at the top, or the preset made for this kind of boss, or what is equipped.
+const useSet=()=>{if(S.sample||S.build)return '';const L=Object.keys(S.plans||{}),v=S.useSet;if(v==='now')return '';if(L.includes(v))return v;const k=boss().kind==='world'?'world':'chapter';return L.find(n=>KIND(n)===k)||L.find(n=>KIND(n)==='chapter')||''};
+// Runs something as if that preset was equipped, and puts everything back after.
+let swapped=false,useSetName='';const inSet=f=>{const n=swapped?'':useSet();if(!n)return f();const q=planSet(n),was=S.items.map(p=>p.on),lines=S.abil,ids=new Set(q.pieces.map(p=>p.id));swapped=true;useSetName=n;builtNow=null;S.items.forEach(p=>p.on=ids.has(p.id));if(q.abil)S.abil=q.abil;try{return f()}finally{S.items.forEach((p,i)=>p.on=was[i]);S.abil=lines;swapped=false;builtNow=null}};
 // Main stat % you already have: from slots, worn companions and artifacts, and every 4 levels.
 const mainPctNow=()=>{const m=CLASSES[S.cls]?.[0];let t=(+S.ch.main4||0)*Math.floor((+S.lv||0)/4);for(const q of Object.values(S.slots||{}))for(const l of [...(q.pot||[]),...(q.bonus||[])])if(l.pc&&l.l===m)t+=l.v;for(const p of sheetOn())t+=+p.stats.mainPct||0;return t};
 // The game shows Attack in thousands. When everything adds up, the exact total is known, so start from that.
@@ -182,7 +186,7 @@ const bar=(k,w)=>`<i data-w="${k}" data-to="${w}" style="width:${prev[k]??0}%"><
 function settle(){const els=[...document.querySelectorAll('[data-w]')];if(!els.length)return;els[0].offsetWidth;for(const e of els){e.style.width=e.dataset.to+'%';prev[e.dataset.w]=e.dataset.to}}
 
 function hero(){const b=boss(),d=dps(),left=Math.max(0,1-d*T()/b.hp)*100;
-  const s=$('boss');if(s.options.length!==BOSSES.length)s.innerHTML=bossOpts();s.value=S.boss;if(document.activeElement!==$('f-T'))$('f-T').value=clock(T());
+  const s=$('boss');if(s.options.length!==BOSSES.length)s.innerHTML=bossOpts();s.value=S.boss;if(document.activeElement!==$('f-T'))$('f-T').value=clock(T());$('useset').innerHTML=(S.build?opt('test','Test set','test'):'')+opt('now','Equipped now',S.build?'test':useSet()||'now')+Object.keys(S.sample?{}:S.plans||{}).map(n=>opt(n,n,useSet())).join('');
   $('hp').style.width=left+'%';$('hv').textContent=left?`${r1(left)}% HP left`:`Cleared in ${big(Math.max(1,b.hp/d))} sec`;$('hv').className=left?'':'up';hpLeft=left}
 
 // Every amount behind one stat, with where it came from.
@@ -214,7 +218,7 @@ function dpsPage(){const b=boss();if(!hasKit())return head('DPS')+empty('Only fo
   <p class="s"><i class="key"></i>MP under ${MP_LOW[0]}%, so Element Amplification is off.${wait?'':` Best MP potion setting for this plan: ${bestPotion(s,b,f,p,lim).best}%`}</p></section>
   <section class="two dpl"><div class="card"><div><h3>${held.length||off.length?'Cast these yourself':'Nothing to hold'}</h3><small>${wait?'Trying every second for every skill':held.length?'When the timer in the game shows this':'Auto is as good as it gets with this plan'}</small></div><div class="lines">${held.map(n=>{const w=worth(n);return `<div><span><b class="num">${tm(p[n].at)}</b>${esc(nm(n))}</span><span class="${w[0]>.05?'up':w[0]<-.05?'dn':''}">${Math.abs(w[0])<.05?'No difference':(w[0]>0?'Worth ':'Costs ')+w[1]}</span></div>`}).join('')}${off.map(n=>{const w=worth(n);return `<div><span><b>Off</b>${esc(nm(n))}</span><span class="${w[0]>.05?'up':w[0]<-.05?'dn':''}">${Math.abs(w[0])<.05?'No difference':(w[0]>0?'Worth ':'Costs ')+w[1]}</span></div>`}).join('')}</div></div>
   <div class="card"><div><h3>Fine on auto</h3></div><div class="lines">${free.map(n=>`<div><span>${esc(nm(n))}</span></div>`).join('')}</div></div></section>`}
-const setPlan=(n,o)=>{const b=boss(),s=withBuilt(()=>kitSheet(b)),now=dpsMode()==='mine'?S.dps.plan||{}:dpsPlan(s,b)||{};S.dps={mode:'mine',plan:{...now,[n]:o}};commit()};
+const setPlan=(n,o)=>{const b=boss(),s=inSet(()=>withBuilt(()=>kitSheet(b))),now=dpsMode()==='mine'?S.dps.plan||{}:dpsPlan(s,b)||{};S.dps={mode:'mine',plan:{...now,[n]:o}};commit()};
 document.addEventListener('click',e=>{const k=e.target.closest('.dpk[data-skill]');if(!k)return;const q=k.getBoundingClientRect(),x=Math.round((e.clientX-q.left)/q.width*T());setPlan(k.dataset.skill,{mode:'hold',at:Math.max(k.dataset.skill==='Companion'?COMP_READY:0,Math.min(T()-1,x))})});
 // Where the damage comes from, skill by skill.
 const kitSheet=(b=boss())=>withBuilt(()=>build(fight(),chosen(),b,T()));
@@ -248,9 +252,9 @@ function myStats(){const F=combat(worn()),A=addUp(1);
   return `<section><h3>Your stats</h3><p class="s">Built from everything you have on and own, so they change when you swap something. Tap a stat to see where it comes from.</p><div class="card gs three"><div class="gr gh"><span>Stat</span><span>In town</span><span>In combat</span></div>${GAME.map(k=>{const x=A.find(x=>x.k===k),open=filter.line===k;return !x?'':`<div class="gr ${open?'open':''}"><button data-a="why" data-k="${k}" aria-expanded="${open}">${GAMENAME[k]||STATS[k][0]}</button><b>${asGame(k,x.raw)}</b><b>${F[k]==null?'':asGame(k,+F[k])}</b></div>${open?`<div class="brk">${why(k)}</div>`:''}`}).join('')}</div><p class="s">Your game's own numbers are on the <a href="#match">Stat check</a> page, to compare with.</p></section>`}
 const PAGES={
 check:['Boss check',()=>{const b=boss(),d=dps(),bs=fight(),p=chosen(),w=weights(),mx=Math.max(.1,w[0][1]),n=needed(),win=d*T()>=b.hp,left=Math.max(0,1-d*T()/b.hp)*100;const reach=BOSSES.map(x=>dps(p,null,x,bs)*T(x)>=x.hp);const set=BOSSES.map((x,i)=>[x,reach[i]]).filter(x=>x[0].kind===filter.set),ok=set.filter(x=>x[1]).length;
-  return `<section class="verdict"><div class="head"><div><p>${esc(b.group)}${S.build?', using your test set':''}</p><h1>${esc(b.name)} ${win?'goes down':isFinite(b.hp)?'survives':'never goes down'}</h1></div></div><div class="hp">${bar('hp',left)}</div>
+  return `<section class="verdict"><div class="head"><div><p>${esc(b.group)}${S.build?', in your test set':swapped?`, in your ${esc(useSetName)} gear`:', in the gear you have equipped'}</p><h1>${esc(b.name)} ${win?'goes down':isFinite(b.hp)?'survives':'never goes down'}</h1></div></div><div class="hp">${bar('hp',left)}</div>
   ${kf([[win?'Clear time':'HP left',win?big(Math.max(1,b.hp/d))+' sec':r1(left)+'%',win?'up':''],['Your damage per sec',big(d)],isFinite(b.hp)?['Needed per sec',big(b.hp/T())]:['Damage in '+T()+' sec',big(d*T())],['Boss HP',isFinite(b.hp)?big(b.hp):'No limit'],['Defense',b.def.toLocaleString('en-US')],['Evasion',b.eva]])}
-  ${b.kind==='world'?(z=>`<p class="s">A whole World Boss run of ${T()} sec: <b>${big(z.sum)}</b> damage, reaching stage ${z.n}.</p>`)(worldRun()):''}${S.k?'':`<p class="s">This is a rough estimate. <a href="#character">Calibrate it with a real fight</a> to make it accurate.</p>`}</section>
+  ${b.kind==='world'?(z=>`<p class="s">A whole World Boss run of ${T()} sec: <b>${big(z.sum)}</b> damage, reaching stage ${z.n}.</p>`)(worldRun()):''}${hasKit()?`<p class="s">${(m=>m?`Your ${esc(m.name)} companion is counted.`:'No companion is counted. Only the Night Lord is known so far.')(kitSheet(b).mate)} Everything is cast on auto. See <a href="#dps">DPS</a> for better timing.</p>`:S.k?'':`<p class="s">This is a rough estimate. <a href="#character">Calibrate it with a real fight</a> to make it accurate.</p>`}</section>
   ${kitCard()}
   <section class="two"><div class="card"><div><h3>What adds the most damage</h3><small>Gain from 10% more of each, or the amount shown</small></div><div>${w.map(([k,v])=>`<div class="w"><span>${STATS[k][0]}${STATS[k][1]?'':' +'+STATS[k][2].toLocaleString('en-US')}</span><div>${bar('w'+k,Math.max(0,v/mx*100))}</div><span class="num">${pct(v)}</span></div>`).join('')}</div></div>
   <div class="card"><div><h3>${win?'You have enough':'What it takes to win'}</h3><small>${win?`This set does ${(x=>x<100?x.toFixed(1):big(x))(d*T()/b.hp)}x the damage you need.`:n.length?'Any one of these alone':'No single stat closes this gap. You need gains in several.'}</small></div>${win||!n.length?'':`<div class="lines">${n.slice(0,8).map(([k,v])=>`<div><span>${STATS[k][0]}</span><b class="num">+${Math.ceil(v).toLocaleString('en-US')}${STATS[k][1]}</b></div>`).join('')}</div>`}</div></section>
@@ -616,8 +620,8 @@ function draw(fresh){if(S.k&&hasKit()&&!S.kKit){S.kOld=S.k;S.k=0;S.kNote=''}prov
   if(!$('pill'))$('nav').innerHTML='<div id="pill"></div>'+Object.entries(NAV).map(([g,ks])=>`<span>${g}</span>${ks.map(k=>`<a href="#${k}" id="nav-${k}">${ico(k)}${PAGES[k][0]}</a>`).join('')}`).join('');
   document.querySelectorAll('#nav a').forEach(a=>a.id==='nav-'+c?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   $('pill').style.transform=`translateY(${$('nav-'+c).offsetTop}px)`;
-  hero();const v=$('view');v.classList.toggle('new',!!fresh);
-  v.innerHTML=(S.sample&&c!=='scan'?`<div class="note"><span>These are made-up sample stats.</span><button class="p" data-a="blank">Enter mine</button></div>`:'')+named(()=>['match','scan','proof','data','todo'].includes(c)?PAGES[c][1]():withBuilt(PAGES[c][1]));
+  inSet(()=>withBuilt(hero));const v=$('view');v.classList.toggle('new',!!fresh);
+  v.innerHTML=(S.sample&&c!=='scan'?`<div class="note"><span>These are made-up sample stats.</span><button class="p" data-a="blank">Enter mine</button></div>`:'')+named(()=>['match','scan','proof','data','todo'].includes(c)?PAGES[c][1]():c==='check'||c==='dps'?inSet(()=>withBuilt(PAGES[c][1])):withBuilt(PAGES[c][1]));
   if(f&&$(f)&&v.contains($(f)))$(f).focus({preventScroll:true});if(py&&$('hpl'))$('hpl').scrollTop=py;settle()}
 const menu=o=>{document.body.classList.toggle('open',o);$('menu').setAttribute('aria-expanded',document.body.classList.contains('open'))};
 let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)};
@@ -1019,6 +1023,7 @@ document.addEventListener('change',e=>{const t=e.target,id=t.id,d=t.dataset;cons
   if(d.c==='dpm'){const p=S.dps?.plan?.[d.n];return setPlan(d.n,t.value==='hold'?{mode:'hold',at:Math.round(p?.at||Math.max(COMP_READY,T()/3))}:{mode:t.value})}
   if(d.c==='dppot'){S.potion={...S.potion,at:Math.max(5,Math.min(95,Math.round(parse(t.value)||POTION_AT)))};return go()}
   if(d.c==='dpt')return setPlan(d.n,{mode:'hold',at:Math.max(d.n==='Companion'?COMP_READY:0,Math.min(T()-1,T()-(unclock(t.value)||0)))});
+  if(id==='useset'){if(t.value!=='test'){S.build=null;S.useSet=t.value}return commit()}
   if(id.startsWith('f-')){const k=id.slice(2),R={T:[1,3600],basicShare:[0,100],stun:[0,100],compSlots:[1,10],potStage:[0,60],potLvl:[0,9]}[k];if(k==='T'){const b=boss();S.limits={...S.limits,[b.kind==='world'?'world':b.id]:Math.max(R[0],Math.min(R[1],unclock(t.value)||60))};return go()}S.fight[k]=Math.max(R[0],Math.min(R[1],parse(t.value)));if(k.endsWith('Slots')||k.startsWith('pot'))S.fight[k]=Math.round(S.fight[k]);return go()}
   if(id.startsWith('wi-')){trial[id.slice(3)]=parse(t.value);return setTimeout(draw)}
   if(id==='flt-skill'){filter.skill=t.value;return draw()}

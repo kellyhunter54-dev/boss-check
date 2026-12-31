@@ -374,3 +374,5 @@ section>.head+.hab{margin-top:14px}
 .dpm .dpk{height:44px;cursor:default}.dpm svg{position:absolute;inset:0;width:100%;height:100%;fill:color-mix(in srgb,var(--rare) 45%,var(--fill))}.dpm .dpk em{background:var(--rare)}.dpc label{font-size:14px;color:var(--soft);align-self:center;padding-left:14px}
 
 @supports not (appearance:base-select){.jv{text-align-last:center}}
+
+.uset{width:190px;flex:none}@media(max-width:900px){#top{flex-wrap:wrap;height:auto;padding:10px 16px}.uset{width:100%}}
