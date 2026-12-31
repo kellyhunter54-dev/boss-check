@@ -289,3 +289,10 @@ const SKILL_NODES=[[12, "Energy Bolt - Damage", "Energy Bolt damage +15%"],
 [134, "Blood of the Divine - Attack Speed", "Increases Attack Speed by 1.5% for every 10% of current HP"],
 [136, "Big Bang - Strike", "Big Bang target strike count +1"],
 [138, "Bahamut - Reuse", "Decreases the Bahamut cooldown by 30% (80s → 56s)"]];
+
+// A summoned companion: seconds it stays, seconds until the next summon, and from which levels a 4th job one gains 25% Final Damage each. Read in Kelly's game.
+const COMP_OUT=[30,90],COMP_FINAL=[[5,25],[8,25],[10,25]];
+// Attack Succession Rate: the share of your Attack a 4th job companion fights with, by its level. Only level 4 has been read.
+const COMP_RATE={4:72};
+// Companion skills: name of the kind, cooldown in seconds (0 is none), what it does. They never level up.
+const COMP_SKILLS={'Night Lord':[['Summon',90,'800% damage × 8 targets × 4 hits, 3 times the damage on a boss'],['Basic attack',0,'290% damage × 6 targets × 5 hits'],['Skill 2',11,'1,100% damage × 10 targets × 3 hits, then 100% every second for 10 sec. A boss loses 15% Defense for 10 sec'],['Skill 3',10,'1,300% damage × 4 hits'],['Skill 4',30,'Area for 20 sec: targets take 10% more damage, doubled to 20% on a boss'],['Passive 1',0,'Accuracy +10 for the companion and you'],['Passive 2',0,'Boss Monster Damage +15% for you'],['Passive 3',0,'Not read yet'],['Passive 4',0,'35% chance when attacking a boss to deal 1,000% damage']]};
