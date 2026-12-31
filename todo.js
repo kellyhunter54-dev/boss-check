@@ -9,6 +9,7 @@ const TODO=[
   ['The extra 1.5 in Gemby’s sheet','Something multiplies the damage by 1.5, but it is not your attack rate. Needs the DPS number the sheet was worked back from.']]],
  ['Next',[
   ['When to cast Angel Ray and Bahamut','Work out if casting right away beats holding them for the companion or a buff, and if holding loses a cast.'],
+  ['DPS page','A page where you can change things and see your damage move: which skills you hold back, when you summon, how long casts take. Later also the best order to cast everything in. To talk about first.'],
   ['Genesis','Worth it only if the cast takes less than about 1.3 seconds. Needs its cast time from a video.'],
   ['All companion skills','Read them from one video that goes through each companion.'],
   ['World Boss test run','Prediction in Chapter Boss gear with the Night Lord: 142Qa in 60 seconds, 195Qa in 90, 268Qa in 120. Needs the real damage and how long a run lasts.'],

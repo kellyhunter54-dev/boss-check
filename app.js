@@ -3,6 +3,8 @@ const KEY='boss-check-v1', $=i=>document.getElementById(i);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const UNITS=[[1e24,'AD'],[1e21,'AC'],[1e18,'AB'],[1e15,'AA'],[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']];
 const big=n=>{if(!isFinite(n))return '0';for(const [v,u] of UNITS)if(n>=v)return (n/v).toFixed(n/v>=100?0:n/v>=10?1:2)+u;return Math.round(n).toLocaleString('en-US')};
+// The boss timer the way the game shows it: 1:09 is 69 seconds. A plain number is seconds.
+const clock=t=>Math.floor(t/60)+':'+String(Math.round(t%60)).padStart(2,'0'),unclock=v=>{const m=String(v).trim().match(/^(\d+):(\d{1,2})$/);return m?m[1]*60+ +m[2]:parse(v)};
 const parse=t=>{const U={k:1e3,m:1e6,b:1e9,t:1e12,aa:1e15,ab:1e18,ac:1e21,ad:1e24};const s=String(t).replace(/,/g,'').trim().toLowerCase(),neg=s.startsWith('-');let v=0,hit=false;for(const m of s.matchAll(/(\d*\.?\d+)\s*(a[a-d]|[kmbt])?/g)){v+=m[1]*(U[m[2]]||1);hit=true;if(!m[2])break}return hit?(neg?-v:v):0};
 const twoPart=v=>{const i=UNITS.findIndex(u=>v>=u[0]),[a,n]=UNITS[i],[b,m]=UNITS[i+1]||[1,''],r=Math.floor(v%a/b);return Math.floor(v/a)+n+(r?' '+r+m:'')};
 const show=v=>Math.abs(v)>=1e10?twoPart(+v):v===''||v==null?'':Math.abs(v)>=1e4?(+v).toLocaleString('en-US'):v;
@@ -180,7 +182,7 @@ const bar=(k,w)=>`<i data-w="${k}" data-to="${w}" style="width:${prev[k]??0}%"><
 function settle(){const els=[...document.querySelectorAll('[data-w]')];if(!els.length)return;els[0].offsetWidth;for(const e of els){e.style.width=e.dataset.to+'%';prev[e.dataset.w]=e.dataset.to}}
 
 function hero(){const b=boss(),d=dps(),left=Math.max(0,1-d*T()/b.hp)*100;
-  const s=$('boss');if(s.options.length!==BOSSES.length)s.innerHTML=bossOpts();s.value=S.boss;if(document.activeElement!==$('f-T'))$('f-T').value=T();
+  const s=$('boss');if(s.options.length!==BOSSES.length)s.innerHTML=bossOpts();s.value=S.boss;if(document.activeElement!==$('f-T'))$('f-T').value=clock(T());
   $('hp').style.width=left+'%';$('hv').textContent=left?`${r1(left)}% HP left`:`Cleared in ${big(Math.max(1,b.hp/d))} sec`;$('hv').className=left?'':'up';hpLeft=left}
 
 // Every amount behind one stat, with where it came from.
@@ -989,7 +991,7 @@ document.addEventListener('change',e=>{const t=e.target,id=t.id,d=t.dataset;cons
     S.heroAt={...S.heroAt,[was]:{...o}};const L={};for(const k of ['atk','hp','def','main','damage','acc'])if(heroCap(k,st))L[k]=S.heroAt[st]?S.heroAt[st][k]??heroCap(k,st).lo:heroFit(k,o[k],st);S.more={...S.more,hero:L,'hero stage':{hpPct:heroHp(st)}};S.sample=false;unanchor();return go()}
   if(id==='c-lv'){S.lv=clampInt(t.value,1,999);if(!S.sample)rankFill();return go()}
   if(id?.startsWith('rk-')){const g=rankSum(+S.lv,S.rankIn).at;S.rankIn={stage:g.stage,main:g.main,def:g.def,hp:g.hp,[id.slice(3)]:+t.value};rankFill();return go()}
-  if(id.startsWith('f-')){const k=id.slice(2),R={T:[1,3600],basicShare:[0,100],stun:[0,100],compSlots:[1,10]}[k];if(k==='T'){const b=boss();S.limits={...S.limits,[b.kind==='world'?'world':b.id]:Math.max(R[0],Math.min(R[1],parse(t.value)||60))};return go()}S.fight[k]=Math.max(R[0],Math.min(R[1],parse(t.value)));if(k.endsWith('Slots'))S.fight[k]=Math.round(S.fight[k]);return go()}
+  if(id.startsWith('f-')){const k=id.slice(2),R={T:[1,3600],basicShare:[0,100],stun:[0,100],compSlots:[1,10]}[k];if(k==='T'){const b=boss();S.limits={...S.limits,[b.kind==='world'?'world':b.id]:Math.max(R[0],Math.min(R[1],unclock(t.value)||60))};return go()}S.fight[k]=Math.max(R[0],Math.min(R[1],parse(t.value)));if(k.endsWith('Slots'))S.fight[k]=Math.round(S.fight[k]);return go()}
   if(id.startsWith('wi-')){trial[id.slice(3)]=parse(t.value);return setTimeout(draw)}
   if(id==='flt-skill'){filter.skill=t.value;return draw()}
   if(d.c==='okd'){const o=okAll();if(t.checked)o[d.k]=1;else delete o[d.k];try{localStorage.setItem('boss-check-ok',JSON.stringify(o))}catch{}return draw()}

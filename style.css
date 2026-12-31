@@ -27,7 +27,7 @@ nav a:hover,nav a[aria-current]{color:var(--ink)}
 #app{margin-left:232px}
 #top{position:sticky;top:0;z-index:4;height:72px;display:flex;align-items:center;gap:10px;padding:0 40px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 #menu{display:none;width:44px;padding:0;place-items:center}
-.pick{width:250px;flex:none}.time{width:104px;flex:none;position:relative}.time input{padding-right:42px}.time span:last-child{position:absolute;right:13px;top:11px;color:var(--soft);pointer-events:none}
+.pick{width:250px;flex:none}.time{width:104px;flex:none;position:relative}.time input{text-align:center}
 #mini{flex:1;display:flex;align-items:center;gap:16px;padding-left:14px;transition:opacity .25s}#hv{width:210px;text-align:right;flex:none;font-weight:500;font-variant-numeric:tabular-nums}
 [data-page=check] #mini{opacity:0}
 .hp{flex:1;height:6px;border-radius:6px;background:var(--fill);overflow:hidden}.hp i{display:block;height:100%;border-radius:6px;background:var(--hp);transition:width .7s var(--ease)}
