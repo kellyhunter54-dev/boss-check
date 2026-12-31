@@ -198,3 +198,5 @@ const PRIME={mainPct:[[3],[4.5],[6],[9],[12],[15]],mainFlat:[[50],[100],[200],[4
 min:[0,0,[8,1],[10],[15],0],max:[0,[6],[8],[10],[15],[25]],speed:[0,[3.5,1],[4,1],[5,1],0,0],hpPct:[0,0,0,[15,1],[20,1],0],defPct:[0,[4.5],0,0,0,0],
 critDmg:[0,0,[10,1],[20,1],[30,1],[50]],final:[0,0,[3],[5,1],[8],[12,1]],pen:[0,0,0,[8],[12,1],[20,1]],slAll:[0,0,[5,1],[8],[12],[16,1]],basic:[0,0,[8,1],[14,1],[21],[30,1]],skill:[0,0,[8,1],[14,1],[21,1],[30,1]],mainLv:[0,0,[10],[20],[35],0],main4:[0,0,0,0,[.8],0]};
 const PRIME_NAME={mainPct:'STR, DEX, INT, LUK %',mainFlat:'STR, DEX, INT, LUK',mainLv:'Main Stat Per Level',main4:'Main Stat Per 4 Levels',slAll:'All Skill Levels',hpPct:'Max HP %',defPct:'Defense %'};
+// Artifact slots: total stars on all your artifacts that open slots 1 to 5. The 4th and 5th are from Nexon's patch notes, the rest from Kelly and the wiki.
+const ART_SLOTS=[0,10,30,50,80];
