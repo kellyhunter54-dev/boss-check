@@ -200,3 +200,11 @@ critDmg:[0,0,[10,1],[20,1],[30,1],[50]],final:[0,0,[3],[5,1],[8],[12,1]],pen:[0,
 const PRIME_NAME={mainPct:'STR, DEX, INT, LUK %',mainFlat:'STR, DEX, INT, LUK',mainLv:'Main Stat Per Level',main4:'Main Stat Per 4 Levels',slAll:'All Skill Levels',hpPct:'Max HP %',defPct:'Defense %'};
 // Artifact slots: total stars on all your artifacts that open slots 1 to 5. The 4th and 5th are from Nexon's patch notes, the rest from Kelly and the wiki.
 const ART_SLOTS=[0,10,30,50,80];
+// Artifact Resonance (Amplification Stats): Max HP starts at 1,000 on level 1. Each level is the last one x 1.0035 + 30, rounded. Main stat is a tenth of it, rounded down.
+// Exact on Kelly's level 415 (3,209 and 32,098), her Wind Archer (558 and 5,585 is level 113) and eight levels listed by a fan site.
+const RES_HP=[0,1000];while(RES_HP.length<=900)RES_HP.push(Math.floor((RES_HP[RES_HP.length-1]*10035+305000)/10000));
+const resAt=l=>({main:Math.floor((RES_HP[l]||0)/10),hp:RES_HP[l]||0});
+const resLv=o=>{const h=+o?.hp||(+o?.main||0)*10;if(!h)return 0;let b=1;RES_HP.forEach((v,l)=>{if(l&&Math.abs(v-h)<Math.abs(RES_HP[b]-h))b=l});return b};
+// Top level by total stars. 5 per star from 24 stars on (67 stars is 415). Below that only 0, 4 and 12 stars are known, the rest is filled in between.
+const RES_TOP=[[0,30],[4,50],[12,100],[24,200]];
+const resMax=s=>{if(s>=24)return Math.min(900,200+5*(s-24));const i=RES_TOP.findLastIndex(x=>s>=x[0]),[a,b]=RES_TOP[i],[c,e]=RES_TOP[i+1];return Math.floor(b+(e-b)*(s-a)/(c-a))};
