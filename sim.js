@@ -16,7 +16,7 @@ function fightSim(s,boss,f,plan={},T=60,detail=true){
   const unit=K*s.atk/mult(s.atkMul)*mult(s.amp)*mult(s.statProp)*(1+cr*s.critDmg/100)*((Math.min(s.min,s.max)+s.max)/200)*mult(s.final)*hit/100;
   const def=cut=>5000/(boss.def*(1-cut/100)*(1-Math.min(100,s.pen)/100)+6000);
   let t=0,mp=s.mp||0,potion=0,total=0,kill=null,P=[1,0,0,0,0,0],asleep=1,woken=[],n=0;const M=s.mate&&plan.Companion?.mode!=='off'&&COMP_KIT[s.mate.name],mate=M?{next:Math.max(COMP_READY,plan.Companion?.mode==='hold'?+plan.Companion.at||0:0),end:-1}:null;
-  const parts={},line=detail?Array(Math.ceil(T)).fill(0):null,casts={},spans={},low=[],mpLine=[];
+  const drinkAt=f.potion?.at??POTION_AT,drinks=[],parts={},line=detail?Array(Math.ceil(T)).fill(0):null,casts={},spans={},low=[],mpLine=[];
   const add=(name,v,x=t)=>{if(kill!=null)return;if(x>=T)return;total+=v;parts[name]=(parts[name]||0)+v;if(line)line[Math.floor(x)]+=v;if(total>=boss.hp)kill=x};
   // What your buffs do at time x. taken and Defense sit on the boss, so the companion gets those live too.
   const self=x=>{const full=!s.mp||mp>=s.mp*MP_LOW[1]/100,ampOn=!s.mp||mp>=s.mp*MP_LOW[0]/100;let a=0,fi=ampOn?1:1/mult(V.amp);
@@ -37,7 +37,7 @@ function fightSim(s,boss,f,plan={},T=60,detail=true){
       else add(m.name,q*M.auto[0]*M.auto[1]*mult(m.snap.basic),z);
       if(!c||c.hits)add(m.name,q*M.proc[0]/100*M.proc[1]*mult(m.snap.skill),z);m.t+=1/m.speed}};
   let guard=0;while(t<T&&kill==null&&guard++<5000){
-    if(s.mp&&t>=potion&&mp<s.mp*MP_LOW[0]/100){mp=s.mp;potion=t+MP_POTION}
+    if(s.mp&&t>=potion&&mp<=s.mp*drinkAt/100){mp=Math.min(s.mp,mp+(f.potStage?mpPotion(f.potStage,f.potLvl):s.mp));potion=t+MP_POTION;if(detail)drinks.push(t)}
     if(mate&&t>=mate.next&&t>mate.end){const e=self(t);Object.assign(mate,{name:s.mate.name+' companion',from:t,t:t+1,end:t+COMP_OUT[0]*mult(s.compDur||0),next:t+COMP_OUT[1],snap:e,speed:mult(addCap(Math.min(CAP.speed,s.speed),(on('Nimble Feet',t)?15:0)-(e.full?0:7),CAP.speed)),fin:COMP_FINAL.reduce((q,[l,v])=>s.mate.lvl>=l?q*mult(v):q,1),casts:M.casts.map(c=>({...c,next:t+1})),dot:Infinity,dotEnd:-1,cut:-1,area:-1});
       (casts.Companion=casts.Companion||[]).push(t);(spans.Companion=spans.Companion||[]).push([t,Math.min(T,mate.end)]);const q=unit*e.m*mult(e.boss)*s.mate.rate/100*mate.fin*foe(t);add(mate.name,q*M.summon[0]*M.summon[1]*mult(e.skill),t+.6)}
     const e=self(t),out=mate&&t<mate.end,u=unit*e.m*foe(t),B=e.boss+(out?M.boss:0),sp=mult(addCap(Math.min(CAP.speed,s.speed),(on('Nimble Feet',t)?15:0)-(lv>=49&&!e.full?7:0),CAP.speed)),dt=1/sp;
@@ -50,7 +50,9 @@ function fightSim(s,boss,f,plan={},T=60,detail=true){
     const b=by.Bahamut;if(b&&b.tick&&b.tick<=t&&b.tick<=b.from+28.01){add('Bahamut',u*mult(B)*bah*mult(e.skill));b.tick+=4}
     if(detail){if(!e.full||mp<s.mp*MP_LOW[0]/100){if(s.mp&&mp<s.mp*MP_LOW[0]/100){const l=low.at(-1);l&&t-l[1]<1.2?l[1]=t+dt:low.push([t,t+dt])}}mpLine.push([t,s.mp?mp/s.mp:1])}
     mp=Math.max(0,mp-MP_USE.Bishop+(s.mpRec||0)*dt);t+=dt;mateTo(t);n++}
-  return {total,kill,parts,line,casts,spans,low,mpLine,left:Math.max(0,1-total/boss.hp)}}
+  return {total,kill,parts,line,casts,spans,low,mpLine,drinks,left:Math.max(0,1-total/boss.hp)}}
+// The MP setting that gives the most damage with a plan, trying every 5%. The lowest of the ones that are as good as it gets.
+function bestPotion(s,boss,f,plan,T){const L=[];for(let a=10;a<=90;a+=5){const r=fightSim(s,{...boss,hp:Infinity},{...f,potion:{...f.potion,at:a}},plan,T,false);L.push([a,r.total])}const top=Math.max(...L.map(x=>x[1]));return {best:L.find(x=>x[1]>=top*.999)[0],list:L}}
 // The best plan it can find: one skill at a time, every second it could start, until nothing gets better.
 function bestPlan(s,boss,f,T,start,fixed=[]){
   const names=[...simList(f.lv),...(s.mate?['Companion']:[])].filter(n=>!fixed.includes(n)),score=p=>{const r=fightSim(s,boss,f,p,T,false);return r.kill!=null?1e6-r.kill*1e3+0:r.total/boss.hp};

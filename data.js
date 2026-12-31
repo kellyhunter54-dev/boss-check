@@ -106,7 +106,9 @@ const ARTIFACTS = [
 ["Mummydog's Bandages",'Legendary','Defense 10%','Attack +12% until you drop below 50% HP',[['atkMul',12]]]
 ];
 // MP in a boss fight, read from Kelly's videos: a Bishop spends about 490 for every attack or cast, and a potion fills it up every 12 seconds. Below 35% Element Amplification stops, below 50% Advanced Blessing loses 4% and MP Eater its 7% Attack Speed.
-const MP_USE={Bishop:490},MP_POTION=12,MP_LOW=[35,50];
+const MP_USE={Bishop:490},MP_POTION=12,POTION_AT=35,MP_LOW=[35,50];
+// What an MP potion gives: 250 at stage 1. Every enhance adds 5 x the stage, nine times, and a new stage adds 10% of what it had. Exact on all five amounts Kelly read at stages 7 and 8.
+const POTION_ONE=250,mpPotion=(st,n=0)=>{let v=POTION_ONE;for(let i=1;i<st;i++){v+=45*i;v+=Math.round(v/10)}return v+5*st*Math.max(0,Math.min(9,n))};
 // Seconds you get for a boss, read in the game. Any boss not here uses the time you type.
 const LIMIT={c35:69};
 // Chapter bosses: name, HP, Evasion. Defense is 1,000 for chapters 1 to 3, then 2,000 rising 50 per chapter.

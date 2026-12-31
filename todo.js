@@ -3,6 +3,7 @@
 const TODO=[
  ['Working on now',[
   ['The last 4 seconds','The whole Elite Scarlet Phoenix fight comes out at 61 seconds in the math, played the way you played it, and the real one took 65. Running out of MP was a big part of the gap and is counted now.'],
+  ['Your MP potion','How it grows is solved, see the Math page. In the boss video yours filled you up completely every time, so it gives at least about 11,600, which is stage 16 or higher. Still needed from your main: its stage, its level and what you have the auto setting on.'],
   ['What the companion copies','It keeps the stats and buffs from the moment you summon it, debuffs too. Seen in the video: yours ran out and its hits did not drop, and casting Bless again did not make them go up. Counted: nothing you cast after the summon reaches it, unless the skill says companions. Not tested: if allied players (Bless, Holy Magic Shell, Advanced Blessing, Heal) includes it. One short video would show it: summon with no buffs, then cast Bless.'],
   ['Companion attack rate','72% at level 4 is read. Levels 1, 2, 3 and 5 and up are still needed, for every job.'],
   ['Attacks a second','Looks like exactly 1 a second without Attack Speed. Bishop gave 1.00, the Night Lord companion 1.00 with your Attack Speed, and Blaze Wizard about 0.98. Needs the level 30 and the other accounts to prove it.'],
