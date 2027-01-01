@@ -11,6 +11,7 @@ const TODO=[
   ['Attacks a second','Looks like exactly 1 a second without Attack Speed. Bishop gave 1.00, the Night Lord companion 1.00 with your Attack Speed, and Blaze Wizard about 0.98. Needs the level 30 and the other accounts to prove it.'],
   ['The extra 1.5 in Gemby’s sheet','Something multiplies the damage by 1.5, but it is not your attack rate. Needs the DPS number the sheet was worked back from.']]],
  ['Next',[
+  ['Breakthrough stages','First version, with 36-13 and 36-14. From a video of another player: the boss comes 20.4 seconds after START and mobs come 3 at a time on two levels. Still needed from a run of your own: how many groups come and in what order, how long each mob and the boss walk, if the stage is lost when something reaches the gate, and your breakthrough preset.'],
   ['DPS page','The first version is in: every buff on a timeline, hold or auto for each skill, and a button that finds the best timing. Click a skill to see its damage, the buffs behind it and what other moments would give. Next: test one of its plans in a real fight.'],
   ['Gear sim','Working. It gets better with every artifact line and companion skill you add.'],
   ['Bahamut','Counted as hitting with the buffs you have at that moment, not the ones from its cast. To see it: cast it with every buff on and watch if its hits drop after they run out. Also count its hits: 7 is used now, one every 4 seconds, the first one 4 seconds after the cast.'],
@@ -28,7 +29,6 @@ const TODO=[
   ['Artifact lines','The amounts shown in italics on the Math page.'],
   ['Artifact Resonance','The top level below 24 stars.']]],
  ['Later',[
-  ['Chapter 36 breakthrough stages','Add them to the boss math.'],
   ['Cube calculator',''],
   ['Gear presets made by hand',''],
   ['Wind Archer','Fix what is off, and add its skills.'],

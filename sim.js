@@ -27,7 +27,8 @@ function fightSim(s,boss,f,plan={},T=60,detail=true){
   let t=0,mp=s.mp||0,potion=0,total=0,kill=null,asleep=1,woken=[],n=0;const M=s.mate&&plan.Companion?.mode!=='off'&&COMP_KIT[s.mate.name],mate=M?{next:Math.max(COMP_READY,plan.Companion?.mode==='hold'?+plan.Companion.at||0:0),end:-1}:null;
   const drinkAt=f.potion?.at??POTION_AT,drinks=[],parts={},line=detail?Array(Math.ceil(T)).fill(0):null,casts={},spans={},low=[],mpLine=[];
   // give: how much of each damage would be gone without one buff. hits: every hit of the skills you time, with the buffs behind it.
-  const give={},hits=[],log=[],states=[],credit=(name,v,x,e,B,aura,each)=>{log.push([x,name,v,each]);const put=(n,k)=>{if(k>1)(give[n]=give[n]||{})[name]=(give[n][name]||0)+v*(1-1/k)};for(const [n,k] of e.by)put(n,k||mult(B)/mult(B-10));if(aura>1)put('Companion',aura);if(['Bahamut','Angel Ray','Genesis'].includes(name))hits.push({n:name,t:x,v,by:e.by})};
+  let hint=null; // for the companion: how much of the hit a normal mob takes, and how many targets it hits
+  const give={},hits=[],log=[],states=[],credit=(name,v,x,e,B,aura,each)=>{log.push([x,name,v,each,B,mobFoe(x)/foe(x),hint]);const put=(n,k)=>{if(k>1)(give[n]=give[n]||{})[name]=(give[n][name]||0)+v*(1-1/k)};for(const [n,k] of e.by)put(n,k||mult(B)/mult(B-10));if(aura>1)put('Companion',aura);if(['Bahamut','Angel Ray','Genesis'].includes(name))hits.push({n:name,t:x,v,by:e.by})};
   const add=(name,v,x=t,e,B,aura,k=1)=>{if(kill!=null)return;if(x>=T)return;let each;if(rnd){each=Array.from({length:k},()=>v/k*strike());v=each.reduce((a,b)=>a+b,0)}if(detail&&e)credit(name,v,x,e,B,aura,each);total+=v;parts[name]=(parts[name]||0)+v;if(line)line[Math.floor(x)]+=v;if(total>=boss.hp)kill=x};
   // What your buffs do at time x. taken and Defense sit on the boss, so the companion gets those live too.
   const self=x=>{const full=!s.mp||mp>=s.mp*MP_LOW[1]/100,ampOn=!s.mp||mp>=s.mp*MP_LOW[0]/100;let a=0,fi=ampOn?1:1/mult(V.amp);
@@ -41,6 +42,8 @@ function fightSim(s,boss,f,plan={},T=60,detail=true){
     const art=s.timed?s.timed.at(x,!!mate&&x<mate.end,f):[1,1];if(detail&&art[1]>1.0001)got.push([s.timed.name,art[1],(art[1]-1)*100,'All damage']);
     return {by:got,m:art[0]*mult(a)*fi*bot*mult(s.damage+sym),boss:s.boss+(lv>=68&&by['Holy Fountain']&&by['Holy Fountain'].from>=0&&on('Holy Fountain',x)?10:0),basic:s.basic-(r?0:ringBasic),skill:s.skill-(r?0:ringSkill),full}};
   const foe=x=>{const st=pend?stacks(x)*pend[1]:0;return mult(taken0+st+(mate&&x<mate.area?M.area[0]:0))*def(mate&&x<mate.cut?M.defCut[0]:0)};
+  // The same on a normal mob: the companion's area is half as strong there, and the Defense cut is only for bosses.
+  const KA=M&&COMP_MOBS[s.mate.name],mobFoe=x=>mult(taken0+(pend?stacks(x)*pend[1]:0)+(mate&&x<mate.area?KA.area:0))*def(0);
   // Silver Pendant: every attack can add a stack, and every stack lasts 5 seconds on its own. Averaged: how many are left from the attacks of the last 5 seconds.
   const pins=[],swings=[];const stacks=x=>{if(!pend)return 0;let n=0;for(let i=swings.length-1;i>=0&&swings[i]+PEND_TIME>x;i--)if(swings[i]<x||rnd)n++;return rnd?Math.min(PEND_MAX,n):PEND_BY[n]??=pendFrom(n)};
   const proc=()=>{if(rnd){if(pend&&rnd()<PEND_P){swings.push(t);pins.push(t)}if(asleep&&rnd()<.15){asleep=0;woken.push([t,1])}return}
@@ -52,14 +55,14 @@ function fightSim(s,boss,f,plan={},T=60,detail=true){
   const snaps=[],debs={},deb=(n,a,b)=>{if(detail)(debs[n]??=[]).push([a,b])};
   // Everything the companion does between two of your attacks.
   const mateTo=x=>{if(!mate||mate.end<0)return;while(mate.t<x&&mate.t<mate.end&&mate.t<T){const m=mate,z=m.t,c=m.casts.find(c=>c.next<=z),grow=mult(M.grow[0]*Math.min(M.grow[1],Math.floor(z-m.from)))*m.fin*mateArt(s,Math.min(10,Math.floor((z-m.from)/3))),q=unit*m.snap.m*mult(m.snap.boss)*s.mate.rate/100*grow*foe(z);
-      while(m.dot<=z&&m.dot<m.dotEnd){add(m.name,q*M.casts[0].dot[0]*mult(m.snap.skill),z,m.snap,m.snap.boss);m.dot++}
-      if(c){c.next=z+c.every;if(c.hits)add(m.name,q*c.hits[0]*c.hits[1]*mult(m.snap.skill),z,m.snap,m.snap.boss,0,c.hits[1]);if(c.dot){m.dot=z+1;m.dotEnd=z+1+c.dot[1];m.cut=z+M.defCut[1];deb('cut',z,m.cut);deb('dot',z+1,m.dotEnd)}if(!c.hits){m.area=z+M.area[1];deb('area',z,m.area)}}
-      else add(m.name,q*M.auto[0]*M.auto[1]*mult(m.snap.basic),z,m.snap,m.snap.boss,0,M.auto[1]);
-      if((!c||c.hits)&&(!rnd||rnd()*100<M.proc[0]))add(m.name,q*(rnd?1:M.proc[0]/100)*M.proc[1]*mult(m.snap.skill),z,m.snap,m.snap.boss);m.t+=1/m.speed}};
+      while(m.dot<=z&&m.dot<m.dotEnd){hint=KA.dot;add(m.name,q*M.casts[0].dot[0]*mult(m.snap.skill),z,m.snap,m.snap.boss);m.dot++}
+      if(c){c.next=z+c.every;hint=KA.casts[m.casts.indexOf(c)];if(c.hits)add(m.name,q*c.hits[0]*c.hits[1]*mult(m.snap.skill),z,m.snap,m.snap.boss,0,c.hits[1]);if(c.dot){m.dot=z+1;m.dotEnd=z+1+c.dot[1];m.cut=z+M.defCut[1];deb('cut',z,m.cut);deb('dot',z+1,m.dotEnd)}if(!c.hits){m.area=z+M.area[1];deb('area',z,m.area)}}
+      else{hint=KA.auto;add(m.name,q*M.auto[0]*M.auto[1]*mult(m.snap.basic),z,m.snap,m.snap.boss,0,M.auto[1])}
+      hint=KA.proc;if((!c||c.hits)&&(!rnd||rnd()*100<M.proc[0]))add(m.name,q*(rnd?1:M.proc[0]/100)*M.proc[1]*mult(m.snap.skill),z,m.snap,m.snap.boss);m.t+=1/m.speed;hint=null}};
   const bare=()=>mult(taken0+(pend?stacks(t)*pend[1]:0))*def(0);let guard=0;while(t<T&&kill==null&&guard++<5000){
     if(s.mp&&t>=potion&&mp<=s.mp*drinkAt/100){mp=Math.min(s.mp,mp+(f.potStage?mpPotion(f.potStage,f.potLvl):s.mp));potion=t+MP_POTION;if(detail)drinks.push(t)}
     if(mate&&t>=mate.next&&t>mate.end){const e=self(t);Object.assign(mate,{name:s.mate.name+' companion',from:t,t:t+1,end:t+COMP_OUT[0]*mult(s.compDur||0),next:t+COMP_OUT[1],snap:e,speed:mult(addCap(Math.min(CAP.speed,s.speed),(on('Nimble Feet',t)?15:0)-(e.full?0:7),CAP.speed)),fin:COMP_FINAL.reduce((q,[l,v])=>s.mate.lvl>=l?q*mult(v):q,1),casts:M.casts.map(c=>({...c,next:t+1})),dot:Infinity,dotEnd:-1,cut:-1,area:-1});
-      (casts.Companion=casts.Companion||[]).push(t);(spans.Companion=spans.Companion||[]).push([t,Math.min(T,mate.end)]);const q=unit*e.m*mult(e.boss)*s.mate.rate/100*mate.fin*mateArt(s,0)*foe(t);snaps.push({n:'Companion',t,by:e.by});add(mate.name,q*M.summon[0]*M.summon[1]*mult(e.skill),t+.6,e,e.boss,0,M.summon[1])}
+      (casts.Companion=casts.Companion||[]).push(t);(spans.Companion=spans.Companion||[]).push([t,Math.min(T,mate.end)]);const q=unit*e.m*mult(e.boss)*s.mate.rate/100*mate.fin*mateArt(s,0)*foe(t);snaps.push({n:'Companion',t,by:e.by});hint=KA.summon;add(mate.name,q*M.summon[0]*M.summon[1]*mult(e.skill),t+.6,e,e.boss,0,M.summon[1]);hint=null}
     const e=self(t),out=mate&&t<mate.end,u=unit*e.m*foe(t),B=e.boss+(out?M.boss:0),sp=mult(addCap(Math.min(CAP.speed,s.speed),(on('Nimble Feet',t)?15:0)-(lv>=49&&!e.full?7:0),CAP.speed)),dt=1/sp,aura=q=>detail&&out?foe(t)/bare()*mult(q)/mult(q-M.boss):1;
     woken=woken.filter(w=>{if(w[0]+10*long<=t){asleep+=w[1];return false}return true});
     const c=S.find(x=>x.next<=t);let struck=true;

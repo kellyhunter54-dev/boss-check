@@ -63,6 +63,11 @@ const COMP_TIERS = ['No job','1st job','2nd job','3rd job','4th job'];
 const COMP_TIP = {Hero:'Good main companion for Arena.','Dark Knight':'Use when targets start evading you.','Ice/Lightning Mage':'Normal monster damage, so no help on a boss.','Fire/Poison Mage':'Great until you reach 100% Critical Rate.',Bowmaster:'Good on single target bosses.',Marksman:'Only counts while the boss is stunned.','Night Lord':'The usual boss pick.',Shadower:'Raises your lowest hits.',Paladin:'For classes that lean on basic attacks.',Bishop:'For classes that lean on skills.','Dawn Warrior':'For classes that lean on basic attacks.','Blaze Wizard':'For classes that lean on skills.','Wind Archer':'Same boss stat as Night Lord.','Night Walker':'Use when targets start evading you.',Buccaneer:'Raises your whole main stat.',Corsair:'Worth more once Critical Rate is high.'};
 // Artifact: name, rarity, inventory effect, equip effect, modelled effects [stat, base value, uptime rule], note
 // Values rise by 20% of the base per awakening stage.
+// Breakthrough stages: the monsters with their HP in quadrillions (AA), the boss at the end, Defense and Evasion. From the monster lookup on maplestoryidle.info.
+const BREAK={'36-13':{mobs:[['Crimson Stirge',16.77],['Elderwraith',23.96],['Elite Azure Ocelot',41.94],['Elite Nightshadow',23.96]],boss:'Elite Windraider',hp:179.73,def:7080,eva:333},
+  '36-14':{mobs:[['Crimson Stirge',25.4],['Elderwraith',17.78],['Elite Nightshadow',25.4],['Elite Windraider',44.45]],boss:'Elite Azure Ocelot',hp:190.51,def:7100,eva:334}};
+// How a stage runs. boss: the second he shows up after START, 20.4 in both stages of a video. size: mobs in a group, seen. walk: seconds to the gate, [a mob, the boss].
+const BREAK_RUN={boss:20.4,groups:12,size:3,reach:1.5,walk:[10,24]};
 // What each artifact does, in full: every number, time, chance and limit. Read in Kelly's game on Dec 31 except ART_WIKI, which she does not own. {20|8} means 20 at 0 stars and 8 more each star. Every other amount grows by a fifth of itself each star.
 const ART_WIKI=['Chalice','Lit Lamp','Ancient Text Piece','Cursed Doll',"Reindeer's Spear"];
 // The description at 0 stars.
@@ -105,7 +110,7 @@ const ARTIFACTS = [
 ["Reindeer's Spear",'Legendary','Damage 30%','Attack +5% and Defense Penetration +5%. Against 1 enemy the Defense Penetration is doubled, and tripled when it is a boss',[['atkMul',5],['pen',15]]],
 ['Secret Map','Legendary','Final Damage 2%','Attack +5%. With 10 or more enemies: Final Damage +5%, tripled in the Growth Dungeon',[['atkMul',5]]],
 ['Ring of Cycles','Legendary','Critical Damage 10%','Every 5 sec, by your Critical Rate. Below 100%: Critical Rate +30%. From 100%: Skill Damage +40%, and Basic Attack Damage +6% for every 10% above it, up to 10 times',[['ring',30]]],
-['Sealed Bottle','Legendary','Normal Monster Damage 15%','Final Damage +6%. Every kill by you or your companion: Normal Monster Damage +1% and Boss Monster Damage +2%, up to 10 times, or 30 in Chapter Breakthrough',[['final',6]]],
+['Sealed Bottle','Legendary','Normal Monster Damage 15%','Final Damage +6%. Every kill by you or your companion: Normal Monster Damage +1% and Boss Monster Damage +2%, up to 10 times, or 30 in Chapter Breakthrough',[['final',6],['sealed',1]]],
 ['Shiny Watch','Legendary','Final Damage 2%','Attack +10%. Every 3 sec a companion is out, its own Final Damage +4%, up to 10 times',[['atkMul',10],['mateUp',4]]],
 ["Mummydog's Bandages",'Legendary','Defense 10%','Attack +12%. When you drop under 50% HP, it heals 15% HP, the Attack is gone, and you take 40% less damage for 15 sec. Then it comes back',[['atkMul',12]],'The last words of its description are still missing.']
 ];
@@ -307,4 +312,6 @@ const COMP_RATE={4:72};
 // Companion skills: name of the kind, cooldown in seconds (0 is none), what it does. They never level up.
 // The same skills as numbers for the damage: % on one boss. auto and summon and hits are [amount, hits], every is the cooldown, dot is % a second for how long.
 const COMP_KIT={'Night Lord':{summon:[2400,4],auto:[290,5],casts:[{hits:[1100,3],dot:[100,10],every:11},{hits:[1300,4],every:10},{every:30}],proc:[35,1000],grow:[1.5,15],area:[20,20,30],defCut:[15,10,11],boss:15}};
+// The same companion on normal mobs: [share of the hit that is left without the boss bonus, targets hit]. area is its extra damage taken on a mob.
+const COMP_MOBS={'Night Lord':{summon:[1/3,8],auto:[1,6],casts:[[1,10],[1,1]],dot:[1,10],proc:[0,1],area:10}};
 const COMP_SKILLS={'Night Lord':[['Summon',90,'800% damage × 8 targets × 4 hits, 3 times the damage on a boss'],['Basic attack',0,'290% damage × 6 targets × 5 hits'],['Skill 2',11,'1,100% damage × 10 targets × 3 hits, then 100% every second for 10 sec. A boss loses 15% Defense for 10 sec'],['Skill 3',10,'1,300% damage × 4 hits'],['Skill 4',30,'Area for 20 sec: targets take 10% more damage, doubled to 20% on a boss'],['Passive 1',0,'Accuracy +10 for the companion and you'],['Passive 2',0,'Boss Monster Damage +15% for you'],['Passive 3',0,'Its own Final Damage +1.5% every second, up to 15 times'],['Passive 4',0,'35% chance when attacking a boss to deal 1,000% damage']]};
