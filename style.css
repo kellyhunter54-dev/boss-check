@@ -412,3 +412,6 @@ details.card+details.card{margin-top:14px}
 .ldb{display:grid;gap:10px}.ldb .lt{align-items:baseline}.ldb h3{margin:0}.ldb .lt .s{margin:0;font-variant-numeric:tabular-nums}.ldg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 28px}.ldg .lb i{background:var(--hp)}
 @media(max-width:760px){.ldg{grid-template-columns:1fr}}
 .ldg .lr small{display:block;margin:0}
+
+.lvh{gap:10px;flex-wrap:wrap}.lz .lr small{grid-column:1/-1;margin:0;min-height:1.35em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;word-spacing:4px}.lf>p.s{margin:0;max-width:none;font-variant-numeric:tabular-nums}.lg button[data-a=rerun]{min-width:96px}
+@media(max-width:760px){.lg button[data-a=rerun]{grid-column:1/-1}}
