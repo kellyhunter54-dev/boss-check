@@ -12,4 +12,6 @@ function breakRun(s,b,f,plan,st,o,T){
     for(const u of hit){u.hp-=u.boss?v*mult(Bm+2*bottle*k)/mult(Bm):v/mult(Bm)*weak*(own?own[0]:1)*mult(s.normal+(t0%28<up?sym:0)+bottle*k);if(u.hp<=0){u.end=t;if(!u.boss)kills++}}
     if(U.every(u=>u.hp<=0)){won=t;break}}
   const life={};for(const u of U)life[u.n]=Math.max(life[u.n]||0,(u.end??T)-u.t);
-  return {won,life,left:Math.max(0,B.hp/B.full),bossLine,mobLine,units:U,spans:r.spans}}
+  // You lose when anything reaches the gate (Kelly, Jan 1).
+  const late=U.filter(u=>(u.end??Infinity)>u.at).sort((x,y)=>x.at-y.at)[0]||null;
+  return {won,late,life,left:Math.max(0,B.hp/B.full),bossLine,mobLine,units:U,spans:r.spans}}
