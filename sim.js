@@ -37,7 +37,11 @@ function fightSim(s,boss,f,plan={},T=60,detail=true){
     const art=s.timed?s.timed.at(x,!!mate&&x<mate.end,f):[1,1];if(detail&&art[1]>1.0001)got.push([s.timed.name,art[1],(art[1]-1)*100,'All damage']);
     return {by:got,m:art[0]*mult(s.atkMul+a)*fi*mult(s.damage+sym),boss:s.boss+(lv>=68&&by['Holy Fountain']&&by['Holy Fountain'].from>=0&&on('Holy Fountain',x)?10:0),basic:s.basic-(r?0:ringBasic),skill:s.skill-(r?0:ringSkill),full}};
   const foe=x=>{const st=pend?P.reduce((q,p,k)=>q+p*k,0)*pend[1]:0;return mult(taken0+st+(mate&&x<mate.area?M.area[0]:0))*def(mate&&x<mate.cut?M.defCut[0]:0)};
-  const proc=()=>{if(rnd){if(pend&&rnd()<PEND_P){const k=Math.min(PEND_MAX,P.indexOf(1)+1);P=P.map((x,i)=>i===k?1:0)}if(asleep&&rnd()<.15){asleep=0;woken.push([t,1])}return}if(pend)P=P.map((x,k)=>x*(k<PEND_MAX?1-PEND_P:1)+(k?P[k-1]*PEND_P:0));const w=asleep*.15;asleep-=w;woken.push([t,w,1])};
+  // Silver Pendant: every proc adds a stack up to the most and starts the timer of all of them again. When the timer runs out they are all gone.
+  const pins=[];let fresh=[],hitsN=0;const wilt=()=>{if(!pend)return;if(rnd){if(pins.length&&!P[0]&&t>=pins.at(-1)[0]+PEND_TIME)P=P.map((x,i)=>i?0:1);return}
+    while(fresh.length&&fresh[0][0]+PEND_TIME<=t){const [,a,n]=fresh.shift(),q=(1-PEND_P)**(hitsN-n);a.forEach((v,k)=>{if(k){P[k]-=v*q;P[0]+=v*q}})}};
+  const proc=()=>{if(rnd){if(pend&&rnd()<PEND_P){const k=Math.min(PEND_MAX,P.indexOf(1)+1);P=P.map((x,i)=>i===k?1:0);pins.push([t,k])}if(asleep&&rnd()<.15){asleep=0;woken.push([t,1])}return}
+    if(pend){const a=P.map((x,k)=>k?P[k-1]*PEND_P+(k===PEND_MAX?x*PEND_P:0):0);P=P.map((x,k)=>x*(1-PEND_P)+a[k]);hitsN++;fresh.push([t,a,hitsN])}const w=asleep*.15;asleep-=w;woken.push([t,w,1])};
   const bang=lv>=100?at('',4,290,.004)*steps([[102,10],[106,11],[116,12],[120,13],[128,14],[132,15]])*(lv>=136?6:5):at('',3,80,.004)*steps([[62,10],[66,11],[76,12],[80,13],[88,14],[92,15]])*(lv>=96?6:5),bangBoss=(lv>=100?[111,124]:[71,84]).filter(x=>lv>=x).length*10,bangName=lv>=100?'Big Bang':'Shining Ray';
   const feather=lv>=63?at('',3,150,.004)*steps([[73,50]])*(lv>=104?3:2)*mult(lv>=100?at('Maple Warrior',4,50,.05):0):0,fp=.35+(lv>=78?.1:0);
   const angel=at('',4,680,.005)*(6*steps([[108,50]])+(lv>=122?6:0)),gen=at('',4,700,.005)*6*steps([[118,50]]),bah=at('',4,3500,.005)*steps([[130,50]]);
@@ -53,7 +57,7 @@ function fightSim(s,boss,f,plan={},T=60,detail=true){
     if(s.mp&&t>=potion&&mp<=s.mp*drinkAt/100){mp=Math.min(s.mp,mp+(f.potStage?mpPotion(f.potStage,f.potLvl):s.mp));potion=t+MP_POTION;if(detail)drinks.push(t)}
     if(mate&&t>=mate.next&&t>mate.end){const e=self(t);Object.assign(mate,{name:s.mate.name+' companion',from:t,t:t+1,end:t+COMP_OUT[0]*mult(s.compDur||0),next:t+COMP_OUT[1],snap:e,speed:mult(addCap(Math.min(CAP.speed,s.speed),(on('Nimble Feet',t)?15:0)-(e.full?0:7),CAP.speed)),fin:COMP_FINAL.reduce((q,[l,v])=>s.mate.lvl>=l?q*mult(v):q,1),casts:M.casts.map(c=>({...c,next:t+1})),dot:Infinity,dotEnd:-1,cut:-1,area:-1});
       (casts.Companion=casts.Companion||[]).push(t);(spans.Companion=spans.Companion||[]).push([t,Math.min(T,mate.end)]);const q=unit*e.m*mult(e.boss)*s.mate.rate/100*mate.fin*foe(t);snaps.push({n:'Companion',t,by:e.by});add(mate.name,q*M.summon[0]*M.summon[1]*mult(e.skill),t+.6,e,e.boss,0,M.summon[1])}
-    const e=self(t),out=mate&&t<mate.end,u=unit*e.m*foe(t),B=e.boss+(out?M.boss:0),sp=mult(addCap(Math.min(CAP.speed,s.speed),(on('Nimble Feet',t)?15:0)-(lv>=49&&!e.full?7:0),CAP.speed)),dt=1/sp,aura=q=>detail&&out?foe(t)/bare()*mult(q)/mult(q-M.boss):1;
+    wilt();const e=self(t),out=mate&&t<mate.end,u=unit*e.m*foe(t),B=e.boss+(out?M.boss:0),sp=mult(addCap(Math.min(CAP.speed,s.speed),(on('Nimble Feet',t)?15:0)-(lv>=49&&!e.full?7:0),CAP.speed)),dt=1/sp,aura=q=>detail&&out?foe(t)/bare()*mult(q)/mult(q-M.boss):1;
     woken=woken.filter(w=>{if(w[0]+10<=t){asleep+=w[1];return false}return true});
     const c=S.find(x=>x.next<=t);let struck=true;
     if(c){c.next=t+c.cd;c.from=t;c.end=t+c.dur;(casts[c.n]=casts[c.n]||[]).push(t);if(c.dur&&!(spans[c.n]?.length&&spans[c.n].at(-1)[1]>=t&&(spans[c.n].at(-1)[1]=Math.min(T,c.end))))(spans[c.n]=spans[c.n]||[]).push([t,Math.min(T,c.end)]);
@@ -69,7 +73,7 @@ function fightSim(s,boss,f,plan={},T=60,detail=true){
     if(detail)for(const n of ['Holy Symbol','Element Amplification',s.timed?.name])if(e.by.some(x=>x[0]===n)){const L=spans[n]=spans[n]||[],l=L.at(-1);l&&t-l[1]<.01?l[1]=t+dt:L.push([t,t+dt])}
     if(detail){if(!e.full||mp<s.mp*MP_LOW[0]/100){if(s.mp&&mp<s.mp*MP_LOW[0]/100){const l=low.at(-1);l&&t-l[1]<1.2?l[1]=t+dt:low.push([t,t+dt])}}mpLine.push([t,s.mp?mp/s.mp:1])}
     mp=Math.max(0,mp-MP_USE.Bishop+(s.mpRec||0)*dt);t+=dt;mateTo(t);n++}
-  return {total,kill,parts,line,casts,spans,low,mpLine,drinks,give,hits,snaps,debs,pend:pend?pend[1]:0,taken0,kit:M||null,log:log.sort((a,b)=>a[0]-b[0]),states,times:Object.fromEntries(S.map(x=>[x.n,[x.cd,x.dur]])),left:Math.max(0,1-total/boss.hp)}}
+  return {total,kill,parts,line,casts,spans,low,mpLine,drinks,give,hits,snaps,debs,pins,pend:pend?pend[1]:0,taken0,kit:M||null,log:log.sort((a,b)=>a[0]-b[0]),states,times:Object.fromEntries(S.map(x=>[x.n,[x.cd,x.dur]])),left:Math.max(0,1-total/boss.hp)}}
 // The MP setting that gives the most damage with a plan, trying every 5%. The lowest of the ones that are as good as it gets.
 function bestPotion(s,boss,f,plan,T){const L=[];for(let a=10;a<=90;a+=5){const r=fightSim(s,{...boss,hp:Infinity},{...f,potion:{...f.potion,at:a}},plan,T,false);L.push([a,r.total])}const top=Math.max(...L.map(x=>x[1]));return {best:L.find(x=>x[1]>=top*.999)[0],list:L}}
 // The best plan it can find: one skill at a time, every second it could start, until nothing gets better.

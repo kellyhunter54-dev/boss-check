@@ -25,7 +25,8 @@ function put(s,stats,dir=1){
 }
 // Silver Pendant: 15% on every attack, up to 5 stacks, and it is refreshed too often to fall off.
 // The average number of stacks over T seconds, and the average second the fifth one arrives, from the odds alone.
-const PEND_P=.15,PEND_MAX=5,pendFull=rate=>PEND_MAX/PEND_P/rate,PEND_MEMO={};
+// Every stack shares one timer. A new proc sets it back to 30 seconds, and when it runs out all of them are gone. From Kelly, the 30 seconds from her video.
+const PEND_P=.15,PEND_MAX=5,PEND_TIME=30,pendFull=rate=>PEND_MAX/PEND_P/rate,PEND_MEMO={};
 function pendStacks(T,rate){const n=Math.max(1,Math.floor(T*rate)),key=n;if(PEND_MEMO[key]!=null)return PEND_MEMO[key];
   let p=[1,0,0,0,0,0],sum=0;for(let i=0;i<n;i++){sum+=p.reduce((t,x,k)=>t+x*k,0);p=p.map((x,k)=>x*(k<PEND_MAX?1-PEND_P:1)+(k?p[k-1]*PEND_P:0))}
   return PEND_MEMO[key]=sum/n}
