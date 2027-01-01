@@ -6,7 +6,7 @@ const mult = n => 1 + n/100;
 function strip(ch, worn){
   const s={};for(const k in STATS)s[k]=+ch[k]||0;
   s.atkPct=Math.max(s.atkPct,worn.reduce((t,p)=>t+(+p.stats.atkPct||0),0));
-  s.flat=s.atk/mult(s.atkPct);s.atkMul=0;s.taken=0;s.fx=[];
+  s.flat=s.atk/mult(s.atkPct);s.atkMul=0;s.atkSk=0;s.taken=0;s.fx=[];
   for(const p of worn)put(s,p.stats,-1);
   return s;
 }
@@ -58,7 +58,7 @@ function finish(s,boss){
   }
   // Hexagon Necklace grows the whole Damage stat, so it goes last.
   for(const [k,v] of s.fx)if(k==='hexDmg')s.damage*=mult(v);
-  s.atk=Math.max(0,Math.floor(s.flat+1e-6))*mult(s.atkPct)*mult(s.atkMul);
+  s.atk=Math.max(0,Math.floor(s.flat+1e-6))*mult(s.atkPct)*mult(s.atkMul)*mult(s.atkSk||0); // Nexon's guide: flat, then the % on your sheet, then the % from skills on top
   return s;
 }
 // Damage per second for each 100% of skill damage thrown per second.
@@ -67,7 +67,7 @@ function finish(s,boss){
 // opt.skip leaves a skill out, opt.free casts it without losing any time: together they give how long a cast may take before it costs damage.
 const KIT_CAST=1;
 // Average share of T seconds that something is on when every attack has a 15% chance to start it for 10 seconds, starting asleep.
-const awake=(T,rate)=>{const off=1/.15/rate,on=10,up=on/(on+off),start=off*up*(1-Math.exp(-T/off));return Math.max(0,up-start/T)};
+const awake=(T,rate,on=10)=>{const off=1/.15/rate,up=on/(on+off),start=off*up*(1-Math.exp(-T/off));return Math.max(0,up-start/T)};
 function bishopKit(s,f,opt={}){
   const lv=f.lv,T=Math.max(1,f.T||60),L=j=>skillLv(j,lv,s),at=(n,j,b,m)=>Math.floor(skillAt(n,b,m,L(j))*10+1e-6)/10,long=mult(s.buffDur||0);
   const cool=c=>Math.max(1,c*(1-Math.min(100,s.cdPct||0)/100)-(s.cdSec||0)),casts=c=>Math.floor((T-1e-9)/c)+1,up=(d,c)=>{const n=casts(c);return ((n-1)*Math.min(d,c)+Math.min(d,c,T-(n-1)*c))/T};
@@ -79,18 +79,18 @@ function bishopKit(s,f,opt={}){
   if(lv>=49)haste-=7*half;
   if(c=use('Nimble Feet',1,60))haste+=15*up(15*long,c);
   if(c=use('Magic Guard',15,lv>=21?21:30))atk+=at('',1,12,.004)*up(15*long,c);
-  if(c=use('Heal',38,18))atk+=at('',2,10,.004)*up(10*(lv>=39?1.5:1),c);
+  if(c=use('Heal',38,18))atk+=at('',2,10,.004)*up(10*(1+(lv>=39?.5:0)+(s.buffDur||0)/100),c);
   if(c=use('Bless',40,24))atk+=at('',2,16,.004)*up(15*(1+(lv>=44?.3:0)+(s.buffDur||0)/100),c);
   if(c=use('Holy Fountain',66,30))bossUp+=lv>=68?10*up(40,c):0;
   if(c=use('Holy Magic Shell',69,27))atk+=at('',3,15,.004)*up(22*long,c);
   if(c=use('Advanced Blessing',107,26))fin*=1+(at('',4,7,.004)+(lv>=113?4*(1-half):0))/100*up(20*long,c);
-  if(c=use('Infinity',110,30)){const d=Math.min(15*long,c),ramp=d<10?d/2:10-50/d;fin*=1+(at('',4,15,.004)+ramp)/100*up(d,c)}
-  if(lv>=90)dmg+=25*up(14*(lv>=98?1.5:1),28);
+  if(c=use('Infinity',110,30)){const d=Math.min(15*long,c),ramp=(d<10?d/2:10-50/d)*at('',4,1,.004);fin*=1+(at('',4,15,.004)+ramp)/100*up(d,c)}
+  if(lv>=90)dmg+=25*up(14*(1+(lv>=98?.5:0)+(s.buffDur||0)/100),28);
   if(lv>=120)fin*=1+5*at('',4,3,.003)/100;
   if(lv>=125)fin*=1+at('',4,5,.003)/100;
   const speed=mult(addCap(Math.min(CAP.speed,s.speed),haste,CAP.speed)),parts={},steps=(L,b)=>1+L.filter(x=>lv>=x[0]).reduce((t,x)=>t+x[1],0)/100;
   // The buffs together, measured against the sheet they start from.
-  const buffs=mult(s.atkMul+atk)/mult(s.atkMul)*mult(s.damage+dmg)/mult(s.damage)*fin*mult(s.boss+bossUp)/mult(s.boss);
+  const buffs=mult(s.atkSk+atk)/mult(s.atkSk)*mult(s.damage+dmg)/mult(s.damage)*fin*mult(s.boss+bossUp)/mult(s.boss);
   const skill=mult(s.skill),each={};
   if(c=use('Angel Ray',103,17))each['Angel Ray']=at('',4,680,.005)*(6*steps([[108,50]])+(lv>=122?6:0));
   if(c=use('Genesis',105,lv>=126?16.1:23))each.Genesis=at('',4,700,.005)*6*steps([[118,50]]);
@@ -101,9 +101,9 @@ function bishopKit(s,f,opt={}){
   parts[name]=one/100*basics*mult(s.basic)*mult(s.boss+bossUp+plus)/mult(s.boss+bossUp);
   // Triumph Feather only works while it is awake: 15% on an attack wakes it for 10 seconds, then it has to be woken again. Seen in a recorded fight, where it slept for 11 seconds.
   // Triumph Feather: a chance on every attack, once a second at most on the same target. After that second it waits for the next attack, half an attack away on average.
-  const hits=basics+all/T,p=.35+(lv>=78?.1:0);if(hits>0)parts['Triumph Feather']=at('',3,150,.004)*steps([[73,50]])*(lv>=104?3:2)/100*mult(lv>=100?at('Maple Warrior',4,50,.05):0)*skill/(1+(1/p-.5)/hits)*awake(T,hits);
+  const hits=basics+all/T,p=.35+(lv>=78?.1:0);if(hits>0)parts['Triumph Feather']=at('',3,150,.004)*steps([[73,50]])*(lv>=104?3:2)/100*mult(lv>=100?at('Maple Warrior',4,50,.05):0)*skill/(1+(1/p-.5)/hits)*awake(T,hits,10*long);
   // The companion keeps the buffs you have at the moment it is summoned, seen in a video where yours ran out and its hits did not drop. Counted as summoned with every Attack and Final Damage buff on, Infinity halfway up.
-  const on=(n,v)=>used[n]?v:0,peak=mult(s.atkMul+on('Magic Guard',at('',1,12,.004))+on('Heal',at('',2,10,.004))+on('Bless',at('',2,16,.004))+on('Holy Magic Shell',at('',3,15,.004)))/mult(s.atkMul)*mult(on('Advanced Blessing',at('',4,7,.004)+(lv>=113?4:0)))*mult(on('Infinity',at('',4,15,.004)+5))*mult(s.damage+dmg)/mult(s.damage)*(lv>=120?1+5*at('',4,3,.003)/100:1)*(lv>=125?1+at('',4,5,.003)/100:1)*mult(s.boss+bossUp)/mult(s.boss);
+  const on=(n,v)=>used[n]?v:0,peak=mult(s.atkSk+on('Magic Guard',at('',1,12,.004))+on('Heal',at('',2,10,.004))+on('Bless',at('',2,16,.004))+on('Holy Magic Shell',at('',3,15,.004)))/mult(s.atkSk)*mult(on('Advanced Blessing',at('',4,7,.004)+(lv>=113?4:0)))*mult(on('Infinity',at('',4,15,.004)+5*at('',4,1,.004)))*mult(s.damage+dmg)/mult(s.damage)*(lv>=120?1+5*at('',4,3,.003)/100:1)*(lv>=125?1+at('',4,5,.003)/100:1)*mult(s.boss+bossUp)/mult(s.boss);
   let total=0;for(const n in parts){parts[n]*=buffs;total+=parts[n]}
   return {total,parts,used,speed,basics,buffs,peak}}
 // How many seconds one cast may take before a plain basic attack would have done more.
@@ -125,15 +125,12 @@ function thrownOf(s,boss,f){const w=f.basicShare/100,k=f.kit?bishopKit(s,f):{spe
   // Other classes still count one attack as 1 here and get their skill amount later, so the companion is put on the same scale.
   if(!m)return {...k,mate:null};const c=f.kit?1:1/f.one,parts=k.parts&&{...Object.fromEntries(Object.entries(k.parts).map(([n,v])=>[n,v*m.help])),[m.name+' companion']:m.total};
   return {...k,parts,mate:m,total:k.total*m.help+m.total*c}}
-// Measured, not worked out: in the Elite Scarlet Phoenix video of Dec 31 every Big Bang hit is 1.187 times what all the steps together give, at 540T to 771T a hit
-// with nothing on the boss. With it the whole fight ends at 64.7 seconds, and the real one took 65. What it is, is not known. It could be the Defense of that boss.
-const REAL_HIT=1.187;
 function power(s,boss,f){
   const def=5000/(boss.def*(1-Math.min(100,s.pen)/100)+6000), cr=Math.max(0,Math.min(100,s.critRate))/100, w=f.basicShare/100;
   const hit=1-Math.min(.7,Math.max(0,boss.eva-s.acc)*.007);
   const thrown=thrownOf(s,boss,f).total;
   return s.atk*def*mult(s.taken)*mult(s.damage)*mult(s.amp)*mult(s.boss)*thrown*mult(s.statProp)
-    *(1+cr*s.critDmg/100)*((Math.min(s.min,s.max)+s.max)/200)*(1+f.stun/100*s.status/100)*mult(s.final)*hit*(f.kit?REAL_HIT:1);
+    *(1+cr*s.critDmg/100)*((Math.min(s.min,s.max)+s.max)/200)*(1+f.stun/100*s.status/100)*mult(s.final)*hit;
 }
 // Its share of your Attack. Levels that were not read yet use the nearest one that was.
 const compRate=l=>COMP_RATE[Object.keys(COMP_RATE).sort((a,b)=>Math.abs(a-l)-Math.abs(b-l))[0]];

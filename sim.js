@@ -12,13 +12,14 @@ const PEND_BY=[];
 function fightSim(s,boss,f,plan={},T=60,detail=true){
   const lv=f.lv,L=j=>skillLv(j,lv,s),at=(n,j,b,m)=>Math.floor(skillAt(n,b,m,L(j))*10+1e-6)/10,long=mult(s.buffDur||0),steps=L=>1+L.filter(x=>lv>=x[0]).reduce((t,x)=>t+x[1],0)/100;
   const S=SIM_SKILLS.filter(x=>lv>=x[1]&&plan[x[0]]?.mode!=='off').map(([n,,d,hit])=>({n,hit,cd:Math.max(1,simCd(n,lv)*(1-Math.min(100,s.cdPct||0)/100)-(s.cdSec||0)),
-    dur:n==='Heal'?d*(lv>=39?1.5:1):n==='Holy Fountain'||n==='Bahamut'?d:n==='Bless'?d*(1+(lv>=44?.3:0)+(s.buffDur||0)/100):d*long,next:plan[n]?.mode==='hold'?+plan[n].at||0:0,end:-1,from:-1}));
+    dur:n==='Heal'?d*(1+(lv>=39?.5:0)+(s.buffDur||0)/100):n==='Holy Fountain'||n==='Bahamut'?d:n==='Bless'?d*(1+(lv>=44?.3:0)+(s.buffDur||0)/100):d*long,next:plan[n]?.mode==='hold'?+plan[n].at||0:0,end:-1,from:-1}));
   const by=Object.fromEntries(S.map(x=>[x.n,x])),on=(n,t)=>by[n]&&t<by[n].end;
   const pend=s.fx.find(x=>x[0]==='pendant'),ring=s.fx.find(x=>x[0]==='ring'),rate0=mult(Math.min(CAP.speed,s.speed));
   const taken0=s.taken-(pend?pend[1]*pendStacks(pend[2],rate0):0),ringOn=ring&&s.critRate>=100,ringSkill=ringOn?40*ring[2]:0,ringBasic=ringOn?6*ring[2]*Math.min(10,Math.floor((s.critRate-100)/10+1e-9)):0;
-  const V={mg:at('',1,12,.004),heal:at('',2,10,.004),bless:at('',2,16,.004),shell:at('',3,15,.004),adv:at('',4,7,.004),inf:at('',4,15,.004),amp:lv>=75?at('',3,15,.003):0};
-  const cr=Math.max(0,Math.min(100,s.critRate))/100,hit=1-Math.min(.7,Math.max(0,boss.eva-s.acc)*.007),K=(f.k||1)*REAL_HIT;
-  const unit=K*s.atk/mult(s.atkMul)*mult(s.amp)*mult(s.statProp)*(1+cr*s.critDmg/100)*((Math.min(s.min,s.max)+s.max)/200)*mult(s.final)*hit/100;
+  const bottle=s.fx.find(x=>x[0]==='bottle'),bottleAt=v=>Math.min(10*bottle[2],Math.max(0,Math.min(CAP.speed,v)-60)/3*bottle[1]),speedAt=(x,full)=>addCap(Math.min(CAP.speed,s.speed),(on('Nimble Feet',x)?15:0)-(lv>=49&&!full?7:0),CAP.speed);
+  const V={mg:at('',1,12,.004),heal:at('',2,10,.004),bless:at('',2,16,.004),shell:at('',3,15,.004),adv:at('',4,7,.004),inf:at('',4,15,.004),more:at('',4,1,.004),amp:lv>=75?at('',3,15,.003):0};
+  const cr=Math.max(0,Math.min(100,s.critRate))/100,hit=1-Math.min(.7,Math.max(0,boss.eva-s.acc)*.007),K=f.k||1;
+  const unit=K*s.atk/mult(s.atkSk)*mult(s.amp)*mult(s.statProp)*(1+cr*s.critDmg/100)*((Math.min(s.min,s.max)+s.max)/200)*mult(s.final)*hit/100;
   // One strike: does it land, does it crit, and where between Min and Max Damage. Divided by the average that is already in unit.
   const rnd=f.rnd,lowD=Math.min(s.min,s.max),meanD=(1+cr*s.critDmg/100)*(lowD+s.max)/2*hit,strike=()=>rnd()>=hit?0:(rnd()<cr?1+s.critDmg/100:1)*(lowD+(s.max-lowD)*rnd())/meanD;let fAt=0;
   const def=cut=>5000/(boss.def*(1-cut/100)*(1-Math.min(100,s.pen)/100)+6000);
@@ -30,14 +31,14 @@ function fightSim(s,boss,f,plan={},T=60,detail=true){
   // What your buffs do at time x. taken and Defense sit on the boss, so the companion gets those live too.
   const self=x=>{const full=!s.mp||mp>=s.mp*MP_LOW[1]/100,ampOn=!s.mp||mp>=s.mp*MP_LOW[0]/100;let a=0,fi=ampOn?1:1/mult(V.amp);
     if(on('Magic Guard',x))a+=V.mg;if(on('Heal',x))a+=V.heal;if(on('Bless',x))a+=V.bless;if(on('Holy Magic Shell',x))a+=V.shell;
-    if(on('Advanced Blessing',x))fi*=mult(V.adv+(lv>=113&&full?4:0));if(on('Infinity',x))fi*=mult(V.inf+Math.min(10,Math.floor(x-by.Infinity.from)));
+    if(on('Advanced Blessing',x))fi*=mult(V.adv+(lv>=113&&full?4:0));if(on('Infinity',x))fi*=mult(V.inf+V.more*Math.min(10,Math.floor(x-by.Infinity.from)));
     if(lv>=120)fi*=1+5*at('',4,3,.003)/100;if(lv>=125)fi*=1+at('',4,5,.003)/100;
-    const sym=lv>=90&&x%28<14*(lv>=98?1.5:1)?25:0,r=x>=5;
-    const got=[];if(detail){const A=mult(s.atkMul+a),atk=(n,v)=>on(n,x)&&got.push([n,A/mult(s.atkMul+a-v),v,'Attack']),fd=(n,v,y)=>y&&got.push([n,mult(v),v,'Final Damage']);
-      fd('Infinity',by.Infinity?V.inf+Math.min(10,Math.floor(x-by.Infinity.from)):0,on('Infinity',x));fd('Advanced Blessing',V.adv+(lv>=113&&full?4:0),on('Advanced Blessing',x));atk('Holy Magic Shell',V.shell);atk('Bless',V.bless);atk('Magic Guard',V.mg);atk('Heal',V.heal);
+    const sym=lv>=90&&x%28<14*(1+(lv>=98?.5:0)+(s.buffDur||0)/100)?25:0,r=x>=5,bot=bottle?mult(bottleAt(speedAt(x,full)))/mult(bottleAt(s.speed)):1; // Bottle of Emotion follows your Attack Speed of that moment
+    const got=[];if(detail){const A=mult(s.atkSk+a),atk=(n,v)=>on(n,x)&&got.push([n,A/mult(s.atkSk+a-v),v,'Attack']),fd=(n,v,y)=>y&&got.push([n,mult(v),v,'Final Damage']);
+      fd('Infinity',by.Infinity?V.inf+V.more*Math.min(10,Math.floor(x-by.Infinity.from)):0,on('Infinity',x));fd('Advanced Blessing',V.adv+(lv>=113&&full?4:0),on('Advanced Blessing',x));atk('Holy Magic Shell',V.shell);atk('Bless',V.bless);atk('Magic Guard',V.mg);atk('Heal',V.heal);
       if(lv>=68&&by['Holy Fountain']&&on('Holy Fountain',x))got.push(['Holy Fountain',0,10,'Boss Damage']);if(sym)got.push(['Holy Symbol',mult(s.damage+sym)/mult(s.damage),sym,'Damage']);if(V.amp&&s.mp)fd('Element Amplification',V.amp,ampOn)}
     const art=s.timed?s.timed.at(x,!!mate&&x<mate.end,f):[1,1];if(detail&&art[1]>1.0001)got.push([s.timed.name,art[1],(art[1]-1)*100,'All damage']);
-    return {by:got,m:art[0]*mult(s.atkMul+a)*fi*mult(s.damage+sym),boss:s.boss+(lv>=68&&by['Holy Fountain']&&by['Holy Fountain'].from>=0&&on('Holy Fountain',x)?10:0),basic:s.basic-(r?0:ringBasic),skill:s.skill-(r?0:ringSkill),full}};
+    return {by:got,m:art[0]*mult(s.atkSk+a)*fi*bot*mult(s.damage+sym),boss:s.boss+(lv>=68&&by['Holy Fountain']&&by['Holy Fountain'].from>=0&&on('Holy Fountain',x)?10:0),basic:s.basic-(r?0:ringBasic),skill:s.skill-(r?0:ringSkill),full}};
   const foe=x=>{const st=pend?stacks(x)*pend[1]:0;return mult(taken0+st+(mate&&x<mate.area?M.area[0]:0))*def(mate&&x<mate.cut?M.defCut[0]:0)};
   // Silver Pendant: every attack can add a stack, and every stack lasts 5 seconds on its own. Averaged: how many are left from the attacks of the last 5 seconds.
   const pins=[],swings=[];const stacks=x=>{if(!pend)return 0;let n=0;for(let i=swings.length-1;i>=0&&swings[i]+PEND_TIME>x;i--)if(swings[i]<x||rnd)n++;return rnd?Math.min(PEND_MAX,n):PEND_BY[n]??=pendFrom(n)};
@@ -59,7 +60,7 @@ function fightSim(s,boss,f,plan={},T=60,detail=true){
     if(mate&&t>=mate.next&&t>mate.end){const e=self(t);Object.assign(mate,{name:s.mate.name+' companion',from:t,t:t+1,end:t+COMP_OUT[0]*mult(s.compDur||0),next:t+COMP_OUT[1],snap:e,speed:mult(addCap(Math.min(CAP.speed,s.speed),(on('Nimble Feet',t)?15:0)-(e.full?0:7),CAP.speed)),fin:COMP_FINAL.reduce((q,[l,v])=>s.mate.lvl>=l?q*mult(v):q,1),casts:M.casts.map(c=>({...c,next:t+1})),dot:Infinity,dotEnd:-1,cut:-1,area:-1});
       (casts.Companion=casts.Companion||[]).push(t);(spans.Companion=spans.Companion||[]).push([t,Math.min(T,mate.end)]);const q=unit*e.m*mult(e.boss)*s.mate.rate/100*mate.fin*foe(t);snaps.push({n:'Companion',t,by:e.by});add(mate.name,q*M.summon[0]*M.summon[1]*mult(e.skill),t+.6,e,e.boss,0,M.summon[1])}
     const e=self(t),out=mate&&t<mate.end,u=unit*e.m*foe(t),B=e.boss+(out?M.boss:0),sp=mult(addCap(Math.min(CAP.speed,s.speed),(on('Nimble Feet',t)?15:0)-(lv>=49&&!e.full?7:0),CAP.speed)),dt=1/sp,aura=q=>detail&&out?foe(t)/bare()*mult(q)/mult(q-M.boss):1;
-    woken=woken.filter(w=>{if(w[0]+10<=t){asleep+=w[1];return false}return true});
+    woken=woken.filter(w=>{if(w[0]+10*long<=t){asleep+=w[1];return false}return true});
     const c=S.find(x=>x.next<=t);let struck=true;
     if(c){c.next=t+c.cd;c.from=t;c.end=t+c.dur;(casts[c.n]=casts[c.n]||[]).push(t);if(c.dur&&!(spans[c.n]?.length&&spans[c.n].at(-1)[1]>=t&&(spans[c.n].at(-1)[1]=Math.min(T,c.end))))(spans[c.n]=spans[c.n]||[]).push([t,Math.min(T,c.end)]);
       if(c.n==='Angel Ray')add(c.n,u*mult(B)*angel*mult(e.skill),t,e,B,aura(B),6);else if(c.n==='Genesis')add(c.n,u*mult(B)*gen*mult(e.skill),t,e,B,aura(B),6);else struck=false;if(c.n==='Bahamut')c.tick=t+4}

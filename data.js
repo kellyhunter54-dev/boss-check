@@ -64,7 +64,7 @@ const COMP_TIP = {Hero:'Good main companion for Arena.','Dark Knight':'Use when 
 // Artifact: name, rarity, inventory effect, equip effect, modelled effects [stat, base value, uptime rule], note
 // Values rise by 20% of the base per awakening stage.
 // What each artifact does, in full: every number, time, chance and limit. ART_SEEN are the ones read in Kelly's game, the rest comes from a wiki.
-const ART_SEEN=['Silver Pendant','Ring of Cycles'];
+const ART_SEEN=['Silver Pendant','Bottle of Emotion','The Book of Ancient','Ring of Cycles'];
 const ARTIFACTS = [
 ['Charm of the Undead','Epic','Attack 50, Max HP 500','Attack +10% for 5 sec, every 10 sec',[['atkMul',10,'half']]],
 ["Pig's Ribbon",'Epic','Attack 50, Max HP 500','When attacking, 20% chance to restore 1% HP and restore 1% MP. Once every 5 sec at most',[]],
@@ -189,7 +189,7 @@ const compInv=(t,l)=>{const v=compOwn(t,l),hp=compCut(COMP_ONE[t][1]*compMult(t,
 const SKILL_MATH=[['Magic Guard',1,12,.004,'Attack and Defense','Buff',[57,14.7]],['Energy Bolt',1,26,.004,'Damage','Attack'],
 ['Agile Magic',2,5,.003,'Attack Speed','Passive',[143,7.1]],['Invincible',2,10,.003,'INT from Defense','Passive',[143,14.2]],['Spell Mastery',2,15,.003,'Min Damage','Passive',[143,21.4]],['MP Eater',2,1.5,.003,'MP','Passive'],['High Wisdom',2,8,.003,'Critical Rate','Passive',[143,11.4]],['Holy Arrow',2,40,.004,'Damage','Attack'],['Heal',2,10,.004,'Attack','Buff',[143,15.7]],['Bless',2,16,.004,'Attack','Buff'],
 ['Divine Protection',3,25,.003,'Defense','Passive',[202,40.1]],['Triumph Feather',3,150,.004,'Damage','Passive'],['Holy Symbol',3,15,.003,'Normal Monster Damage','Passive'],['Magic Critical',3,8,.003,'Critical Rate','Passive',[202,12.8]],['Magic Critical',3,12,.003,'Critical Damage','Passive',[202,19.2]],['Element Amplification',3,15,.003,'Final Damage','Passive',[202,24]],['Shining Ray',3,80,.004,'Damage','Attack'],['Holy Magic Shell',3,15,.004,'Attack','Buff'],['Holy Fountain',3,1.2,.004,'HP','Buff'],
-['Big Bang',4,290,.004,'Damage','Attack'],['Angel Ray',4,680,.005,'Damage','Attack'],['Genesis',4,700,.005,'Damage','Attack'],['Advanced Blessing',4,7,.004,'Final Damage','Buff'],['Infinity',4,15,.004,'Final Damage','Buff'],['Bahamut',4,3500,.005,'Damage','Summon'],['Buff Mastery',4,10,.003,'Buff duration','Passive',[183,15.4]],['Arcane Aim',4,3,.003,'Final Damage, each stack','Passive'],['Blood of the Divine',4,5,.003,'Final Damage','Passive'],['Maple Warrior',4,50,.05,'Triumph Feather','Passive',[183,381.5]]];
+['Big Bang',4,290,.004,'Damage','Attack'],['Angel Ray',4,680,.005,'Damage','Attack'],['Genesis',4,700,.005,'Damage','Attack'],['Advanced Blessing',4,7,.004,'Final Damage','Buff'],['Infinity',4,15,.004,'Final Damage','Buff'],['Infinity',4,1,.004,'Final Damage, each second','Buff'],['Bahamut',4,3500,.005,'Damage','Summon'],['Buff Mastery',4,10,.003,'Buff duration','Passive',[183,15.4]],['Arcane Aim',4,3,.003,'Final Damage, each stack','Passive'],['Blood of the Divine',4,5,.003,'Final Damage','Passive'],['Maple Warrior',4,50,.05,'Triumph Feather','Passive',[183,381.5]]];
 // Gear swaps on Kelly's Bishop: what the site worked out and what the game showed, in combat.
 const SWAPS=[['Normal gear','402M 168K','78,429','181,365','383.1%'],['Legendary hat, Lv. 104','401M 718K','77,925','181,293','371.2%'],['Necro Magician Suit, T3 Lv. 115','403M 537K','79,178','181,472','378.9%'],['Necro Magician Suit, T4 Lv. 105','403M 932K','77,995','181,303','367.4%']];
 
@@ -234,7 +234,7 @@ const SKILL_ACT=[["Energy Bolt", 1, 0, 0, 0, "26% damage × 3 nearby targets × 
 ["Angel Ray", 103, 17, 0, 0, "680% damage × 2 hits × 3 attacks + 1s stun"],
 ["Genesis", 105, 23, 16.1, 126, "700% damage × 10 nearby targets × 6 hits"],
 ["Advanced Blessing", 107, 26, 0, 0, "+7% Final Damage, -7% MP cost for allied players (20 sec)"],
-["Infinity", 110, 30, 0, 0, "+15% Final Damage (15s), +1%/s up to 10 stacks"],
+["Infinity", 110, 30, 0, 0, "+15% Final Damage (15s), +1%/s up to 10 stacks, both grow with the skill level"],
 ["Bahamut", 115, 80, 56, 138, "30s duration; 3,500% damage × 3 targets every 4 sec"]];
 // Skill Mastery, every step: level, what, what it gives.
 const SKILL_NODES=[[12, "Energy Bolt - Damage", "Energy Bolt damage +15%"],

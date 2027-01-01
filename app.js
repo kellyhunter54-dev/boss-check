@@ -101,7 +101,7 @@ function combatOf(set,abil,kind){if(!S.built||S.sample||asRead)return combat0(se
   const b=builtNow,i=inBuilt,ch=S.ch;inBuilt=builtNow=null;for(const p of S.items)p.on=ids.has(p.id);if(abil)S.abil=abil;try{return withBuilt(()=>combat0(set,null,kind))}finally{S.items.forEach((p,q)=>p.on=was[q]);S.abil=lines;builtNow=b;inBuilt=i;S.ch=ch}}
 function fight0(abil=S.build?S.buildAbil:null){const s=base(),P=S.pass,N=S.sample?null:S.more?.noble;if(!S.sample&&(abil||S.sheetAbil&&!asRead))swapAbil(s,abil||S.abil||[]);if(!S.sample)s.where=S.where;if(N)put(s,{damage:+N.damage||0,normal:+N.normal||0});if(!S.sample)s.flat+=(fullMain()-(+S.ch.main||0))||0;const auto=autoPass(),D=(+S.ch.def||0),dg=auto||P?addUp().find(x=>x.k==='def')?.grow||0:0,// Invincible: Defense in combat times the passive, cut to a whole number, and always one less than that in the game. Why one less is not known, but five setups with different Defense all show it.
   late=(s,defPct,p)=>s.fx.push(['fromDef',Math.floor(Math.floor(D+(s.def-D)*mult(dg)+1e-6)*mult(defPct)*p/100+1e-6)-1]);
-  const {intDef,defPct,mpSpeed,...o}=P||{};if(auto)for(const p of GROWS[S.cls])delete o[p[3]];put(s,o);if(+mpSpeed)put(s,{speed:+mpSpeed});
+  const {intDef,defPct,mpSpeed,atkMul,...o}=P||{};s.atkSk=(s.atkSk||0)+(+atkMul||0);if(auto)for(const p of GROWS[S.cls])delete o[p[3]];put(s,o);if(+mpSpeed)put(s,{speed:+mpSpeed});
   if(auto)s.grow=s=>{let dp=0,id=0;for(const p of passivesAt(S.cls,+S.lv,s))p.k==='defPct'?dp+=p.v:p.k==='intDef'?id+=p.v:put(s,{[p.k]:p.v});if(id)late(s,dp,id);s.dp=dp};
   else if(+intDef)s.grow=s=>{late(s,+defPct||0,+intDef);s.dp=+defPct||0};
   s.dg=dg;return s}
