@@ -6,7 +6,7 @@ const mult = n => 1 + n/100;
 function strip(ch, worn){
   const s={};for(const k in STATS)s[k]=+ch[k]||0;
   s.atkPct=Math.max(s.atkPct,worn.reduce((t,p)=>t+(+p.stats.atkPct||0),0));
-  s.flat=s.atk/mult(s.atkPct);s.atkMul=0;s.atkSk=0;s.taken=0;s.fx=[];
+  s.flat=s.atk/mult(s.atkPct);s.atkMul=0;s.taken=0;s.fx=[];
   for(const p of worn)put(s,p.stats,-1);
   return s;
 }
@@ -30,8 +30,9 @@ const PEND_P=.15,PEND_MAX=5,PEND_TIME=5;
 const pendFrom=n=>{const one=n=>{let t=0,c=(1-PEND_P)**n;for(let k=0;k<=n;k++){t+=c*Math.min(PEND_MAX,k);c*=(n-k)/(k+1)*PEND_P/(1-PEND_P)}return t},a=Math.floor(n);return one(a)+(n-a)*(one(a+1)-one(a))};
 // The same over a fight of T seconds. It takes 5 seconds to get going.
 function pendStacks(T,rate){return pendFrom(rate*PEND_TIME)*(T>PEND_TIME?1-PEND_TIME/2/T:T/PEND_TIME/2)}
+const peachOn=s=>1-.8**(5*(1+Math.min(CAP.speed,s.speed)/100));
 const UP={half:()=>.5,
-  most:()=>.8,first15:T=>Math.min(15,T)/T,first40:T=>Math.min(40,T)/T,mid20:T=>Math.max(0,Math.min(40,T)-20)/T,
+  first15:T=>Math.min(15,T)/T,first40:T=>Math.min(40,T)/T,mid20:T=>Math.max(0,Math.min(40,T)-20)/T,
   hexagon:T=>(Math.max(0,Math.min(T,40)-20)+2*Math.max(0,Math.min(T,60)-40)+3*Math.max(0,T-60))/T, // a stack at 20, 40 and 60 sec
   world:(T,b)=>b.kind==='world'?1:0,flute:(T,b)=>(Math.floor(T/90)*30+Math.min(T%90,30))/T*(b.kind==='chapter'?2:1)};
 // The same effects at one moment of a fight instead of their average. x is the second, out is whether the companion is there.
@@ -51,6 +52,10 @@ function finish(s,boss){
     if(k==='fromDef')put(s,{plainMain:v-(s.main-Math.floor(s.main+1e-6))}); // main stat loses its decimals first
     if(k==='mushmom')s.damage+=Math.min(20*m,Math.max(0,s.acc-boss.eva)*v);
     if(k==='pendant')s.taken+=v*pendStacks(m,1+Math.min(CAP.speed,s.speed)/100);
+    // Peach Tree Herb Pouch: 20% chance on every attack, for 5 seconds.
+    if(k==='peach')s.taken+=v*peachOn(s);
+    // Flaming Lava needs a debuff on the boss. Silver Pendant keeps one on for 30 seconds each time, Peach Tree Herb Pouch for 5.
+    if(k==='lava'){const up=s.fx.some(x=>x[0]==='pendant')?1:s.fx.some(x=>x[0]==='peach')?peachOn(s):0;if(up)put(s,{final:v*up})}
     if(k==='athena')s.max+=s.speed*v/100;
     if(k==='book')s.critDmg+=s.critRate*v/100; // all of it counts, also above 100%: 231.3% gives 383.1% in game
     if(k==='bottle')put(s,{final:Math.min(10*m,Math.max(0,s.speed-60)/3*v)});
@@ -58,7 +63,7 @@ function finish(s,boss){
   }
   // Hexagon Necklace grows the whole Damage stat, so it goes last.
   for(const [k,v] of s.fx)if(k==='hexDmg')s.damage*=mult(v);
-  s.atk=Math.max(0,Math.floor(s.flat+1e-6))*mult(s.atkPct)*mult(s.atkMul)*mult(s.atkSk||0); // Nexon's guide: flat, then the % on your sheet, then the % from skills on top
+  s.atk=Math.max(0,Math.floor(s.flat+1e-6))*mult(s.atkPct)*mult(s.atkMul); // what the game shows in combat: 461M 912K for the boss set, with Bottle of Emotion 18% and the Heal mastery 8% added together
   return s;
 }
 // Damage per second for each 100% of skill damage thrown per second.
@@ -90,7 +95,7 @@ function bishopKit(s,f,opt={}){
   if(lv>=125)fin*=1+at('',4,5,.003)/100;
   const speed=mult(addCap(Math.min(CAP.speed,s.speed),haste,CAP.speed)),parts={},steps=(L,b)=>1+L.filter(x=>lv>=x[0]).reduce((t,x)=>t+x[1],0)/100;
   // The buffs together, measured against the sheet they start from.
-  const buffs=mult(s.atkSk+atk)/mult(s.atkSk)*mult(s.damage+dmg)/mult(s.damage)*fin*mult(s.boss+bossUp)/mult(s.boss);
+  const buffs=mult(atk)*mult(s.damage+dmg)/mult(s.damage)*fin*mult(s.boss+bossUp)/mult(s.boss);
   const skill=mult(s.skill),each={};
   if(c=use('Angel Ray',103,17))each['Angel Ray']=at('',4,680,.005)*(6*steps([[108,50]])+(lv>=122?6:0));
   if(c=use('Genesis',105,lv>=126?16.1:23))each.Genesis=at('',4,700,.005)*6*steps([[118,50]]);
@@ -103,11 +108,13 @@ function bishopKit(s,f,opt={}){
   // Triumph Feather: a chance on every attack, once a second at most on the same target. After that second it waits for the next attack, half an attack away on average.
   const hits=basics+all/T,p=.35+(lv>=78?.1:0);if(hits>0)parts['Triumph Feather']=at('',3,150,.004)*steps([[73,50]])*(lv>=104?3:2)/100*mult(lv>=100?at('Maple Warrior',4,50,.05):0)*skill/(1+(1/p-.5)/hits)*awake(T,hits,10*long);
   // The companion keeps the buffs you have at the moment it is summoned, seen in a video where yours ran out and its hits did not drop. Counted as summoned with every Attack and Final Damage buff on, Infinity halfway up.
-  const on=(n,v)=>used[n]?v:0,peak=mult(s.atkSk+on('Magic Guard',at('',1,12,.004))+on('Heal',at('',2,10,.004))+on('Bless',at('',2,16,.004))+on('Holy Magic Shell',at('',3,15,.004)))/mult(s.atkSk)*mult(on('Advanced Blessing',at('',4,7,.004)+(lv>=113?4:0)))*mult(on('Infinity',at('',4,15,.004)+5*at('',4,1,.004)))*mult(s.damage+dmg)/mult(s.damage)*(lv>=120?1+5*at('',4,3,.003)/100:1)*(lv>=125?1+at('',4,5,.003)/100:1)*mult(s.boss+bossUp)/mult(s.boss);
+  const on=(n,v)=>used[n]?v:0,peak=mult(on('Magic Guard',at('',1,12,.004))+on('Heal',at('',2,10,.004))+on('Bless',at('',2,16,.004))+on('Holy Magic Shell',at('',3,15,.004)))*mult(on('Advanced Blessing',at('',4,7,.004)+(lv>=113?4:0)))*mult(on('Infinity',at('',4,15,.004)+5*at('',4,1,.004)))*mult(s.damage+dmg)/mult(s.damage)*(lv>=120?1+5*at('',4,3,.003)/100:1)*(lv>=125?1+at('',4,5,.003)/100:1)*mult(s.boss+bossUp)/mult(s.boss);
   let total=0;for(const n in parts){parts[n]*=buffs;total+=parts[n]}
   return {total,parts,used,speed,basics,buffs,peak}}
 // How many seconds one cast may take before a plain basic attack would have done more.
 function kitWorth(s,f){const full=bishopKit(s,f),T=Math.max(1,f.T||60),o={};for(const n in full.used){const a=bishopKit(s,f,{free:n}).total,b=bishopKit(s,f,{skip:n}).total,one=(a-bishopKit(s,f,{free:n,lose:1}).total);if(one>0)o[n]=(a-b)/full.used[n]/one/full.speed}return o}
+// Artifacts that raise the Final Damage of the companion itself: Horn Flute while it is out, and Shiny Watch a step every 3 seconds, ten at most.
+const mateArt=(s,n)=>s.fx.reduce((t,[k,v])=>k==='mateFin'?t*mult(v):k==='mateUp'?t*mult(v*n):t,1);
 // The summoned companion. It fights with a share of your Attack and all your other stats, attacks as often as you do, and every other skill takes it one attack.
 // It is out for 30 seconds, again after 90. Returns what it throws, and how much harder you hit because of it, both averaged over the fight.
 function mateKit(s,boss,f,k){
@@ -116,7 +123,7 @@ function mateKit(s,boss,f,k){
   const w=out/runs,share=(d,c)=>{let a=0;for(let t=0;t<w;t+=c)a+=Math.min(d,w-t);return a/w},n=c=>Math.ceil(w/c-1e-9),hits=k.speed*w;
   let casts=0,skill=K.summon[0]*K.summon[1];for(const c of K.casts){const x=n(c.every);casts+=x;if(c.hits)skill+=c.hits[0]*c.hits[1]*x;if(c.dot)skill+=c.dot[0]*w*share(c.dot[1],c.every)}
   skill+=hits*K.proc[0]/100*K.proc[1];
-  const auto=K.auto[0]*K.auto[1]*Math.max(0,hits-casts),[g,top]=K.grow,grow=w<=top?g*w/2:g*(top-top*top/2/w),fin=mult(grow)*COMP_FINAL.reduce((t,[l,v])=>M.lvl>=l?t*mult(v):t,1);
+  const auto=K.auto[0]*K.auto[1]*Math.max(0,hits-casts),[g,top]=K.grow,grow=w<=top?g*w/2:g*(top-top*top/2/w),fin=mult(grow)*mateArt(s,Math.min(10,Math.max(0,w/3-1)/2))*COMP_FINAL.reduce((t,[l,v])=>M.lvl>=l?t*mult(v):t,1);
   const d=x=>5000/(boss.def*x*(1-Math.min(100,s.pen)/100)+6000),weak=(1+share(K.area[1],K.area[2])*(mult(s.taken+K.area[0])/mult(s.taken)-1))*(1+share(K.defCut[1],K.defCut[2])*(d(1-K.defCut[0]/100)/d(1)-1));
   const more=weak*mult(s.boss+K.boss)/mult(s.boss);
   return {name:M.name,total:(auto*mult(s.basic)+skill*mult(s.skill))/100*M.rate/100*fin*k.peak*more/T,help:1+out/T*(more-1),out}}

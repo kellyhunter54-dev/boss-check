@@ -3,7 +3,8 @@
 const TODO=[
  ['Working on now',[
   ['Infinity at the end','In the Phoenix video the hits stayed as strong as with Infinity for about 1.5 seconds after its icon was gone. Seen once, so it is not counted. A second video with Infinity running out would show if it is real.'],
-  ['Artifact descriptions','Silver Pendant, Bottle of Emotion, The Book of Ancient and Ring of Cycles were read in your game. The rest comes from a wiki. A screenshot of each one settles it.'],
+  ['Artifact descriptions','All 35 you own are read, Dec 31. Still cut off: the last words of Peach Tree Herb Pouch and of Mummydog’s Bandages. The 5 you do not own stay from the wiki: Chalice, Lit Lamp, Ancient Text Piece, Cursed Doll and Reindeer’s Spear.'],
+  ['Hexagon Necklace','It really reaches 3 stacks, seen in your video, and it does not start with one. Still needed: the second each stack comes, and if they add up or multiply. Any fight of 70 seconds with it on shows both.'],
   ['Your MP potion','How it grows is solved, see the Math page. In the boss video yours filled you up completely every time, so it gives at least about 11,600, which is stage 16 or higher. Still needed from your main: its stage, its level and what you have the auto setting on.'],
   ['What the companion copies','It keeps the stats and buffs from the moment you summon it, debuffs too. Seen in the video: yours ran out and its hits did not drop, and casting Bless again did not make them go up. Counted: nothing you cast after the summon reaches it, unless the skill says companions. Not tested: if allied players (Bless, Holy Magic Shell, Advanced Blessing, Heal) includes it. One short video would show it: summon with no buffs, then cast Bless.'],
   ['Companion attack rate','72% at level 4 is read. Levels 1, 2, 3 and 5 and up are still needed, for every job.'],
@@ -11,15 +12,16 @@ const TODO=[
   ['The extra 1.5 in Gemby’s sheet','Something multiplies the damage by 1.5, but it is not your attack rate. Needs the DPS number the sheet was worked back from.']]],
  ['Next',[
   ['DPS page','The first version is in: every buff on a timeline, hold or auto for each skill, and a button that finds the best timing. Click a skill to see its damage, the buffs behind it and what other moments would give. Next: test one of its plans in a real fight.'],
-  ['Gear sim','Working. It gets better with every artifact line and companion skill you add. Hexagon Necklace is worth a test: the site gives it a stack at 20, 40 and 60 seconds, from the Korean wiki, not from your game.'],
+  ['Gear sim','Working. It gets better with every artifact line and companion skill you add.'],
   ['Bahamut','Counted as hitting with the buffs you have at that moment, not the ones from its cast. To see it: cast it with every buff on and watch if its hits drop after they run out. Also count its hits: 7 is used now, one every 4 seconds, the first one 4 seconds after the cast.'],
   ['How long each cast takes','Only the basic attack is known, about 1 a second. Every other skill is counted as taking just as long. Needs a video of each one cast by hand between Big Bangs.'],
   ['Genesis','Worth it only if the cast takes less than about 1.3 seconds. Needs its cast time from a video. It also never went off in the 31 seconds its page was showing in the first boss video, even though it was ready.'],
   ['All companion skills','Read them from one video that goes through each companion.'],
-  ['World Boss test run','Prediction in Chapter Boss gear with the Night Lord: 126Qa in 60 seconds, 166Qa in 90, 239Qa in 120. Needs the real damage and how long a run lasts.'],
+  ['World Boss test run','Prediction in Chapter Boss gear with the Night Lord: 132Qa in 60 seconds, 174Qa in 90, 251Qa in 120. Needs the real damage and how long a run lasts.'],
   ['Time limit of each boss','Only Elite Scarlet Phoenix is known, at 69 seconds. The rest use 60 until you type them.'],
   ['Triumph Feather','Its 45% chance while awake fits the video, but only 8 of them were counted.']]],
  ['Small numbers that are off',[
+  ['Defense on Shamaness Marble','Its line is 7%, but the site counts it as 7 flat. It only matters if you equip it.'],
   ['Attack Speed in the Chapter Boss preset','The game shows 89.3%, the site 89.4%. Everything else on that screen matches. It costs one attack in about 1,900, so it can wait. The town number with that preset on would help.'],
   ['Invincible','The game always gives 1 INT less than the math says. The site takes 1 off, but why is not known.']]],
  ['Not seen in the game yet',[
@@ -34,5 +36,5 @@ const TODO=[
   ['Wind Archer','Fix what is off, and add its skills.'],
   ['Skills of the other classes','Their damage still uses half basic attacks, half skills.'],
   ['Skills page','Heal and Divine Protection still show old text.']]],
- ['Done',[['The missing 1.187','Dec 31: solved, and the number is gone. Infinity grows by 1.8% a second at your skill level, not 1%, and Attack from skills multiplies with Bottle of Emotion instead of adding to it. It was never the Defense of the boss.'],['MP in a fight','Dec 31: you drop under 35% before each potion and lose 24% Final Damage for a few seconds. Counted.'],['Ring of Cycles','Dec 31: it also gives Basic Attack Damage, 72% with your Critical Rate.'],['Silver Pendant','Dec 31: every stack lasts 5 seconds on its own, read in the game. About 1.1 stacks on average in a fight, and the Phoenix video shows 1.2.'],['Night Lord skills','Dec 31: read from the game and in the damage.']]]
+ ['Done',[['The missing 1.187','Dec 31: solved, and the number is gone. Infinity grows by 1.8% a second at your skill level, not 1%, and your Attack buffs multiply with the Attack in your Stat Info, and your Silver Pendant has a 14% Boss Monster Damage line the site did not have. It was never the Defense of the boss.'],['MP in a fight','Dec 31: you drop under 35% before each potion and lose 24% Final Damage for a few seconds. Counted.'],['Ring of Cycles','Dec 31: it also gives Basic Attack Damage, 72% with your Critical Rate.'],['Silver Pendant','Dec 31: every stack lasts 5 seconds on its own, read in the game. About 1.1 stacks on average in a fight, and the Phoenix video shows 1.2.'],['Night Lord skills','Dec 31: read from the game and in the damage.']]]
 ];

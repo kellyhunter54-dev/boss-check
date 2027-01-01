@@ -63,23 +63,25 @@ const COMP_TIERS = ['No job','1st job','2nd job','3rd job','4th job'];
 const COMP_TIP = {Hero:'Good main companion for Arena.','Dark Knight':'Use when targets start evading you.','Ice/Lightning Mage':'Normal monster damage, so no help on a boss.','Fire/Poison Mage':'Great until you reach 100% Critical Rate.',Bowmaster:'Good on single target bosses.',Marksman:'Only counts while the boss is stunned.','Night Lord':'The usual boss pick.',Shadower:'Raises your lowest hits.',Paladin:'For classes that lean on basic attacks.',Bishop:'For classes that lean on skills.','Dawn Warrior':'For classes that lean on basic attacks.','Blaze Wizard':'For classes that lean on skills.','Wind Archer':'Same boss stat as Night Lord.','Night Walker':'Use when targets start evading you.',Buccaneer:'Raises your whole main stat.',Corsair:'Worth more once Critical Rate is high.'};
 // Artifact: name, rarity, inventory effect, equip effect, modelled effects [stat, base value, uptime rule], note
 // Values rise by 20% of the base per awakening stage.
-// What each artifact does, in full: every number, time, chance and limit. ART_SEEN are the ones read in Kelly's game, the rest comes from a wiki.
-const ART_SEEN=['Silver Pendant','Bottle of Emotion','The Book of Ancient','Ring of Cycles'];
+// What each artifact does, in full: every number, time, chance and limit. Read in Kelly's game on Dec 31 except ART_WIKI, which she does not own. {20|8} means 20 at 0 stars and 8 more each star. Every other amount grows by a fifth of itself each star.
+const ART_WIKI=['Chalice','Lit Lamp','Ancient Text Piece','Cursed Doll',"Reindeer's Spear"];
+// The description at 0 stars.
+const artRaw=a=>a[3].replace(/\{([\d.]+)\|[^}]*\}/g,'$1');
 const ARTIFACTS = [
 ['Charm of the Undead','Epic','Attack 50, Max HP 500','Attack +10% for 5 sec, every 10 sec',[['atkMul',10,'half']]],
 ["Pig's Ribbon",'Epic','Attack 50, Max HP 500','When attacking, 20% chance to restore 1% HP and restore 1% MP. Once every 5 sec at most',[]],
-['Shamaness Marble','Epic','Attack 50, Max HP 500','Buff duration +6%',[]],
+['Shamaness Marble','Epic','Attack 50, Max HP 500','Buff duration +6%',[['buffDur',6]]],
 ['The Contract of Darkness','Epic','Attack 50, Max HP 500','Critical Rate +8% against bosses',[['critRate',8]]],
 ['Rainbow-colored Snail Shell','Unique','Attack 100, Defense 70','For the first 15 sec of a battle: Critical Rate +15% and Critical Damage +20%',[['critRate',15,'first15'],['critDmg',20,'first15']]],
 ['Hexagon Necklace','Unique','Attack 100, Defense 70','Every 20 sec, Damage rises by 15% of what it already is, for 30 sec. Up to 3 stacks',[['hexDmg',15,'hexagon']]],
-["Arwen's Glass Shoes",'Unique','Attack 100, Defense 70','Companion summon duration +20%',[]],
+["Arwen's Glass Shoes",'Unique','Attack 100, Defense 70','Companion summon duration +20%',[['compDur',20]]],
 ["Mushmom's Cap",'Unique','Attack 100, Defense 70','Accuracy +5. When attacking, Damage +1% for each Accuracy above the Evasion of the target, up to +20%',[['acc',5],['mushmom',1]]],
 ['Clear Spring Water','Unique','Attack 100, Defense 70','Growth Dungeon only: Final Damage +10%',[]],
 ["Athena Pierce's Old Gloves",'Unique','Attack 100, Defense 70','Attack Speed +8%. Max Damage rises by 25% of your Attack Speed',[['speed',8],['athena',25]]],
-["Zakum's Stone Piece",'Unique','Final Damage 1%','Zakum raid only: Final Damage +20%, Debuff Tolerance +15, and 20% shorter HP potion cooldown',[]],
-["Horntail's Scale",'Unique','Final Damage 1%','Horntail raid only: Final Damage +20% and 20% shorter HP potion cooldown. Once every 60 sec it clears his Weaken, Charm, Potion Seal and Darkness',[]],
-["Pink Bean's Giant Rib",'Unique','Final Damage 1%','Pink Bean raid only: Final Damage +20%, 20% shorter HP potion cooldown, and statue effects last 25% longer',[]],
-['Arkarium Statue','Unique','Final Damage 1%','Final Damage +20% in the Arkarium raid',[]],
+["Zakum's Stone Piece",'Unique','Final Damage 1%','Zakum raid only: Final Damage +{20|8}%, Debuff Tolerance +{15|6}, and {20|8}% shorter HP potion cooldown',[],'Grows twice as fast as other artifacts.'],
+["Horntail's Scale",'Unique','Final Damage 1%','Horntail raid only: Final Damage +{20|8}% and {20|8}% shorter HP potion cooldown. Once every {60|-6} sec it clears his Weaken, Charm, Potion Seal and Darkness',[],'Grows twice as fast as other artifacts.'],
+["Pink Bean's Giant Rib",'Unique','Final Damage 1%','Pink Bean raid only: Final Damage +{20|8}%, {20|8}% shorter HP potion cooldown, and statue effects last {25|15}% longer',[],'Grows twice as fast as other artifacts. The statue part was only read at 2 stars, where it is 55%.'],
+['Arkarium Statue','Unique','Final Damage 1%','Arkarium raid only: Final Damage +{20|8}% and {20|8}% shorter HP potion cooldown. Using a potion cuts the cooldown of your active skills by {20|8}%',[],'Read at 0 stars. Its growth is taken from the other raid artifacts.'],
 ['Chalice','Legendary','Damage 30%','When you defeat something, 2% chance for Final Damage +15% for 30 sec. Always works when it was a boss',[],'Needs a kill, so it does nothing on a lone boss.'],
 ['Old Music Box','Legendary','Debuff Tolerance 10','When you get a debuff, clears 1 and gives Attack +25% for 25 sec. Once every 20 sec at most',[],'Not counted: it depends on how often the boss debuffs you.'],
 ['Silver Pendant','Legendary','Defense Penetration 5%','When attacking, 15% chance: the target takes more damage, by 10% for 5 sec, and recovers less HP, by 5% for 30 sec. Up to 5 stacks, and each one runs out on its own',[['pendant',10]],'Counted at the average number of stacks, about 1.3 at 90% Attack Speed.'],
@@ -89,23 +91,23 @@ const ARTIFACTS = [
 ['Fire Flower','Legendary','Normal Monster Damage 15%','Final Damage +1% for each target nearby, up to 10 targets',[['final',1]],'Counted for one target.'],
 ['Soul Contract','Legendary','Skill Damage 15%','Chapter Hunt only: skill cooldown -20%',[]],
 ['Lit Lamp','Legendary','Boss Monster Damage 15%','World Boss only: Final Damage +20%',[['final',20,'world']]],
-['Soul Pouch','Legendary','Evasion 20','Arena only: Final Damage +20%',[]],
+['Soul Pouch','Legendary','Evasion 20','Arena and World Arena only: Final Damage +20%',[]],
 ['Ancient Text Piece','Legendary','Max Damage Multiplier 15%','Guild Conquest only: Final Damage +20%',[]],
-['Icy Soul Rock','Legendary','Critical Damage 10%','Every 2 sec, restore 1% MP. At 50% MP or more: Critical Damage +20%. At 75% MP or more: twice that',[['critDmg',20]],'Counted at the lower MP bonus.'],
-['Flaming Lava','Legendary','Accuracy 10','Final Damage +4% on a target with a buff, +8% on one with a debuff, +60% on one with a barrier',[],'Not counted: it depends on the state of the boss.'],
+['Icy Soul Rock','Legendary','Critical Damage 10%','Every 2 sec, restore {1|0}% MP. At 50% MP or more: Critical Damage +20%. At 75% MP or more: twice that',[['critDmg',20]],'Counted at the lower MP bonus.'],
+['Flaming Lava','Legendary','Accuracy 10','Final Damage +4% on a target with a buff that is not a barrier, +8% on one with a debuff, +60% on one with a barrier',[['lava',8]],'Counted as +8% when Silver Pendant or Peach Tree Herb Pouch keeps a debuff on the boss.'],
 ["Sayram's Necklace",'Legendary','Basic Attack Damage 15%','2 or more targets nearby: Normal Monster Damage +30%. Only 1: Boss Monster Damage +10%',[['boss',10]]],
 ['Bottle of Emotion','Legendary','Min Damage Multiplier 15%','Attack +15%. Final Damage +0.5% for every 3% Attack Speed above 60%, up to +10%',[['atkMul',15],['bottle',.5]]],
-['Peach Tree Herb Pouch','Legendary','Attack Speed 5%','When attacking, 20% chance that the target takes more damage, by 15% for 5 sec. Once a battle it also removes a buff from the target',[['taken',15,'most']],'Counted as active 80% of the fight.'],
+['Peach Tree Herb Pouch','Legendary','Attack Speed 5%','When attacking, 20% chance that the target takes more damage, by 15% for 5 sec. Once a battle it also removes a buff from the target',[['peach',15]],'Counted by how often you attack, about 88% of a boss fight for you. The end of its description is still missing.'],
 ['Candle','Legendary','Damage 30%','At the start of a battle: Final Damage +8%. After 20 sec: Boss Monster Damage +30%. Both end at 40 sec',[['final',8,'first40'],['boss',30,'mid20']]],
 ['Alliance Badge','Legendary','Max Damage Multiplier 15%','Attack +10% for you and your allies. Stacks with other players who have it',[['atkMul',10]]],
-['Horn Flute','Legendary','Boss Monster Damage 15%','While your companion is out: Final Damage +10% for both of you. Against a chapter boss yours is doubled',[['final',10,'flute']]],
+['Horn Flute','Legendary','Boss Monster Damage 15%','While your companion is out: Final Damage +10% for both of you. Against a chapter boss yours is doubled',[['final',10,'flute'],['mateFin',10]]],
 ['Cursed Doll','Legendary','Accuracy 10','Accuracy +15 and Final Damage +7%. When a target dodges you, the Final Damage is gone for 5 sec and the Accuracy is tripled',[['acc',15],['final',7]]],
 ["Reindeer's Spear",'Legendary','Damage 30%','Attack +5% and Defense Penetration +5%. Against 1 enemy the Defense Penetration is doubled, and tripled when it is a boss',[['atkMul',5],['pen',15]]],
 ['Secret Map','Legendary','Final Damage 2%','Attack +5%. With 10 or more enemies: Final Damage +5%, tripled in the Growth Dungeon',[['atkMul',5]]],
 ['Ring of Cycles','Legendary','Critical Damage 10%','Every 5 sec, by your Critical Rate. Below 100%: Critical Rate +30%. From 100%: Skill Damage +40%, and Basic Attack Damage +6% for every 10% above it, up to 10 times',[['ring',30]]],
 ['Sealed Bottle','Legendary','Normal Monster Damage 15%','Final Damage +6%. Every kill by you or your companion: Normal Monster Damage +1% and Boss Monster Damage +2%, up to 10 times, or 30 in Chapter Breakthrough',[['final',6]]],
-['Shiny Watch','Legendary','Final Damage 2%','Attack +10%. Every 3 sec a companion is out, its own Final Damage +4%, up to 10 times',[['atkMul',10]],'The companion part is not counted.'],
-["Mummydog's Bandages",'Legendary','Defense 10%','Attack +12%. When you drop under 50% HP, it heals 15% HP, the Attack is gone, and you take 40% less damage for 15 sec',[['atkMul',12]]]
+['Shiny Watch','Legendary','Final Damage 2%','Attack +10%. Every 3 sec a companion is out, its own Final Damage +4%, up to 10 times',[['atkMul',10],['mateUp',4]]],
+["Mummydog's Bandages",'Legendary','Defense 10%','Attack +12%. When you drop under 50% HP, it heals 15% HP, the Attack is gone, and you take 40% less damage for 15 sec. Then it comes back',[['atkMul',12]],'The last words of its description are still missing.']
 ];
 // MP in a boss fight, read from Kelly's videos: a Bishop spends about 490 for every attack or cast, and a potion fills it up every 12 seconds. Below 35% Element Amplification stops, below 50% Advanced Blessing loses 4% and MP Eater its 7% Attack Speed.
 const MP_USE={Bishop:490},MP_POTION=12,POTION_AT=35,MP_LOW=[35,50];
