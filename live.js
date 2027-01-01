@@ -1,6 +1,6 @@
 // The fight from sim.js, played back in real time. Nothing is worked out here: it only shows what the simulator did at each moment.
 const LiveFight=(()=>{
-  let d=null,key='',t=0,on=false,speed=1,last=0,raf=0;const $=id=>document.getElementById(id),put=(id,v)=>{const e=$(id);if(e&&e.textContent!==v)e.textContent=v},wide=(id,p)=>{const e=$(id);if(e)e.style.width=Math.max(0,Math.min(100,p)).toFixed(2)+'%'},cls=(id,c,v)=>$(id)?.classList.toggle(c,v),id=n=>n.replace(/\W/g,'');
+  let d=null,key='',t=0,on=false,speed=1,last=0,raf=0;const $=id=>document.getElementById(id),put=(id,v)=>{const e=$(id);if(e&&e.textContent!==v)e.textContent=v},wide=(id,p)=>{const e=$(id);if(e)e.style.width=Math.max(0,Math.min(100,p)).toFixed(2)+'%'},cls=(id,c,v)=>$(id)?.classList.toggle(c,!!v),id=n=>n.replace(/\W/g,'');
   const at=(L,t,f=x=>x)=>{let a=0,b=L.length-1,r=-1;while(a<=b){const m=a+b>>1;f(L[m])<=t+1e-6?(r=m,a=m+1):b=m-1}return r};
   const sec=v=>v>=10?String(Math.ceil(v-1e-6)):(Math.ceil(v*10-1e-6)/10).toFixed(1);
   // d: {name,hp,lim,end,kill,me:{hp,mp},log,states,mp,drinks,skills:[{n,label,cd,dur,casts}],buffs:[{n,kind,dur,casts,spans}],next,big,clock}
