@@ -447,3 +447,5 @@ details.card+details.card{margin-top:14px}
 @container (max-width:575px){.ps .pg.pcs:not(.mart-name){grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:1240px){.mtiles:not(.mart-name){grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}}@media(max-width:760px){.mtiles:not(.mart-name){grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mgrid:not(.mart-name) .ci{width:44px}}
 .mgrid:not(.mart-name) .mn b{min-width:0;white-space:normal;line-height:1.25}
+@media(min-width:761px) and (max-width:1240px){.mgrid:not(.mart-name) .mn{gap:10px}.mgrid:not(.mart-name) .ci{width:40px}.mgrid:not(.mart-name) .mn b{font-size:14px}}
+@media(min-width:901px) and (max-width:1000px){.mgrid:not(.mart-name) .mn{gap:8px}.mgrid:not(.mart-name) .ci{width:32px}.mgrid .mc .mv{font-size:11.5px}.mgrid .mn b{font-size:13px}}
