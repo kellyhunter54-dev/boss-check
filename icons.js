@@ -1,16 +1,3 @@
-// Our own skill icons, drawn for this site. [colour, drawing on a 24 by 24 grid]
-const SKILL_ICON={
- 'Infinity':['#7c5ce0','<path d="M7.500 8C5 8 3.200 9.800 3.200 12S5 16 7.500 16c4 0 5-8 9-8 2.500 0 4.300 1.800 4.300 4s-1.800 4-4.300 4c-4 0-5-8-9-8z"/>'],
- 'Advanced Blessing':['#d9962a','<path d="M5 13l7-6 7 6M5 19l7-6 7 6"/><path class="f" d="M12 1.800l.9 1.700 1.800.3-1.300 1.300.3 1.900L12 6.200 10.300 7l.3-1.900-1.300-1.300 1.800-.3z"/>'],
- 'Holy Magic Shell':['#c9a227','<path d="M12 2.800l8 4.600v9.200l-8 4.600-8-4.600V7.400z"/><path class="f" d="M12 8l3.500 2v4L12 16l-3.500-2v-4z"/>'],
- 'Bless':['#e0b53a','<path class="f" d="M12 3c.8 5.200 3.800 8.200 9 9-5.200.8-8.200 3.800-9 9-.8-5.200-3.800-8.200-9-9 5.200-.8 8.200-3.800 9-9z"/>'],
- 'Magic Guard':['#3c82dd','<path d="M12 2.800l7.500 2.700v5.800c0 4.600-3 8-7.500 9.900-4.500-1.900-7.500-5.300-7.500-9.900V5.500z"/><path class="f" d="M12 7.500c2 2.600 3 4.200 3 5.600a3 3 0 0 1-6 0c0-1.400 1-3 3-5.600z"/>'],
- 'Heal':['#35a878','<path d="M12 20.300C6 16 3.200 12.900 3.200 9.200A4.600 4.600 0 0 1 12 7.300a4.600 4.600 0 0 1 8.800 1.900c0 3.700-2.800 6.800-8.800 11.100z"/><path d="M12 9.500v6M9 12.500h6"/>'],
- 'Holy Fountain':['#2f9fc4','<path d="M12 12V5M12 5c-2-2.400-5-2-5.500 1.500M12 5c2-2.400 5-2 5.500 1.500M4 12h16c0 3.300-3 5-8 5s-8-1.700-8-5zM12 17v4M8 21h8"/>'],
- 'Nimble Feet':['#4fa33c','<path class="f" d="M14.500 2.500L7.500 13h4.300l-1.500 8.500L18.500 10h-4.600z"/><path d="M2.500 8h4M1.800 12h3M2.500 16h4"/>'],
- 'Bahamut':['#c2493d','<path d="M7 3c-1 6-2 11-4 17M13 3c-1 7-2 12-4 18M19 3c-.7 6-1.800 11-4 17"/>'],
- 'Angel Ray':['#dd7a2c','<path d="M4 20L15 9M3.500 14.500L8 10M9.500 20.500L14 16"/><path class="f" d="M21 3l-1.700 8.300-6.600-6.600z"/>'],
- 'Genesis':['#d2602f','<path d="M12 2v13M6.500 5v8M17.500 5v8"/><path d="M3 19c2-2.500 5-3.500 9-3.500s7 1 9 3.500M7.500 21.500c1.200-.8 2.700-1.200 4.500-1.200s3.300.4 4.500 1.200"/>'],
- 'Night Lord':['#6b6f86','<path d="M12 2.500l2.300 7.200L21.500 12l-7.200 2.300L12 21.500l-2.300-7.200L2.500 12l7.200-2.300z"/><circle cx="12" cy="12" r="1.600" class="f"/>'],
- 'MP potion':['#3f74d6','<path d="M9 2.800h6M10 3v5.500L5.300 17a3 3 0 0 0 2.700 4.300h8a3 3 0 0 0 2.700-4.300L14 8.500V3"/><path class="f" d="M7.800 15h8.400l1.200 2.300a1.700 1.700 0 0 1-1.500 2.500H8.100a1.700 1.700 0 0 1-1.500-2.500z"/>']};
-const skillIcon=n=>{const i=SKILL_ICON[n];return `<svg viewBox="0 0 24 24" aria-hidden="true" style="--c:${i?.[0]||'#6b6f86'}">${i?i[1]:`<text x="12" y="16.500" text-anchor="middle" class="f" style="font-size:13px;font-weight:700">${n[0]}</text>`}</svg>`};
+// Skill icons, made by Gemby for this site. One picture each in the icons folder, named after the skill.
+const SKILL_ICON=['Infinity','Advanced Blessing','Holy Magic Shell','Bless','Magic Guard','Heal','Holy Fountain','Nimble Feet','Night Lord','Bahamut','Angel Ray','Genesis','MP potion'];
+const skillIcon=n=>SKILL_ICON.includes(n)?`<img src="icons/${n.toLowerCase().replace(/ /g,'-')}.webp" alt="" width="176" height="176">`:`<span class="fsl" aria-hidden="true">${n[0]}</span>`;
