@@ -66,8 +66,13 @@ const COMP_TIP = {Hero:'Good main companion for Arena.','Dark Knight':'Use when 
 // Breakthrough stages: the monsters with their HP in quadrillions (AA), the boss at the end, Defense and Evasion. From the monster lookup on maplestoryidle.info.
 const BREAK={'36-13':{mobs:[['Crimson Stirge',16.77],['Elderwraith',23.96],['Elite Azure Ocelot',41.94],['Elite Nightshadow',23.96]],boss:'Elite Windraider',hp:179.73,def:7080,eva:333},
   '36-14':{mobs:[['Crimson Stirge',25.4],['Elderwraith',17.78],['Elite Nightshadow',25.4],['Elite Windraider',44.45]],boss:'Elite Azure Ocelot',hp:190.51,def:7100,eva:334}};
-// How a stage runs. boss: the second he shows up after START, 20.4 in both stages of a video. size: mobs in a group, seen. walk: seconds to the gate, [a mob, the boss].
-const BREAK_RUN={boss:20.4,groups:12,size:3,reach:1.5,walk:[10,24]};
+// Who comes when, read from Kelly's two runs on Jan 1, on the game's own clock: [second, which of the mobs above, how many]. Names of the white horned one (1) and the purple one (3) are a guess, the lookup has no pictures.
+BREAK['36-13'].waves=[[0,1,3],[1.3,1,4],[3.5,1,3],[4.5,1,3],[5.7,3,3],[6.3,3,2],[8.5,3,2],[9,2,1],[10.5,1,3],[12.5,1,3],[14.5,3,2],[15.7,1,2],[16.5,0,3],[17.3,1,3],[18.1,3,2]];
+BREAK['36-14'].waves=[[0,0,2],[1.3,0,6],[5.5,1,3],[6.7,1,3],[7.5,2,2],[8.3,1,3],[9.5,3,1],[10.3,0,3],[12.3,1,2],[13.1,0,4],[14.3,1,2],[15.5,0,4],[16.3,2,2],[17.4,0,3],[18.3,1,3]];
+// The time the game showed for clearing it.
+const BREAK_REAL={'36-13':35.8,'36-14':37};
+// boss: when he shows up, the same in both. walk: seconds to the gate, [a mob, the boss], measured. lag: your first skill comes this long after the clock starts.
+const BREAK_RUN={boss:19.5,reach:1.5,lag:.4,walk:[9,21]};
 // What each artifact does, in full: every number, time, chance and limit. Read in Kelly's game on Dec 31 except ART_WIKI, which she does not own. {20|8} means 20 at 0 stars and 8 more each star. Every other amount grows by a fifth of itself each star.
 const ART_WIKI=['Chalice','Lit Lamp','Ancient Text Piece','Cursed Doll',"Reindeer's Spear"];
 // The description at 0 stars.
@@ -119,7 +124,7 @@ const MP_USE={Bishop:490},MP_POTION=12,POTION_AT=35,MP_LOW=[35,50];
 // What an MP potion gives: 250 at stage 1. Every enhance adds 5 x the stage, nine times, and a new stage adds 10% of what it had. Exact on all five amounts Kelly read at stages 7 and 8.
 const POTION_ONE=250,mpPotion=(st,n=0)=>{let v=POTION_ONE;for(let i=1;i<st;i++){v+=45*i;v+=Math.round(v/10)}return v+5*st*Math.max(0,Math.min(9,n))};
 // Seconds you get for a boss, read in the game. Any boss not here uses the time you type.
-const LIMIT={c35:70};
+const LIMIT={c35:70,c36:70};
 // Chapter bosses: name, HP, Evasion. Defense is 1,000 for chapters 1 to 3, then 2,000 rising 50 per chapter.
 const CH_BOSS = [['Mano',3400,3],['Blue Mushmom',26350,11],['Faust',419068,20],['Stumpy',3333447,29],['Dyle',11554456,38],['King Clang',33276834,47],['Zombie Mushmom',89514684,56],['Lord Skeleton',261802165,65],['Jr. Balrog',691157717,74],['Eliza',1.69e9,83],['Pixiemom',4.03e9,92],['Snowman',9.59e9,101],['Lich',22.8e9,110],['Seruf',54.5e9,119],['Rombot',117e9,128],['Timer',242e9,137],['Thanatos',468e9,146],['Zeno',904e9,155],['Pianus',1.74e12,164],['Moni',3.36e12,173],['Scholar Ghost',6.5e12,182],['Deo',17.3e12,191],['Rurumo',42.2e12,200],['Security Camera',93.8e12,209],['Griffey',208e12,218],['Leviathan',462e12,227],['Tae Roon',1.02e15,236],['Giant Bellflower',2.28e15,245],['King Sage Cat',5.19e15,254],['White Alpha Monkey',11.8e15,263],['Ravana',27e15,272],['Dodo',61.6e15,283],['Lilynouch',140e15,294],['Lyka',320e15,305],['Elite Scarlet Phoenix',730e15,320],['Master Red Nirg',1.66e18,335],['Rock Spirit',3.79e18,350],['Angry Rock Spirit',8.65e18,365],['Dark Flora',22e18,384],['General Hornet',56.2e18,403],['Tarantulus',143e18,422],['Scarred Bear',366e18,441],['Thief Crow',933e18,460],['Demolishizer',2.38e21,479],['Violet Clam Slime',6.06e21,498],['Seagull Slime',15.4e21,517],['Captain Darkgoo',39.4e21,536],['Mutant Orange Mushroom',100e21,555],['Mutant Ribbon Pig',256e21,574],['Mutant Tiguru',654e21,593]];
 const WB = [[2e5,1500],[866600,3000],[7.8e6,4500],[31.2e6,7800],[118.56e6,13200],[414.96e6,23200],[1.24e9,35700],[3.73e9,54500],[11.2e9,82500],[33.6e9,62100],[168e9,62100],[840e9,62100],[4.2e12,62100],[21e12,62100],[105e12,62100],[525e12,62100],[2.62e15,62100],[13.1e15,62100],[65.6e15,62100],[Infinity,62100]];
