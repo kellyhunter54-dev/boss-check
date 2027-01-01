@@ -36,13 +36,15 @@ function fightSim(s,boss,f,plan={},T=60,detail=true){
   const bang=lv>=100?at('',4,290,.004)*steps([[102,10],[106,11],[116,12],[120,13],[128,14],[132,15]])*(lv>=136?6:5):at('',3,80,.004)*steps([[62,10],[66,11],[76,12],[80,13],[88,14],[92,15]])*(lv>=96?6:5),bangBoss=(lv>=100?[111,124]:[71,84]).filter(x=>lv>=x).length*10,bangName=lv>=100?'Big Bang':'Shining Ray';
   const feather=lv>=63?at('',3,150,.004)*steps([[73,50]])*(lv>=104?3:2)*mult(lv>=100?at('Maple Warrior',4,50,.05):0):0,fp=.35+(lv>=78?.1:0);
   const angel=at('',4,680,.005)*(6*steps([[108,50]])+(lv>=122?6:0)),gen=at('',4,700,.005)*6*steps([[118,50]]),bah=at('',4,3500,.005)*steps([[130,50]]);
+  // What the companion puts on the boss, and when. Only for showing it, the damage uses m.cut and m.area.
+  const snaps=[],debs={},deb=(n,a,b)=>{if(detail)(debs[n]??=[]).push([a,b])};
   // Everything the companion does between two of your attacks.
   const mateTo=x=>{if(!mate||mate.end<0)return;while(mate.t<x&&mate.t<mate.end&&mate.t<T){const m=mate,z=m.t,c=m.casts.find(c=>c.next<=z),grow=mult(M.grow[0]*Math.min(M.grow[1],Math.floor(z-m.from)))*m.fin,q=unit*m.snap.m*mult(m.snap.boss)*s.mate.rate/100*grow*foe(z);
       while(m.dot<=z&&m.dot<m.dotEnd){add(m.name,q*M.casts[0].dot[0]*mult(m.snap.skill),z,m.snap,m.snap.boss);m.dot++}
-      if(c){c.next=z+c.every;if(c.hits)add(m.name,q*c.hits[0]*c.hits[1]*mult(m.snap.skill),z,m.snap,m.snap.boss);if(c.dot){m.dot=z+1;m.dotEnd=z+1+c.dot[1];m.cut=z+M.defCut[1]}if(!c.hits)m.area=z+M.area[1]}
+      if(c){c.next=z+c.every;if(c.hits)add(m.name,q*c.hits[0]*c.hits[1]*mult(m.snap.skill),z,m.snap,m.snap.boss);if(c.dot){m.dot=z+1;m.dotEnd=z+1+c.dot[1];m.cut=z+M.defCut[1];deb('cut',z,m.cut);deb('dot',z+1,m.dotEnd)}if(!c.hits){m.area=z+M.area[1];deb('area',z,m.area)}}
       else add(m.name,q*M.auto[0]*M.auto[1]*mult(m.snap.basic),z,m.snap,m.snap.boss);
       if(!c||c.hits)add(m.name,q*M.proc[0]/100*M.proc[1]*mult(m.snap.skill),z,m.snap,m.snap.boss);m.t+=1/m.speed}};
-  const snaps=[],bare=()=>mult(taken0+(pend?P.reduce((q,p,k)=>q+p*k,0)*pend[1]:0))*def(0);let guard=0;while(t<T&&kill==null&&guard++<5000){
+  const bare=()=>mult(taken0+(pend?P.reduce((q,p,k)=>q+p*k,0)*pend[1]:0))*def(0);let guard=0;while(t<T&&kill==null&&guard++<5000){
     if(s.mp&&t>=potion&&mp<=s.mp*drinkAt/100){mp=Math.min(s.mp,mp+(f.potStage?mpPotion(f.potStage,f.potLvl):s.mp));potion=t+MP_POTION;if(detail)drinks.push(t)}
     if(mate&&t>=mate.next&&t>mate.end){const e=self(t);Object.assign(mate,{name:s.mate.name+' companion',from:t,t:t+1,end:t+COMP_OUT[0]*mult(s.compDur||0),next:t+COMP_OUT[1],snap:e,speed:mult(addCap(Math.min(CAP.speed,s.speed),(on('Nimble Feet',t)?15:0)-(e.full?0:7),CAP.speed)),fin:COMP_FINAL.reduce((q,[l,v])=>s.mate.lvl>=l?q*mult(v):q,1),casts:M.casts.map(c=>({...c,next:t+1})),dot:Infinity,dotEnd:-1,cut:-1,area:-1});
       (casts.Companion=casts.Companion||[]).push(t);(spans.Companion=spans.Companion||[]).push([t,Math.min(T,mate.end)]);const q=unit*e.m*mult(e.boss)*s.mate.rate/100*mate.fin*foe(t);snaps.push({n:'Companion',t,by:e.by});add(mate.name,q*M.summon[0]*M.summon[1]*mult(e.skill),t+.6,e,e.boss)}
@@ -55,11 +57,11 @@ function fightSim(s,boss,f,plan={},T=60,detail=true){
     if(struck){add('Triumph Feather',u*mult(B)*feather*mult(e.skill)*(1-asleep)*dt/(1+(1/fp-.5)/sp),t,e,B,aura(B));proc()}
     // Bahamut hits with the buffs you have at that moment. It does not keep the ones from its cast, unlike the companion.
     const b=by.Bahamut;if(b&&b.tick&&b.tick<=t&&b.tick<=b.from+4*BAH_HITS+.01){add('Bahamut',u*mult(B)*bah*mult(e.skill),t,e,B,aura(B));b.tick+=4}
-    if(detail)states.push([t,[...e.by,...(pend?[['Silver Pendant',1,0,'',`${(P.reduce((q,p,k)=>q+p*k,0)).toFixed(1)} stacks`]]:[]),...(ringOn&&t>=5?[['Ring of Cycles',1,0,'','On']]:[])]]);
+    if(detail)states.push([t,[...e.by,...(pend?[['Silver Pendant',1,0,'',`${(P.reduce((q,p,k)=>q+p*k,0)).toFixed(1)} stacks`]]:[]),...(ringOn&&t>=5?[['Ring of Cycles',1,0,'','On']]:[])],{stacks:pend?P.reduce((q,p,k)=>q+p*k,0):0,all:foe(t)/def(0)}]);
     if(detail)for(const n of ['Holy Symbol','Element Amplification',s.timed?.name])if(e.by.some(x=>x[0]===n)){const L=spans[n]=spans[n]||[],l=L.at(-1);l&&t-l[1]<.01?l[1]=t+dt:L.push([t,t+dt])}
     if(detail){if(!e.full||mp<s.mp*MP_LOW[0]/100){if(s.mp&&mp<s.mp*MP_LOW[0]/100){const l=low.at(-1);l&&t-l[1]<1.2?l[1]=t+dt:low.push([t,t+dt])}}mpLine.push([t,s.mp?mp/s.mp:1])}
     mp=Math.max(0,mp-MP_USE.Bishop+(s.mpRec||0)*dt);t+=dt;mateTo(t);n++}
-  return {total,kill,parts,line,casts,spans,low,mpLine,drinks,give,hits,snaps,log:log.sort((a,b)=>a[0]-b[0]),states,times:Object.fromEntries(S.map(x=>[x.n,[x.cd,x.dur]])),left:Math.max(0,1-total/boss.hp)}}
+  return {total,kill,parts,line,casts,spans,low,mpLine,drinks,give,hits,snaps,debs,pend:pend?pend[1]:0,taken0,kit:M||null,log:log.sort((a,b)=>a[0]-b[0]),states,times:Object.fromEntries(S.map(x=>[x.n,[x.cd,x.dur]])),left:Math.max(0,1-total/boss.hp)}}
 // The MP setting that gives the most damage with a plan, trying every 5%. The lowest of the ones that are as good as it gets.
 function bestPotion(s,boss,f,plan,T){const L=[];for(let a=10;a<=90;a+=5){const r=fightSim(s,{...boss,hp:Infinity},{...f,potion:{...f.potion,at:a}},plan,T,false);L.push([a,r.total])}const top=Math.max(...L.map(x=>x[1]));return {best:L.find(x=>x[1]>=top*.999)[0],list:L}}
 // The best plan it can find: one skill at a time, every second it could start, until nothing gets better.

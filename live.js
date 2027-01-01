@@ -11,6 +11,7 @@ const LiveFight=(()=>{
   const bar=(h,L)=>L.length?`<div class="fsb"><h3>${h}</h3><div class="fsg">${L.map(tile).join('')}</div></div>`:'';
   const html=()=>`<section class="card lf"><div class="lt"><div><h3>${d.name}</h3><span class="big" id="lf-p"></span></div><div class="lc"><small>Timer</small><span class="big" id="lf-t"></span></div></div>
   <div class="lh"><i id="lf-h"></i><span id="lf-hp"></span></div>
+  ${d.debuffs.length?`<div class="ldb"><div class="lt"><h3>On the boss</h3><span class="s" id="lf-db"></span></div><div class="ldg">${d.debuffs.map((x,i)=>`<div class="lr" id="lb${i}"><span>${x.n}${x.from?`<small>${x.from}</small>`:''}</span><b id="lbv${i}"></b><div class="lb"><i id="lbb${i}"></i></div></div>`).join('')}</div></div>`:''}
   <div class="row lg"><button class="p" data-live="play" id="lf-play">Play</button><button data-live="again">Restart</button><div class="seg" role="group" aria-label="Speed">${[1,2,4].map(v=>`<button data-live="speed" data-v="${v}" aria-pressed="${v===speed}">${v}x</button>`).join('')}</div><input type="range" id="lf-s" min="0" max="${d.end.toFixed(2)}" step="0.05" aria-label="Move through the fight"></div></section>
   <section class="card sbs">${bar('Buffs',d.skills.filter(x=>x.buff))}${bar('Attacks and potion',d.skills.filter(x=>!x.buff))}</section>
   <section class="two le"><div class="card"><div class="lm"><span>HP</span><div class="lh hpb"><i style="width:100%"></i><span>${d.me.hp}</span></div></div><div class="lm"><span>MP</span><div class="lh mpb"><i id="lf-m"></i><span id="lf-mv"></span></div></div><p class="s">What the boss does to you is not known, so your HP stays full.</p></div>
@@ -21,6 +22,9 @@ const LiveFight=(()=>{
     put('lf-play',on?'Pause':over?'Play again':'Play');const s=$('lf-s');if(s&&document.activeElement!==s||on)s.value=t;
     const m=Math.max(0,at(d.mp,t,x=>x[0])),a=d.mp[m],b=d.mp[m+1],f=a?(b&&b[0]>a[0]&&b[1]<=a[1]?a[1]+(b[1]-a[1])*Math.min(1,(t-a[0])/(b[0]-a[0])):a[1]):1;wide('lf-m',f*100);put('lf-mv',`${Math.round(f*d.me.mp).toLocaleString('en-US')} of ${Math.round(d.me.mp).toLocaleString('en-US')}`);cls('lf-m','low',f<.35);
     const j=at(d.log,t-5,h=>h[0]),w=Math.min(5,Math.max(.5,t));put('lf-d',d.big((done-(j<0?0:d.sum[j]))/w));put('lf-a',d.big(done/Math.max(.5,t)));
+    const now=t>0?d.states[Math.max(0,at(d.states,t,x=>x[0]))]?.[2]:null;put('lf-db',`Together: you hit ${Math.round(((now?.all||1)-1)*100)}% harder`);
+    d.debuffs.forEach((x,i)=>{const z=x.spans?.find(([a,b])=>a<=t+1e-6&&t<b),n=x.pend?now?.stacks||0:0,live=x.pend?n>.05:x.spans?!!z:t>0;cls('lb'+i,'off',!live);
+      put('lbv'+i,!live?'Not on':x.pend?`+${Math.round(n*x.pend)}%, ${n.toFixed(1)} stacks`:z?`${x.text}, ${sec(z[1]-t)} sec`:x.text);wide('lbb'+i,!live?0:x.pend?n/x.max*100:z?(z[1]-t)/(z[1]-z[0])*100:100)});
     const st=d.states[Math.max(0,at(d.states,t,x=>x[0]))]?.[1]||[];
     for(const q of d.buffs){const k=id(q.n),x=t>0&&st.find(y=>y[0]===q.n);let left=0,len=1;const c=q.casts?q.casts.filter(c=>c<=t+1e-6).at(-1):null;if(c!=null){left=c+q.dur-t;len=q.dur}else{const z=q.spans?.find(([a,b])=>a<=t+1e-6&&t<b);if(z){left=z[1]-t;len=z[1]-z[0]}}
       const live=!!x&&(left>0||!q.casts);cls('lu'+k,'off',!live);put('luv'+k,live?`${x[4]||'+'+(Math.round(x[2]*10)/10)+'%'}${q.casts?`, ${sec(Math.max(0,left))} sec`:''}`:'Not on');wide('lub'+k,live?q.casts?left/len*100:100:0)}

@@ -408,3 +408,7 @@ details.card+details.card{margin-top:14px}
 .fsk.cool img{filter:saturate(.6) brightness(.7)}.fsk.off{opacity:.38}.fsk.go .fsi{outline-color:var(--ink)}.fsk.soon .fsi{outline-color:var(--hp)}.fsk.soon img{filter:brightness(.6)}.le .stack{display:grid;gap:20px;align-content:start}
 @media(max-width:900px){.fsg{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px}.fsk>span{font-size:12.5px}}
 .lg button[data-live=again]{min-width:96px}
+
+.ldb{display:grid;gap:10px}.ldb .lt{align-items:baseline}.ldb h3{margin:0}.ldb .lt .s{margin:0;font-variant-numeric:tabular-nums}.ldg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 28px}.ldg .lb i{background:var(--hp)}
+@media(max-width:760px){.ldg{grid-template-columns:1fr}}
+.ldg .lr small{display:block;margin:0}
