@@ -12,7 +12,7 @@ const LiveFight=(()=>{
   const bar=(h,L)=>L.length?`<div class="fsb"><h3>${h}</h3><div class="fsg">${L.map(tile).join('')}</div></div>`:'';
   const html=()=>`<section class="card lf"><div class="lt"><div><h3>${d.name}</h3><span class="big" id="lf-p"></span></div><div class="lc"><small>Timer</small><span class="big" id="lf-t"></span></div></div>
   <div class="lh"><i id="lf-h"></i><span id="lf-hp"></span></div>
-  ${d.debuffs.length?`<div class="ldb"><div class="lt"><h3>On the boss</h3><span class="s" id="lf-db"></span></div><div class="ldg">${d.debuffs.map((x,i)=>`<div class="lr" id="lb${i}"><span>${x.n}${x.from?`<small id="lbs${i}">${x.from}</small>`:''}</span><b id="lbv${i}"></b><div class="lb"><i id="lbb${i}"></i></div></div>`).join('')}</div></div>`:''}
+  ${d.debuffs.length?`<div class="ldb"><div class="lt"><h3>On the boss</h3><span class="s" id="lf-db"></span></div><div class="ldg">${d.debuffs.map((x,i)=>`<div class="lr" id="lb${i}"><span>${x.n}${x.from?`<small id="lbs${i}">${x.from}</small>`:''}</span><b id="lbv${i}"></b>${x.pins?`<div class="lbp">${Array.from({length:x.max},(_,q)=>`<div class="lb"><i id="lbp${i}_${q}"></i></div>`).join('')}</div>`:`<div class="lb"><i id="lbb${i}"></i></div>`}</div>`).join('')}</div></div>`:''}
   <div class="row lg"><button class="p" data-live="play" id="lf-play">Play</button><button data-live="again">Restart</button>${d.luck?'<button data-a="rerun">New run</button>':''}<div class="seg" role="group" aria-label="Speed">${[1,2,4].map(v=>`<button data-live="speed" data-v="${v}" aria-pressed="${v===speed}">${v}x</button>`).join('')}</div><input type="range" id="lf-s" min="0" max="${d.end.toFixed(2)}" step="0.05" aria-label="Move through the fight"></div>${d.luck?`<p class="s" id="lf-r">${d.runs}</p>`:''}</section>
   <section class="card sbs">${bar('Buffs',d.skills.filter(x=>x.buff))}${bar('Attacks and potion',d.skills.filter(x=>!x.buff))}</section>
   <section class="two le"><div class="card"><div class="lm"><span>HP</span><div class="lh hpb"><i style="width:100%"></i><span>${d.me.hp}</span></div></div><div class="lm"><span>MP</span><div class="lh mpb"><i id="lf-m"></i><span id="lf-mv"></span></div></div><p class="s">What the boss does to you is not known, so your HP stays full.</p></div>
@@ -25,8 +25,8 @@ const LiveFight=(()=>{
     const j=at(d.log,t-5,h=>h[0]),w=Math.min(5,Math.max(.5,t));put('lf-d',d.big((done-(j<0?0:d.sum[j]))/w));put('lf-a',d.big(done/Math.max(.5,t)));
     const now=t>0?d.states[Math.max(0,at(d.states,t,x=>x[0]))]?.[2]:null;put('lf-db',`Together: you hit ${Math.round(((now?.all||1)-1)*100)}% harder`);
     d.debuffs.forEach((x,i)=>{let live,say,w;
-      if(x.pins){const p=x.pins[at(x.pins,t,y=>y[0])],left=p&&t>0?p[0]+PEND_TIME-t:0;live=left>0;say=live?`+${Math.round(p[1]*x.pend)}%, ${sec(left)} sec`:'';put('lbs'+i,live?`${p[1]} stack${p[1]===1?'':'s'}`:x.from);w=left/PEND_TIME*100;cls('lb'+i,'go',live&&t-p[0]<.6)}
-      else if(x.pend){const n=now?.stacks||0;live=n>.05;say=`+${Math.round(n*x.pend)}%`;put('lbs'+i,live?`${n.toFixed(1)} stacks`:x.from);w=n/x.max*100}
+      if(x.pins){const P=x.pins.filter(p=>p<=t+1e-6&&p+PEND_TIME>t&&t>0).slice(-x.max),n=P.length;live=n>0;say=live?`+${Math.round(n*x.pend)}%, ${n} stack${n===1?'':'s'}`:'';for(let q=0;q<x.max;q++)wide(`lbp${i}_${q}`,P[q]!=null?(P[q]+PEND_TIME-t)/PEND_TIME*100:0);w=0}
+      else if(x.pend){const n=now?.stacks||0;live=n>.05;say=`+${Math.round(n*x.pend)}%, ${n.toFixed(1)} stacks`;w=n/x.max*100}
       else{const z=x.spans?.find(([a,b])=>a<=t+1e-6&&t<b);live=x.spans?!!z:t>0;say=z?`${x.text}, ${sec(z[1]-t)} sec`:x.text;w=z?(z[1]-t)/(z[1]-z[0])*100:100}
       cls('lb'+i,'off',!live);put('lbv'+i,live?say:'Not on');wide('lbb'+i,live?w:0)});
     const st=d.states[Math.max(0,at(d.states,t,x=>x[0]))]?.[1]||[];

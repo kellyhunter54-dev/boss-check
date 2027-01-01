@@ -23,13 +23,13 @@ function put(s,stats,dir=1){
     else if(k in s)s[k]+=dir*v;
   }
 }
-// Silver Pendant: 15% on every attack, up to 5 stacks, and it is refreshed too often to fall off.
-// The average number of stacks over T seconds, and the average second the fifth one arrives, from the odds alone.
-// Every stack shares one timer. A new proc sets it back to 30 seconds, and when it runs out all of them are gone. From Kelly, the 30 seconds from her video.
-const PEND_P=.15,PEND_MAX=5,PEND_TIME=30,pendFull=rate=>PEND_MAX/PEND_P/rate,PEND_MEMO={};
-function pendStacks(T,rate){const n=Math.max(1,Math.floor(T*rate)),key=n;if(PEND_MEMO[key]!=null)return PEND_MEMO[key];
-  let p=[1,0,0,0,0,0],sum=0;for(let i=0;i<n;i++){sum+=p.reduce((t,x,k)=>t+x*k,0);p=p.map((x,k)=>x*(k<PEND_MAX?1-PEND_P:1)+(k?p[k-1]*PEND_P:0))}
-  return PEND_MEMO[key]=sum/n}
+// Silver Pendant, from the description in the game: when attacking, 15% chance that the target takes 10% more damage for 5 seconds, up to 5 stacks, and every stack runs out on its own.
+// (The 30 seconds in that description is its HP Recovery part.)
+const PEND_P=.15,PEND_MAX=5,PEND_TIME=5;
+// The average number of stacks after n attacks within the last 5 seconds.
+const pendFrom=n=>{const one=n=>{let t=0,c=(1-PEND_P)**n;for(let k=0;k<=n;k++){t+=c*Math.min(PEND_MAX,k);c*=(n-k)/(k+1)*PEND_P/(1-PEND_P)}return t},a=Math.floor(n);return one(a)+(n-a)*(one(a+1)-one(a))};
+// The same over a fight of T seconds. It takes 5 seconds to get going.
+function pendStacks(T,rate){return pendFrom(rate*PEND_TIME)*(T>PEND_TIME?1-PEND_TIME/2/T:T/PEND_TIME/2)}
 const UP={half:()=>.5,
   most:()=>.8,first15:T=>Math.min(15,T)/T,first40:T=>Math.min(40,T)/T,mid20:T=>Math.max(0,Math.min(40,T)-20)/T,
   hexagon:T=>(Math.max(0,Math.min(T,40)-20)+2*Math.max(0,Math.min(T,60)-40)+3*Math.max(0,T-60))/T, // a stack at 20, 40 and 60 sec
@@ -125,12 +125,15 @@ function thrownOf(s,boss,f){const w=f.basicShare/100,k=f.kit?bishopKit(s,f):{spe
   // Other classes still count one attack as 1 here and get their skill amount later, so the companion is put on the same scale.
   if(!m)return {...k,mate:null};const c=f.kit?1:1/f.one,parts=k.parts&&{...Object.fromEntries(Object.entries(k.parts).map(([n,v])=>[n,v*m.help])),[m.name+' companion']:m.total};
   return {...k,parts,mate:m,total:k.total*m.help+m.total*c}}
+// Measured, not worked out: in the Elite Scarlet Phoenix video of Dec 31 every Big Bang hit is 1.187 times what all the steps together give, at 540T to 771T a hit
+// with nothing on the boss. With it the whole fight ends at 64.7 seconds, and the real one took 65. What it is, is not known. It could be the Defense of that boss.
+const REAL_HIT=1.187;
 function power(s,boss,f){
   const def=5000/(boss.def*(1-Math.min(100,s.pen)/100)+6000), cr=Math.max(0,Math.min(100,s.critRate))/100, w=f.basicShare/100;
   const hit=1-Math.min(.7,Math.max(0,boss.eva-s.acc)*.007);
   const thrown=thrownOf(s,boss,f).total;
   return s.atk*def*mult(s.taken)*mult(s.damage)*mult(s.amp)*mult(s.boss)*thrown*mult(s.statProp)
-    *(1+cr*s.critDmg/100)*((Math.min(s.min,s.max)+s.max)/200)*(1+f.stun/100*s.status/100)*mult(s.final)*hit;
+    *(1+cr*s.critDmg/100)*((Math.min(s.min,s.max)+s.max)/200)*(1+f.stun/100*s.status/100)*mult(s.final)*hit*(f.kit?REAL_HIT:1);
 }
 // Its share of your Attack. Levels that were not read yet use the nearest one that was.
 const compRate=l=>COMP_RATE[Object.keys(COMP_RATE).sort((a,b)=>Math.abs(a-l)-Math.abs(b-l))[0]];

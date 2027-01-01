@@ -2,7 +2,8 @@
 // Each one: what, then what is known or still needed. When something is finished, move it to the last group with the date.
 const TODO=[
  ['Working on now',[
-  ['The last 5 seconds','The whole Elite Scarlet Phoenix fight comes out at 60 seconds in the math, played the way you played it, and the real one took 65. Running out of MP was a big part of the gap and is counted now.'],
+  ['The missing 1.187','Your real hits are 1.187 times what the math gives, every time, in the Elite Scarlet Phoenix video. It is counted now, and the fight ends at 64.7 seconds against 65 in the game. What it is, is not known. To find out: a short clip of Big Bang on another boss with the same gear. The same 1.187 means it is part of your damage, another number means the Defense of the boss is wrong.'],
+  ['Artifact descriptions','Only Silver Pendant and Ring of Cycles were read in your game. The rest comes from a wiki. A screenshot of each one settles it.'],
   ['Your MP potion','How it grows is solved, see the Math page. In the boss video yours filled you up completely every time, so it gives at least about 11,600, which is stage 16 or higher. Still needed from your main: its stage, its level and what you have the auto setting on.'],
   ['What the companion copies','It keeps the stats and buffs from the moment you summon it, debuffs too. Seen in the video: yours ran out and its hits did not drop, and casting Bless again did not make them go up. Counted: nothing you cast after the summon reaches it, unless the skill says companions. Not tested: if allied players (Bless, Holy Magic Shell, Advanced Blessing, Heal) includes it. One short video would show it: summon with no buffs, then cast Bless.'],
   ['Companion attack rate','72% at level 4 is read. Levels 1, 2, 3 and 5 and up are still needed, for every job.'],
@@ -15,7 +16,7 @@ const TODO=[
   ['How long each cast takes','Only the basic attack is known, about 1 a second. Every other skill is counted as taking just as long. Needs a video of each one cast by hand between Big Bangs.'],
   ['Genesis','Worth it only if the cast takes less than about 1.3 seconds. Needs its cast time from a video. It also never went off in the 31 seconds its page was showing in the first boss video, even though it was ready.'],
   ['All companion skills','Read them from one video that goes through each companion.'],
-  ['World Boss test run','Prediction in Chapter Boss gear with the Night Lord: 142Qa in 60 seconds, 195Qa in 90, 268Qa in 120. Needs the real damage and how long a run lasts.'],
+  ['World Boss test run','Prediction in Chapter Boss gear with the Night Lord: 132Qa in 60 seconds, 174Qa in 90, 252Qa in 120. Needs the real damage and how long a run lasts.'],
   ['Time limit of each boss','Only Elite Scarlet Phoenix is known, at 69 seconds. The rest use 60 until you type them.'],
   ['Triumph Feather','Its 45% chance while awake fits the video, but only 8 of them were counted.']]],
  ['Small numbers that are off',[
@@ -33,5 +34,5 @@ const TODO=[
   ['Wind Archer','Fix what is off, and add its skills.'],
   ['Skills of the other classes','Their damage still uses half basic attacks, half skills.'],
   ['Skills page','Heal and Divine Protection still show old text.']]],
- ['Done',[['MP in a fight','Dec 31: you drop under 35% before each potion and lose 24% Final Damage for a few seconds. Counted.'],['Ring of Cycles','Dec 31: it also gives Basic Attack Damage, 72% with your Critical Rate.'],['Silver Pendant','Dec 31: counts up to 5 stacks from the 15% chance.'],['Night Lord skills','Dec 31: read from the game and in the damage.']]]
+ ['Done',[['MP in a fight','Dec 31: you drop under 35% before each potion and lose 24% Final Damage for a few seconds. Counted.'],['Ring of Cycles','Dec 31: it also gives Basic Attack Damage, 72% with your Critical Rate.'],['Silver Pendant','Dec 31: every stack lasts 5 seconds on its own, read in the game. About 1.1 stacks on average in a fight, and the Phoenix video shows 1.2.'],['Night Lord skills','Dec 31: read from the game and in the damage.']]]
 ];

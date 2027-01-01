@@ -1,7 +1,7 @@
 // The gear sim. It looks for the set with the most damage in two steps: quick maths on thousands of sets, then the whole fight, attack by attack, for the best ones.
 // env: {spots:[{kind,slot,pool,lock}], start:[[pick,ability]], abils, quick(pick,abil,test), full(pick,abil), tests, exempt(p), alive(), tell(o)}
 // A pick is one piece (or null) for every spot. The same piece is never in it twice.
-const SIM_FAR=1/4,SIM_RULES=1; // An item is ignored when it gives less than a quarter of your weakest pick in every test. SIM_RULES goes up when the maths learns something new, which clears the list.
+const SIM_FAR=1/4,SIM_RULES=2; // An item is ignored when it gives less than a quarter of your weakest pick in every test. SIM_RULES goes up when the maths learns something new, which clears the list.
 const simPrint=p=>[SIM_RULES,p.kind,p.name,p.tier||'',p.lvl||0,p.slot||'',Object.entries(p.stats||{}).filter(x=>+x[1]).sort().map(x=>x.join(':')).join(',')].join('|');
 async function gearSim(env){
   let at=performance.now(),tested=0,fights=0,phase='',done=0;const N=env.spots.length,wait=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=()=>{c.port1.close();r()};c.port2.postMessage(0)});
