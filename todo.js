@@ -14,11 +14,9 @@ const TODO=[
   ['DPS page','The first version is in: every buff on a timeline, hold or auto for each skill, and a button that finds the best timing. Click a skill to see its damage, the buffs behind it and what other moments would give. Next: test one of its plans in a real fight.'],
   ['Gear sim','Working. It gets better with every artifact line and companion skill you add.'],
   ['Bahamut','Counted as hitting with the buffs you have at that moment, not the ones from its cast. To see it: cast it with every buff on and watch if its hits drop after they run out. Also count its hits: 7 is used now, one every 4 seconds, the first one 4 seconds after the cast.'],
-  ['How long each cast takes','Only the basic attack is known, about 1 a second. Every other skill is counted as taking just as long. Needs a video of each one cast by hand between Big Bangs.'],
-  ['Genesis','Worth it only if the cast takes less than about 1.3 seconds. Needs its cast time from a video. It also never went off in the 31 seconds its page was showing in the first boss video, even though it was ready.'],
   ['All companion skills','Read them from one video that goes through each companion.'],
-  ['World Boss test run','Prediction in Chapter Boss gear with the Night Lord: 132Qa in 60 seconds, 174Qa in 90, 251Qa in 120. Needs the real damage and how long a run lasts.'],
-  ['Time limit of each boss','Only Elite Scarlet Phoenix is known, at 69 seconds. The rest use 60 until you type them.'],
+  ['World Boss test run','Prediction in Chapter Boss gear with the Night Lord: 134Qa in 60 seconds, 176Qa in 90, 255Qa in 120. Needs the real damage and how long a run lasts.'],
+  ['Time limit of each boss','Only Elite Scarlet Phoenix is known, at 70 seconds. The rest use 60 until you type them.'],
   ['Triumph Feather','Its 45% chance while awake fits the video, but only 8 of them were counted.']]],
  ['Small numbers that are off',[
   ['Defense on Shamaness Marble','Its line is 7%, but the site counts it as 7 flat. It only matters if you equip it.'],
@@ -36,5 +34,5 @@ const TODO=[
   ['Wind Archer','Fix what is off, and add its skills.'],
   ['Skills of the other classes','Their damage still uses half basic attacks, half skills.'],
   ['Skills page','Heal and Divine Protection still show old text.']]],
- ['Done',[['The missing 1.187','Dec 31: solved, and the number is gone. Infinity grows by 1.8% a second at your skill level, not 1%, and your Attack buffs multiply with the Attack in your Stat Info, and your Silver Pendant has a 14% Boss Monster Damage line the site did not have. It was never the Defense of the boss.'],['MP in a fight','Dec 31: you drop under 35% before each potion and lose 24% Final Damage for a few seconds. Counted.'],['Ring of Cycles','Dec 31: it also gives Basic Attack Damage, 72% with your Critical Rate.'],['Silver Pendant','Dec 31: every stack lasts 5 seconds on its own, read in the game. About 1.1 stacks on average in a fight, and the Phoenix video shows 1.2.'],['Night Lord skills','Dec 31: read from the game and in the damage.']]]
+ ['Done',[['How long casts take','Dec 31: timed in your full auto video. A buff takes about 0.42 seconds and Angel Ray, Bahamut and Genesis about 0.6 each, with your Attack Speed. The game casts in the order of your skill bar.'],['The missing 1.187','Dec 31: solved, and the number is gone. Infinity grows by 1.8% a second at your skill level, not 1%, and your Attack buffs multiply with the Attack in your Stat Info, and your Silver Pendant has a 14% Boss Monster Damage line the site did not have. It was never the Defense of the boss.'],['MP in a fight','Dec 31: you drop under 35% before each potion and lose 24% Final Damage for a few seconds. Counted.'],['Ring of Cycles','Dec 31: it also gives Basic Attack Damage, 72% with your Critical Rate.'],['Silver Pendant','Dec 31: every stack lasts 5 seconds on its own, read in the game. About 1.1 stacks on average in a fight, and the Phoenix video shows 1.2.'],['Night Lord skills','Dec 31: read from the game and in the damage.']]]
 ];

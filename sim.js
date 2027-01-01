@@ -2,7 +2,8 @@
 // Chances are averaged, so the same plan always gives the same answer. With f.rnd (a dice) everything is rolled instead: every strike, crit, proc and stack.
 // A plan says for every skill: auto, hold it until a second, or off.
 // [name, from level, seconds it lasts, attack skill]. Cooldowns are the ones on the Math page.
-const SIM_SKILLS=[['Infinity',110,15],['Advanced Blessing',107,20],['Holy Magic Shell',69,22],['Bless',40,15],['Magic Guard',15,15],['Heal',38,10],['Holy Fountain',66,40],['Nimble Feet',1,15],['Bahamut',115,30,1],['Genesis',105,0,1],['Angel Ray',103,0,1]];
+// In the order of Kelly's skill bar: the game goes through it slot by slot and casts what is ready, seen on Dec 31.
+const SIM_SKILLS=[['Holy Fountain',66,40],['Infinity',110,15],['Nimble Feet',1,15],['Advanced Blessing',107,20],['Bless',40,15],['Holy Magic Shell',69,22],['Heal',38,10],['Magic Guard',15,15],['Angel Ray',103,0,1],['Bahamut',115,30,1],['Genesis',105,0,1]];
 // A dice that gives the same rolls for the same seed.
 const dice=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const simCd=(n,lv)=>{const a=SKILL_ACT.find(x=>x[0]===n);return a[3]&&lv>=a[4]?a[3]:a[2]};
@@ -74,7 +75,7 @@ function fightSim(s,boss,f,plan={},T=60,detail=true){
     if(detail)states.push([t,[...e.by,...(pend?[['Silver Pendant',1,0,'',`${stacks(t).toFixed(1)} stacks`]]:[]),...(ringOn&&t>=5?[['Ring of Cycles',1,0,'','On']]:[]),...(rnd&&!asleep?[['Triumph Feather',1,0,'','Awake']]:[])],{stacks:stacks(t),all:foe(t)/def(0)}]);
     if(detail)for(const n of ['Holy Symbol','Element Amplification',s.timed?.name])if(e.by.some(x=>x[0]===n)){const L=spans[n]=spans[n]||[],l=L.at(-1);l&&t-l[1]<.01?l[1]=t+dt:L.push([t,t+dt])}
     if(detail){if(!e.full||mp<s.mp*MP_LOW[0]/100){if(s.mp&&mp<s.mp*MP_LOW[0]/100){const l=low.at(-1);l&&t-l[1]<1.2?l[1]=t+dt:low.push([t,t+dt])}}mpLine.push([t,s.mp?mp/s.mp:1])}
-    mp=Math.max(0,mp-MP_USE.Bishop+(s.mpRec||0)*dt);t+=dt;mateTo(t);n++}
+    const used=dt*(c?castLen(c.n):1);mp=Math.max(0,mp-MP_USE.Bishop+(s.mpRec||0)*used);t+=used;mateTo(t);n++}
   return {total,kill,parts,line,casts,spans,low,mpLine,drinks,give,hits,snaps,debs,pins,pend:pend?pend[1]:0,taken0,kit:M||null,log:log.sort((a,b)=>a[0]-b[0]),states,times:Object.fromEntries(S.map(x=>[x.n,[x.cd,x.dur]])),left:Math.max(0,1-total/boss.hp)}}
 // The MP setting that gives the most damage with a plan, trying every 5%. The lowest of the ones that are as good as it gets.
 function bestPotion(s,boss,f,plan,T){const L=[];for(let a=10;a<=90;a+=5){const r=fightSim(s,{...boss,hp:Infinity},{...f,potion:{...f.potion,at:a}},plan,T,false);L.push([a,r.total])}const top=Math.max(...L.map(x=>x[1]));return {best:L.find(x=>x[1]>=top*.999)[0],list:L}}
