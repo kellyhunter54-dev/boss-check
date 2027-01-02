@@ -209,7 +209,7 @@ const SWAPS=[['Normal gear','402M 168K','78,429','181,365','383.1%'],['Legendary
 // Seen in her game: pity 9, 10, 11 and 20 at 16, 17, 18 and 20 stars. Success and destroy rates in STAR belong to the star you are going to.
 const STAR_FINAL=[...Array(20).fill(0),.2,.4,.7,1,1.4,2,2.8,4,6,10,15];
 const STAR_PITY=[...Array(12).fill(0),8,8,8,9,9,10,11,12,20,22,23,28,34,36,56,63,125,125,0];
-// Pity to reach the next rank, by the rank a slot has now. From the game's Potential Option Info, put together by Kelly and Gemby. Unique and up, and bonus Rare and Epic, were also read on her own gear. Mystic is the top rank.
+// Pity to reach the next rank, by the rank a slot has now. From the game's Potential Option Info, put together by Kelly and Gemby. Unique and up, and every bonus one, were also read on her own gear. Mystic is the top rank.
 const CUBE_PITY={pot:{Normal:33,Rare:60,Epic:120,Unique:333,Legendary:714,Mystic:null},bonus:{Normal:42,Rare:75,Epic:150,Unique:417,Legendary:714,Mystic:null}};
 
 // Chance in % that one cube raises the rank, by the rank a slot has now.
