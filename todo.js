@@ -11,6 +11,8 @@ const TODO=[
   ['Attacks a second','Looks like exactly 1 a second without Attack Speed. Bishop gave 1.00, the Night Lord companion 1.00 with your Attack Speed, and Blaze Wizard about 0.98. Needs the level 30 and the other accounts to prove it.'],
   ['The extra 1.5 in Gemby’s sheet','Something multiplies the damage by 1.5, but it is not your attack rate. Needs the DPS number the sheet was worked back from.']]],
  ['Next',[
+  ['HP left at the top of the page','It comes from a quick average and says 47.8% for Master Red Nirg. Playing the whole fight, like Live fight, Cubes and Combinations do, says 50.2%. Your real fight ended at 47%. Both should be the same number.'],
+  ['Live cube help','Tested with your one reroll picture and made-up rolls. Still needed: a real cubing session.'],
   ['Breakthrough stages','Groups, times and speeds of 36-13 and 36-14 are in, from your runs on Jan 1 (35.8 and 37.0 seconds). Still needed: your breakthrough preset (scan it), the skills of its companion, and which mob is the Elderwraith and which the Nightshadow.'],
   ['DPS page','The first version is in: every buff on a timeline, hold or auto for each skill, and a button that finds the best timing. Click a skill to see its damage, the buffs behind it and what other moments would give. Next: test one of its plans in a real fight.'],
   ['Gear sim','Working. It gets better with every artifact line and companion skill you add.'],

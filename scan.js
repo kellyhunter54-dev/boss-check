@@ -401,5 +401,25 @@ const Scan = (() => {
     // Several readings of one stat: drop ones that only lost their first digits (70,128 for 170,128), then settle on a value.
   function settle(seen){let v=Object.keys(seen);const d=x=>String(x).replace(/\D/g,'');v=v.filter(a=>!v.some(b=>a!==b&&+b>+a&&d(b).endsWith(d(a))));
     const n=v.map(Number).sort((a,b)=>a-b);return {v:+v.sort((a,b)=>seen[b]-seen[a]||b-a)[0],lo:n[0],hi:n.at(-1)}}
-  return {key:l=>LABELS[l],apart:(a,b)=>dist(norm(a),norm(b))/(norm(b).length||1),close:(a,b)=>!!a&&!!b&&dist(norm(a),norm(b))<=Math.ceil(norm(b).length/4),detect,item,mate,artifacts,look,moved,settle,player,stats,slot,names,level,read,number,rows};
+  // The cube window: Current Option on the left, New Option on the right, three lines each. D is the distance between the two titles, everything else is measured in it.
+  // box is where it was last time. Without it the whole picture is searched. Gives {box,cur,neu}, {halt} at a security notice, or null when it is not open.
+  const cubeArea=b=>({x0:b.x-.1*b.D,x1:b.x+1.8*b.D,y0:b.y-.05*b.D,y1:b.y+.29*b.D,h:.043*b.D});
+  async function cube(src,w,h,box){await lib();worker??=Tesseract.createWorker('eng',1).then(async k=>{await k.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1'});return k});let k;try{k=await worker}catch(e){worker=null;throw e}
+    const see=async a=>{const c=prepare(src,w,h,a),f=1/c.s,x=a?.x0||0,y=a?.y0||0;return flat((await k.recognize(c)).data.words||[]).map(q=>({...q,x0:q.x0*f+x,x1:q.x1*f+x,m:q.m*f+y,h:q.h*f}))};
+    const titles=F=>{const O=F.filter(q=>/^option$/i.test(q.t)),by=re=>F.filter(q=>re.test(q.t)&&O.some(o=>Math.abs(o.m-q.m)<q.h&&o.x0>q.x1-2&&o.x0-q.x1<q.h*2));for(const a of by(/^current$/i))for(const b of by(/^new$/i))if(Math.abs(a.m-b.m)<a.h&&b.x0>a.x1+a.h*3)return {x:a.x0,y:(a.m+b.m)/2,D:b.x0-a.x0,w,h};return null};
+    const halt=F=>/securityverif/.test(norm(F.map(q=>q.t).join('')));
+    let F;if(!box){F=await see({x0:0,y0:0,x1:w,y1:h,h:44*Math.min(1,w/2000),dark:true});if(halt(F))return {halt:true};box=titles(F);if(!box)return null}
+    F=await see({...cubeArea(box),dark:true});if(halt(F))return {halt:true};if(!titles(F)&&!F.some(q=>/^(current|new|option)$/i.test(q.t)))return null;
+    const word=t=>t.replace(/^\W*[l1|]?NT$/,'INT').replace(/^\W*[l1|]NT$/,'INT'),name=L=>{const t=L.filter(q=>/[a-z]{2}/i.test(q.t)&&!/^sec$/i.test(q.t)).map(q=>word(q.t)).join(' '),s=norm(t);// STR, DEX, INT and LUK look nothing alike, so one wrong letter is still clear
+      return match(t)||(s.length>1&&s.length<6?(M=>M.length===1?M[0]:null)(['STR','DEX','INT','LUK'].filter(n=>dist(s,norm(n))<=1||s.includes(norm(n)))):null)},D=box.D;
+    const pick=(L,x)=>{const n=L.filter(q=>/^[+x-]?[\d.,]*\d[\d.,]*(%|sec|s)?$/i.test(q.t)&&q.x1>x+.55*D).sort((a,b)=>a.x0-b.x0).at(-1),l=name(L.filter(q=>!n||q.x1<=n.x0+2));if(!l||!n)return null;const v=number(n.t);return {l,k:LABELS[l],v:v.v,pc:v.pc}};
+    const out=[];for(const x of [box.x,box.x+D]){const rows=[];for(const dy of [.089,.165,.241]){const y=box.y+dy*D;rows.push(pick(line(F.filter(q=>q.x0>x-.1*D&&q.x1<x+.79*D),y,.07*D),x))}out.push(rows)}
+    // A line that was missed gets a closer look on its own.
+    if(out.flat().some(r=>!r)){await k.setParameters({tessedit_pageseg_mode:'7'});try{for(const [i,x] of [box.x,box.x+D].entries())for(const [j,dy] of [.089,.165,.241].entries())if(!out[i][j]){const y=box.y+dy*D;// Inside the glowing frame, and a few sizes, until the name and the amount are both clear.
+        let L='',n=null;for(const [e,h] of [[.026,.03],[.029,.043],[.023,.024]]){const a={x0:x-.085*D,x1:x+.775*D,y0:y-e*D,y1:y+e*D,h:h*D,dark:true};if(!L)L=name(await see({...a,x1:x+.5*D}));if(!n){const q=(await see({...a,x0:x+.55*D})).filter(q=>/\d/.test(q.t));if(q.length)n=number(q.map(z=>z.t).join('').replace(/sec$|[^\d.,%a-z]/gi,''))}if(L&&n)break}
+        if(L&&n)out[i][j]={l:L,k:LABELS[L],v:n.v,pc:n.pc}}}finally{await k.setParameters({tessedit_pageseg_mode:'11'})}}
+    return {box,cur:out[0],neu:out[1]}}
+  // The bright text of the cube window, to notice a new roll without reading it.
+  const cubeInk=(src,b)=>text(src,cubeArea(b));
+  return {cube,cubeInk,key:l=>LABELS[l],apart:(a,b)=>dist(norm(a),norm(b))/(norm(b).length||1),close:(a,b)=>!!a&&!!b&&dist(norm(a),norm(b))<=Math.ceil(norm(b).length/4),detect,item,mate,artifacts,look,moved,settle,player,stats,slot,names,level,read,number,rows};
 })();
