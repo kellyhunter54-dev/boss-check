@@ -11,7 +11,7 @@ const TODO=[
   ['Attacks a second','Looks like exactly 1 a second without Attack Speed. Bishop gave 1.00, the Night Lord companion 1.00 with your Attack Speed, and Blaze Wizard about 0.98. Needs the level 30 and the other accounts to prove it.'],
   ['The extra 1.5 in Gemby’s sheet','Something multiplies the damage by 1.5, but it is not your attack rate. Needs the DPS number the sheet was worked back from.']]],
  ['Next',[
-  ['Cube calculator','The Cubes page shows what each line is worth, compares a new roll and counts the cubes to the next rank. Still needed from your game: the chance of each line for every slot and rank, for potential and bonus potential. Then it can say how many cubes a better roll takes. Also the bonus chance to go up a rank.'],
+  ['Cube calculator','It works. Still to check in your game: the option info window of bonus potential (same chances, or its own?), the chance for lines 2 and 3, and the pity for Normal, Rare and Epic.'],
   ['Breakthrough stages','Groups, times and speeds of 36-13 and 36-14 are in, from your runs on Jan 1 (35.8 and 37.0 seconds). Still needed: your breakthrough preset (scan it), the skills of its companion, and which mob is the Elderwraith and which the Nightshadow.'],
   ['DPS page','The first version is in: every buff on a timeline, hold or auto for each skill, and a button that finds the best timing. Click a skill to see its damage, the buffs behind it and what other moments would give. Next: test one of its plans in a real fight.'],
   ['Gear sim','Working. It gets better with every artifact line and companion skill you add.'],

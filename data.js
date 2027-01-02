@@ -137,7 +137,7 @@ const ABILITY = {main:[[40,60],[100,150],[200,300],[400,700],[800,1200],[1500,25
 // Every ability line and its range in each rarity, for lines that add no boss damage too. The ranges never overlap, so the amount tells the rarity.
 const ABIL_RANGE = {main:ABILITY.main,boss:ABILITY.boss,normal:ABILITY.boss,damage:ABILITY.damage,min:ABILITY.min,max:ABILITY.max,critRate:ABILITY.critRate,speed:ABILITY.speed,pen:ABILITY.pen,exp:[null,null,null,null,[5,8],[9,15]],meso:[null,null,null,null,[5,8],[9,15]],acc:ABILITY.acc,eva:ABILITY.acc,hp:[[1200,1500],[1800,3000],[4500,9000],[15000,30000],[35000,65000],[70000,115000]],mp:[[30,40],[50,70],[100,150],[200,400],[500,800],[900,1500]],mpRec:[[3,5],[6,10],[11,20],[21,30],[40,60],[80,150]],tol:[null,[4,5],[6,8],[10,12],[14,16],[18,25]],critRes:[null,null,[4.5,9],[10.5,13.5],[15,21],[22.5,30]],takenDec:[null,null,null,[2,3],[4,6],[7,10]]};
 // Special potential by slot: label, stat or null, first-line value then other-line value for Epic, Unique, Legendary, Mystic
-const POTENTIAL = [['Hat','Skill Cooldown Decrease (sec)',null,[[.5,0],[1,.5],[1.5,1],[2,1.5]]],['Top','Basic Attack Targets',null,[[0,0],[1,0],[2,1],[3,2]]],['Bottom','Final Damage','final',[[3,0],[5,3],[8,5],[12,8]]],['Gloves','Critical Damage','critDmg',[[10,0],[20,10],[30,20],[50,30]]],['Ring','All Skill Levels',null,[[5,0],[8,5],[12,8],[16,12]]],['Ring 2','Basic Attack Damage','basic',[[8,0],[14,8],[21,14],[30,21]]],['Eye accessory','Main Stat per level','mainLv',[[3,0],[5,3],[8,5],[12,8]]],['Earrings','Skill Damage','skill',[[8,0],[14,8],[21,14],[30,21]]],['Cape','Final Damage','final',[[3,0],[5,3],[8,5],[12,8]]],['Shoulder','Defense Penetration','pen',[[0,0],[8,0],[12,8],[20,12]]],['Belt','Buff Duration',null,[[5,0],[8,5],[12,8],[20,12]]],['Shoes','Companion Duration',null,[[5,0],[8,5],[12,8],[20,12]]],['Necklace','All Skill Levels',null,[[5,0],[8,5],[12,8],[16,12]]],['Face accessory','Final Damage','final',[[3,0],[5,3],[8,5],[12,8]]]];
+const POTENTIAL = [['Hat','Skill Cooldown Decrease (sec)',null,[[.5,0],[1,.5],[1.5,1],[2,1.5]]],['Top','Basic Attack Targets',null,[[0,0],[1,0],[2,1],[3,2]]],['Bottom','Final Damage','final',[[3,0],[5,3],[8,5],[12,8]]],['Gloves','Critical Damage','critDmg',[[10,0],[20,10],[30,20],[50,30]]],['Ring','All Skill Levels',null,[[5,0],[8,5],[12,8],[16,12]]],['Ring 2','Basic Attack Damage','basic',[[8,0],[14,8],[21,14],[30,21]]],['Eye accessory','Main Stat per level','mainLv',[[10,0],[20,10],[35,20],[50,35]]],['Earrings','Skill Damage','skill',[[8,0],[14,8],[21,14],[30,21]]],['Cape','Final Damage','final',[[3,0],[5,3],[8,5],[12,8]]],['Shoulder','Defense Penetration','pen',[[0,0],[8,0],[12,8],[20,12]]],['Belt','Buff Duration',null,[[5,0],[8,5],[12,8],[20,12]]],['Shoes','Companion Duration',null,[[5,0],[8,5],[12,8],[20,12]]],['Necklace','All Skill Levels',null,[[5,0],[8,5],[12,8],[16,12]]],['Necklace 2','Final Damage','final',[[3,0],[5,3],[8,5],[12,8]]],['Pocket','Main Stat % per 4 levels',null,[[.4,0],[.6,.4],[.8,.6],[1.2,.8]]],['Face accessory','Final Damage','final',[[3,0],[5,3],[8,5],[12,8]]]];
 // Star Force: main option boost %, sub option boost %, success %, destroy %
 const STAR = [[0,0,0,0],[10,0,100,0],[20,0,100,0],[30,0,90,0],[40,0,85,0],[60,10,80,0],[75,10,70,0],[90,10,65,0],[105,10,60,0],[120,10,55,0],[150,25,50,0],[175,25,35,0],[200,25,34,0],[225,25,33,0],[250,25,32.5,0],[300,50,31.5,0],[350,60,31,0],[400,70,29,0],[450,80,26,0],[500,90,23,0],[600,100,21,0],[700,110,12.8,11],[900,130,11.5,10],[1050,145,11.3,7],[1200,160,9,5],[1350,180,7.5,7.5],[1500,200,7,7.5],[1750,225,4.5,7.5],[2000,250,4,6.5],[2250,275,2,2],[2500,300,2,2]];
 
@@ -209,20 +209,23 @@ const SWAPS=[['Normal gear','402M 168K','78,429','181,365','383.1%'],['Legendary
 // Seen in her game: pity 9, 10, 11 and 20 at 16, 17, 18 and 20 stars. Success and destroy rates in STAR belong to the star you are going to.
 const STAR_FINAL=[...Array(20).fill(0),.2,.4,.7,1,1.4,2,2.8,4,6,10,15];
 const STAR_PITY=[...Array(12).fill(0),8,8,8,9,9,10,11,12,20,22,23,28,34,36,56,63,125,125,0];
-// Pity to reach the next rank, by the rank a slot has now. Read in Kelly's game. 0 is not seen yet, Mystic is the top rank.
-const CUBE_PITY={pot:{Normal:42,Rare:75,Epic:150,Unique:333,Legendary:714,Mystic:null},bonus:{Normal:0,Rare:75,Epic:150,Unique:417,Legendary:714,Mystic:null}};
+// Pity to reach the next rank, by the rank a slot has now. From the game's Potential Option Info, put together by Kelly and Gemby. Unique and up, and bonus Rare and Epic, were also read on her own gear. Mystic is the top rank.
+const CUBE_PITY={pot:{Normal:33,Rare:60,Epic:120,Unique:333,Legendary:714,Mystic:null},bonus:{Normal:42,Rare:75,Epic:150,Unique:417,Legendary:714,Mystic:null}};
 
-// Chance in % that one cube raises the rank, by the rank a slot has now. From the game's wiki, its pity numbers are the same as Kelly's. Bonus potential is not known.
-const CUBE_UP={pot:{Normal:6,Rare:3.333,Epic:1.67,Unique:.6,Legendary:.21},bonus:{}};
+// Chance in % that one cube raises the rank, by the rank a slot has now.
+const CUBE_UP={Normal:6,Rare:3.333,Epic:1.67,Unique:.6,Legendary:.21};
+// Chance in % that line 1, 2 and 3 is prime.
+const CUBE_PRIME=[100,24,8];
+// Chance in % of each line. With the special line of the slot in the pool (1%), the four flat stats go from 9.5% to 9.25% each.
+const CUBE_ODDS={critRate:2.5,speed:2.5,damage:4,min:4,max:4,strPct:4.5,dexPct:4.5,intPct:4.5,lukPct:4.5,defPct:9,hpPct:9,mpPct:9,str:9.5,dex:9.5,int:9.5,luk:9.5},CUBE_SPECIAL=1,CUBE_FLAT=9.25;
 // The one line only this slot can have. The amounts are in POTENTIAL or PRIME.
 const SLOT_LINE={Hat:'cdSec',Top:'targets',Bottom:'final',Gloves:'critDmg',Ring:'slAll','Ring 2':'basic','Eye accessory':'mainLv',Earrings:'skill',Cape:'final',Shoulder:'pen',Belt:'buffDur',Shoes:'compDur',Necklace:'slAll','Necklace 2':'final','Face accessory':'final',Pocket:'main4'};
 
-// Potential line amounts by rank, Normal to Mystic. [amount] was seen in Kelly's game, [amount, 1] was worked out from her lines or comes from the game's wiki.
-// The first line always has its own rank's amount. Lines 2 and 3 have that amount when they are prime, and the rank below when they are not.
-const PRIME={mainPct:[[3],[4.5],[6],[9],[12],[15]],mainFlat:[[50],[100],[200],[400],[600],[1000]],critRate:[0,[4.5,1],0,[9],[12],0],damage:[[5,1],0,[12,1],[18],[25],0],
-min:[0,0,[8,1],[10],[15],0],max:[0,[6],[8],[10],[15],[25]],speed:[0,[3.5,1],[4,1],[5,1],0,0],hpPct:[0,0,0,[15,1],[20,1],0],defPct:[0,[4.5],0,0,0,0],
-critDmg:[0,0,[10,1],[20,1],[30,1],[50]],final:[0,0,[3],[5,1],[8],[12,1]],pen:[0,0,0,[8],[12,1],[20,1]],slAll:[0,0,[5,1],[8],[12],[16,1]],basic:[0,0,[8,1],[14,1],[21],[30,1]],skill:[0,0,[8,1],[14,1],[21,1],[30,1]],mainLv:[0,0,[10],[20],[35],0],main4:[0,0,0,0,[.8],0]};
-const PRIME_NAME={mainPct:'STR, DEX, INT, LUK %',mainFlat:'STR, DEX, INT, LUK',mainLv:'Main Stat Per Level',main4:'Main Stat Per 4 Levels',slAll:'All Skill Levels',hpPct:'Max HP %',defPct:'Defense %'};
+// Prime amount of each potential line by rank, Normal to Mystic. 0 means the line does not exist at that rank. From the game's Potential Option Info, and all 96 lines on Kelly's gear fit it.
+// The first line is always prime. Lines 2 and 3 have the amount of the rank below when they are not prime.
+const PRIME=Object.fromEntries(Object.entries({mainPct:[3,4.5,6,9,12,15],mainFlat:[50,100,200,400,600,1000],critRate:[3,4.5,6,9,12,15],speed:[3,3.5,4,5,7,10],damage:[5,8,12,18,25,35],min:[3,6,8,10,15,25],max:[3,6,8,10,15,25],hpPct:[6,9,12,15,20,25],mpPct:[3,4.5,6,9,12,15],defPct:[3,4.5,6,9,12,15],
+critDmg:[0,0,10,20,30,50],final:[0,0,3,5,8,12],pen:[0,0,0,8,12,20],slAll:[0,0,5,8,12,16],basic:[0,0,8,14,21,30],skill:[0,0,8,14,21,30],mainLv:[0,0,10,20,35,50],main4:[0,0,.4,.6,.8,1.2],cdSec:[0,0,.5,1,1.5,2],targets:[0,0,0,1,2,3],buffDur:[0,0,5,8,12,20],compDur:[0,0,5,8,12,20]}).map(([k,L])=>[k,L.map(v=>v?[v]:0)]));
+const PRIME_NAME={mainPct:'STR, DEX, INT, LUK %',mainFlat:'STR, DEX, INT, LUK',mainLv:'Main Stat Per Level',main4:'Main Stat Per 4 Levels',slAll:'All Skill Levels',hpPct:'Max HP %',mpPct:'Max MP %',defPct:'Defense %',cdSec:'Cooldown, sec'};
 // Artifact slots: total stars on all your artifacts that open slots 1 to 5. The 4th and 5th are from Nexon's patch notes, the rest from Kelly and the wiki.
 const ART_SLOTS=[0,10,30,50,80];
 // Artifact Resonance (Amplification Stats): Max HP starts at 1,000 on level 1. Each level is the last one x 1.0035 + 30, rounded. Main stat is a tenth of it, rounded down.

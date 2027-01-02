@@ -460,3 +460,5 @@ details.card+details.card{margin-top:14px}
 .cubes .hpb{gap:8px}.cubes .hpb b{display:flex;align-items:center;gap:10px}.cubes .hpb .dot{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}.cubes .hpb span{color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums}.cubes .cw{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}.cubes .psh{min-height:24px}.cr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.cubes .tw{overflow-x:auto}.cubes .tw table{width:100%}.cubes .tw small{color:var(--soft)}.cubes .eqx .cb{margin-top:22px}.cubes .eqx .s{margin-top:10px}
 @container (max-width:455px){.cr{grid-template-columns:minmax(0,1fr)}}
 .eq.cubes .msh{grid-template-columns:222px minmax(0,1fr)}@media(min-width:1101px) and (max-width:1300px),(max-width:980px){.eq.cubes .msh{grid-template-columns:minmax(0,1fr)}}
+.cubes .cn{margin:10px 0 6px}.cubes .tw+.s{margin-top:12px}
+@media(max-width:560px){.cubes .cbt th,.cubes .cbt td{padding-left:3px;padding-right:3px;font-size:13px}.cubes .cbt th:first-child,.cubes .cbt td:first-child{padding-left:0}.cubes .cbt th:last-child,.cubes .cbt td:last-child{padding-right:0}}
