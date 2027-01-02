@@ -212,6 +212,11 @@ const STAR_PITY=[...Array(12).fill(0),8,8,8,9,9,10,11,12,20,22,23,28,34,36,56,63
 // Pity to reach the next rank, by the rank a slot has now. Read in Kelly's game. 0 is not seen yet, Mystic is the top rank.
 const CUBE_PITY={pot:{Normal:42,Rare:75,Epic:150,Unique:333,Legendary:714,Mystic:null},bonus:{Normal:0,Rare:75,Epic:150,Unique:417,Legendary:714,Mystic:null}};
 
+// Chance in % that one cube raises the rank, by the rank a slot has now. From the game's wiki, its pity numbers are the same as Kelly's. Bonus potential is not known.
+const CUBE_UP={pot:{Normal:6,Rare:3.333,Epic:1.67,Unique:.6,Legendary:.21},bonus:{}};
+// The one line only this slot can have. The amounts are in POTENTIAL or PRIME.
+const SLOT_LINE={Hat:'cdSec',Top:'targets',Bottom:'final',Gloves:'critDmg',Ring:'slAll','Ring 2':'basic','Eye accessory':'mainLv',Earrings:'skill',Cape:'final',Shoulder:'pen',Belt:'buffDur',Shoes:'compDur',Necklace:'slAll','Necklace 2':'final','Face accessory':'final',Pocket:'main4'};
+
 // Potential line amounts by rank, Normal to Mystic. [amount] was seen in Kelly's game, [amount, 1] was worked out from her lines or comes from the game's wiki.
 // The first line always has its own rank's amount. Lines 2 and 3 have that amount when they are prime, and the rank below when they are not.
 const PRIME={mainPct:[[3],[4.5],[6],[9],[12],[15]],mainFlat:[[50],[100],[200],[400],[600],[1000]],critRate:[0,[4.5,1],0,[9],[12],0],damage:[[5,1],0,[12,1],[18],[25],0],
